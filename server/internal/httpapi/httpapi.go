@@ -36,6 +36,7 @@ func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func
 	})
 
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
+	mux.Handle("POST /api/v1/sync", a.requireUser(http.HandlerFunc(a.sync)))
 
 	return securityHeaders(mux)
 }

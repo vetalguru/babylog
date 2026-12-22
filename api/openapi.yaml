@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.2.1
+  version: 0.3.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -80,9 +80,15 @@ paths:
         here. For each record the server keeps the version with the later
         `updated_at`; on a tie the larger `device_id` wins. A delete is a
         change with `deleted: true`. Every accepted change gets the next
-        `server_seq`. The response holds every record of the caller's
+        `server_seq`. The response holds the records of the caller's
         household with `server_seq` greater than `since`, the device's own
-        accepted changes included, and the new cursor.
+        accepted changes included, in `server_seq` order, at most 1000 at a
+        time, and the new cursor; `more: true` means call again with it.
+        A pushed record that lost to the server's version comes back too, so
+        the device can correct itself; it does not move the cursor. Sending
+        the same version twice changes nothing. If any record is refused,
+        nothing of the request is stored. `author_user_id` and `server_seq`
+        sent back by the device are ignored.
       operationId: sync
       requestBody:
         required: true
@@ -190,12 +196,13 @@ components:
         household_id: {type: integer}
     Child:
       type: object
-      required: [id, name, updated_at, deleted]
+      required: [id, name, device_id, updated_at, deleted]
       properties:
         id: {type: string, format: uuid}
         name: {type: string, minLength: 1, maxLength: 64}
-        birth_date: {type: string, format: date}
+        birth_date: {type: string, format: date, description: "At most one day after the server's date."}
         sex: {type: string, enum: [female, male]}
+        device_id: {type: string, minLength: 1, maxLength: 64, description: "The device that made this version; breaks ties."}
         updated_at: {type: integer, description: "Milliseconds since the Unix epoch, set by the device."}
         deleted: {type: boolean}
         server_seq: {type: integer, readOnly: true}
@@ -273,9 +280,10 @@ components:
           items: {$ref: "#/components/schemas/Event"}
     SyncResponse:
       type: object
-      required: [cursor, children, events]
+      required: [cursor, more, children, events]
       properties:
         cursor: {type: integer}
+        more: {type: boolean, description: "More records wait after the cursor."}
         children:
           type: array
           items: {$ref: "#/components/schemas/Child"}
