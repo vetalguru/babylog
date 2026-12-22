@@ -16,8 +16,8 @@ test.
 - [x] On an always-on iPad, the dashboard is a wall panel: large "time
       since the last feeding, sleep, diaper", running timers, live updates,
       no scrolling, light, dark and red night mode.
-- [ ] I see today's timeline and summary in the app and on the web.
-- [ ] I edit and delete a record.
+- [x] I see today's timeline and summary in the app and on the web.
+- [x] I edit and delete a record.
 - [ ] I stop a timer started on the other phone.
 - [ ] I keep the pediatricians' contacts and call, text or open Telegram
       with one tap; both phones see the same contacts.

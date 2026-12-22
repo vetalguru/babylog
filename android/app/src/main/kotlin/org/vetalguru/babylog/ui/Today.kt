@@ -1,0 +1,280 @@
+package org.vetalguru.babylog.ui
+
+import android.content.res.Resources
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import org.vetalguru.babylog.R
+import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.record.DaySummary
+
+private const val MIN = 60_000L
+
+private fun JsonElement.obj(): JsonObject = this as? JsonObject ?: JsonObject(emptyMap())
+private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
+private fun JsonObject.bool(k: String) = this[k]?.jsonPrimitive?.booleanOrNull == true
+
+/** "25 min", "2 h 05 min", as on the web dashboard. */
+fun durationText(res: Resources, ms: Long): String {
+    val m = maxOf(0L, ms) / MIN
+    return if (m < 60) res.getString(R.string.dur_minutes, m.toInt())
+    else res.getString(R.string.dur_hours, (m / 60).toInt(), (m % 60).toInt())
+}
+
+/** One line about a record: "Breast, left", "Bottle, formula, 120 ml", "Wet and dirty". */
+fun describe(res: Resources, e: Event): String {
+    val p = e.payload.obj()
+    return when (e.type) {
+        "feeding" -> when (p.str("kind")) {
+            "breast" -> res.getString(
+                when (p.str("side")) { "right" -> R.string.desc_breast_right; "both" -> R.string.desc_breast_both; else -> R.string.desc_breast_left },
+            )
+            "bottle_breastmilk" -> res.getString(R.string.desc_bottle_breastmilk, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0)
+            "formula" -> res.getString(R.string.desc_formula, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0)
+            else -> res.getString(R.string.desc_solid)
+        }
+        "diaper" -> res.getString(
+            when {
+                p.bool("wet") && p.bool("dirty") -> R.string.desc_wet_dirty
+                p.bool("wet") -> R.string.desc_wet
+                else -> R.string.desc_dirty
+            },
+        )
+        "health" -> buildList {
+            add(res.getString(healthKinds.firstOrNull { it.first == p.str("kind") }?.second ?: R.string.health_other))
+            p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { add(String.format(Locale.ROOT, "%.1f °C", it)) }
+            p.str("note")?.let { add(it) }
+        }.joinToString(", ")
+        else -> res.getString(typeTitle(e.type))
+    }
+}
+
+val healthKinds = listOf(
+    "rash" to R.string.health_rash, "fever" to R.string.health_fever, "vomiting" to R.string.health_vomiting,
+    "cough" to R.string.health_cough, "other" to R.string.health_other,
+)
+
+fun typeTitle(type: String): Int = when (type) {
+    "feeding" -> R.string.now_feeding
+    "sleep" -> R.string.now_sleep
+    "diaper" -> R.string.now_diaper
+    "health" -> R.string.desc_health
+    else -> R.string.now_walk
+}
+
+private fun hhmm(ms: Long, zone: ZoneId): String = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ms).atZone(zone))
+
+/** Today's totals and records, newest first; a tap opens the record. */
+@Composable
+fun TodayCard(modifier: Modifier, events: List<Event>, summary: DaySummary, zone: ZoneId, onOpen: (Event) -> Unit) {
+    val res = LocalContext.current.resources
+    Card(modifier.testTag("today")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.today_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.today_totals, summary.feedings, durationText(res, summary.sleepMs), summary.diapers),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("today_totals"),
+            )
+            if (events.isEmpty()) {
+                Text(stringResource(R.string.today_empty), style = MaterialTheme.typography.bodyMedium)
+            }
+            for ((i, e) in events.withIndex()) {
+                if (i > 0) HorizontalDivider()
+                val time = when (e.endedAt) {
+                    null -> "${hhmm(e.startedAt, zone)}–…"
+                    e.startedAt -> hhmm(e.startedAt, zone)
+                    else -> "${hhmm(e.startedAt, zone)}–${hhmm(e.endedAt, zone)}"
+                }
+                val tail = when (val end = e.endedAt) {
+                    null -> stringResource(R.string.desc_running)
+                    e.startedAt -> ""
+                    else -> durationText(res, end - e.startedAt)
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(e) }.padding(vertical = 10.dp).testTag("today_${e.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(time, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(typeTitle(e.type)), style = MaterialTheme.typography.bodyLarge)
+                        if (e.type != "sleep" && e.type != "walk") {
+                            Text(describe(res, e), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (tail.isNotEmpty()) Text(tail, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/** A time with buttons to move it by 5 and 1 minutes. */
+@Composable
+private fun TimeStepper(label: Int, value: Long, zone: ZoneId, tag: String, onChange: (Long) -> Unit) {
+    Column {
+        Text("${stringResource(label)}: ${hhmm(value, zone)}", modifier = Modifier.testTag("${tag}_value"))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (d in listOf(-5, -1, 1, 5)) {
+                OutlinedButton(onClick = { onChange(value + d * MIN) }, modifier = Modifier.testTag("${tag}_$d")) {
+                    Text(if (d > 0) "+$d" else "$d")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Changes a record's times and details, or deletes it (two taps). The
+ * caller saves through Recorder.edit, so the server's rules apply.
+ */
+@Composable
+fun EditEventDialog(
+    event: Event,
+    zone: ZoneId,
+    onDismiss: () -> Unit,
+    onSave: (startedAt: Long, endedAt: Long?, payload: JsonElement) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val p = event.payload.obj()
+    val moment = event.type == "diaper" || event.type == "health"
+    var start by remember { mutableLongStateOf(event.startedAt) }
+    var end by remember { mutableStateOf(event.endedAt) }
+    var side by remember { mutableStateOf(p.str("side") ?: "left") }
+    var bottleKind by remember { mutableStateOf(p.str("kind") ?: "bottle_breastmilk") }
+    var ml by remember { mutableStateOf(p["amount_ml"]?.jsonPrimitive?.intOrNull?.toString() ?: "") }
+    var wet by remember { mutableStateOf(p.bool("wet")) }
+    var dirty by remember { mutableStateOf(p.bool("dirty")) }
+    var healthKind by remember { mutableStateOf(p.str("kind") ?: "other") }
+    var temp by remember { mutableStateOf(p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
+    var note by remember { mutableStateOf(p.str("note") ?: "") }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val feedingKind = p.str("kind")
+
+    fun payload(): JsonElement = when (event.type) {
+        "feeding" -> buildJsonObject {
+            when (feedingKind) {
+                "breast" -> { put("kind", JsonPrimitive("breast")); put("side", JsonPrimitive(side)) }
+                "bottle_breastmilk", "formula" -> {
+                    put("kind", JsonPrimitive(bottleKind)); put("amount_ml", JsonPrimitive(ml.toIntOrNull() ?: 0))
+                }
+                else -> put("kind", JsonPrimitive(feedingKind ?: "solid"))
+            }
+        }
+        "diaper" -> buildJsonObject {
+            put("wet", JsonPrimitive(wet)); put("dirty", JsonPrimitive(dirty))
+            p.str("color")?.let { put("color", JsonPrimitive(it)) }
+        }
+        "health" -> buildJsonObject {
+            put("kind", JsonPrimitive(healthKind))
+            temp.toDoubleOrNull()?.let { put("temperature_c", JsonPrimitive(it)) }
+            note.trim().takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
+        }
+        else -> event.payload
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_title, stringResource(typeTitle(event.type)))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (moment) {
+                    TimeStepper(R.string.edit_at, start, zone, "edit_start") { start = it; end = it }
+                } else {
+                    TimeStepper(R.string.edit_start, start, zone, "edit_start") { start = it }
+                    end?.let { e -> TimeStepper(R.string.edit_end, e, zone, "edit_end") { end = it } }
+                }
+                when {
+                    event.type == "feeding" && feedingKind == "breast" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((s, label) in listOf("left" to R.string.side_left, "right" to R.string.side_right, "both" to R.string.side_both)) {
+                            FilterChip(side == s, { side = s }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("edit_side_$s"))
+                        }
+                    }
+                    event.type == "feeding" && (feedingKind == "bottle_breastmilk" || feedingKind == "formula") -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(bottleKind == "bottle_breastmilk", { bottleKind = "bottle_breastmilk" },
+                                label = { Text(stringResource(R.string.bottle_breast_milk)) })
+                            FilterChip(bottleKind == "formula", { bottleKind = "formula" },
+                                label = { Text(stringResource(R.string.bottle_formula)) })
+                        }
+                        OutlinedTextField(ml, { v -> ml = v.filter { it.isDigit() }.take(3) }, singleLine = true,
+                            label = { Text(stringResource(R.string.bottle_ml)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.testTag("edit_ml"))
+                    }
+                    event.type == "diaper" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(wet, { wet = !wet }, label = { Text(stringResource(R.string.now_wet)) }, modifier = Modifier.testTag("edit_wet"))
+                        FilterChip(dirty, { dirty = !dirty }, label = { Text(stringResource(R.string.now_dirty)) }, modifier = Modifier.testTag("edit_dirty"))
+                    }
+                    event.type == "health" -> {
+                        for (row in healthKinds.chunked(3)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for ((k, label) in row) FilterChip(healthKind == k, { healthKind = k }, label = { Text(stringResource(label)) })
+                            }
+                        }
+                        OutlinedTextField(temp, { v -> temp = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
+                            singleLine = true, label = { Text(stringResource(R.string.health_temperature)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
+                    }
+                }
+                TextButton(
+                    onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
+                    modifier = Modifier.testTag("edit_delete"),
+                ) {
+                    Text(
+                        stringResource(if (confirmDelete) R.string.edit_delete_confirm else R.string.edit_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(start, end, payload()) }, modifier = Modifier.testTag("edit_save")) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}

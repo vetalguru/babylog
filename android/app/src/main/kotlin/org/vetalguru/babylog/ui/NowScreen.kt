@@ -46,6 +46,9 @@ import org.vetalguru.babylog.data.InvalidRecordException
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
+import java.time.ZoneId
+import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.settings.ThemeMode
@@ -56,12 +59,19 @@ data class NowState(
     val latest: Map<String, Event?>,
     val running: List<Event>,
     val pending: Int,
+    val today: List<Event> = emptyList(),
+    val summary: DaySummary = DaySummary(),
 )
 
-suspend fun loadNow(store: LocalStore): NowState {
+suspend fun loadNow(store: LocalStore, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): NowState {
     val child = store.children().firstOrNull() ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
-    return NowState(child, latest, store.running(child.id), store.pendingEvents().size + store.pendingChildren().size)
+    val day = Day.of(now, zone)
+    val today = store.day(child.id, day.start, day.end)
+    return NowState(
+        child, latest, store.running(child.id), store.pendingEvents().size + store.pendingChildren().size,
+        today, Day.summary(today, day.start, day.end, now),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +87,7 @@ fun NowScreen(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     redNight: Boolean = false,
     onTheme: (ThemeMode, Boolean) -> Unit = { _, _ -> },
+    zone: ZoneId = ZoneId.systemDefault(),
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -85,7 +96,11 @@ fun NowScreen(
     val scope = rememberCoroutineScope()
     val res = LocalContext.current.resources
 
-    suspend fun refresh() { state = loadNow(store); tick = now() }
+    var editing by remember { mutableStateOf<Event?>(null) }
+    suspend fun refresh() {
+        tick = now()
+        state = loadNow(store, tick, zone)
+    }
     LaunchedEffect(Unit) {
         while (true) {
             refresh()
@@ -156,6 +171,7 @@ fun NowScreen(
                 Big(R.string.now_both, "both") { act { recorder.diaper(child.id, wet = true, dirty = true) } }
             }
             problem?.let { Text(stringResource(R.string.now_problem, it), color = MaterialTheme.colorScheme.error) }
+            TodayCard(wide, s.today, s.summary, zone) { editing = it }
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
             }
@@ -164,6 +180,20 @@ fun NowScreen(
             Text(stringResource(R.string.app_version, version), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("app_version"))
             TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
 
+            editing?.let { e ->
+                EditEventDialog(
+                    e, zone,
+                    onDismiss = { editing = null },
+                    onSave = { start, end, payload ->
+                        editing = null
+                        act { recorder.edit(e, start, end, payload) }
+                    },
+                    onDelete = {
+                        editing = null
+                        act { recorder.delete(e) }
+                    },
+                )
+            }
             when (dialog) {
                 "bottle" -> BottleDialog(onDismiss = { dialog = null }) { kind, ml ->
                     dialog = null
@@ -202,13 +232,6 @@ private fun ThemeSettings(modifier: Modifier, mode: ThemeMode, redNight: Boolean
             }
         }
     }
-}
-
-private fun typeTitle(type: String): Int = when (type) {
-    "feeding" -> R.string.now_feeding
-    "sleep" -> R.string.now_sleep
-    "diaper" -> R.string.now_diaper
-    else -> R.string.now_walk
 }
 
 @Composable

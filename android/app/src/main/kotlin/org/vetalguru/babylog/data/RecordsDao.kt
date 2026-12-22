@@ -32,6 +32,17 @@ interface RecordsDao {
     @Query("SELECT * FROM events WHERE childId = :childId AND endedAt IS NULL AND deleted = 0 ORDER BY startedAt DESC, id DESC")
     suspend fun running(childId: String): List<EventEntity>
 
+    /**
+     * The events that touch [from, to): started before `to`, and running,
+     * ending after `from`, or a moment at or after `from`. Newest first.
+     */
+    @Query(
+        "SELECT * FROM events WHERE childId = :childId AND deleted = 0 AND startedAt < :to " +
+            "AND (endedAt IS NULL OR endedAt > :from OR (endedAt = startedAt AND startedAt >= :from)) " +
+            "ORDER BY startedAt DESC, id DESC",
+    )
+    suspend fun day(childId: String, from: Long, to: Long): List<EventEntity>
+
     @Query("SELECT cursor FROM sync_state WHERE id = 1") suspend fun cursor(): Long?
     @Upsert suspend fun setSyncState(s: SyncState)
 }

@@ -68,6 +68,9 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
 
     suspend fun running(childId: String): List<Event> = dao.running(childId).map { it.toModel() }
 
+    /** The day's timeline for a child, newest first (see Day.touches). */
+    suspend fun day(childId: String, from: Long, to: Long): List<Event> = dao.day(childId, from, to).map { it.toModel() }
+
     companion object {
         /** True when version A is older than version B (same order as the server). */
         fun olderThan(updA: Long, devA: String, updB: Long, devB: String): Boolean =
