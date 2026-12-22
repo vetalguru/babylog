@@ -88,8 +88,9 @@ if [ "$status" -ne 0 ]; then
   exit "$status"
 fi
 
-# Two phones, one household: A records offline and syncs, B gets A's
-# records and adds its own, A gets B's (TwoPhoneSyncTest, phases 1 to 3).
+# Two phones, one household (TwoPhoneSyncTest): A records offline and
+# syncs, B gets A's records and adds its own, A gets B's (phases 1 to 3);
+# A starts a walk, B stops it, A sees it stopped (phases 4 to 6).
 first=$(echo "$serials" | sed -n 1p)
 second=$(echo "$serials" | sed -n 2p)
 run_phase() {
@@ -101,8 +102,8 @@ run_phase() {
     org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
   echo "$out" | grep -E "INSTRUMENTATION_STATUS: test=|^OK|FAILURES|Tests run" || true
   echo "::endgroup::"
-  # Three tests in the class; two are skipped (other phases), one must pass.
-  if ! echo "$out" | tr -d '\r' | grep -qE '^OK \(3 tests\)'; then
+  # Six tests in the class; five are skipped (other phases), one must pass.
+  if ! echo "$out" | tr -d '\r' | grep -qE '^OK \(6 tests\)'; then
     echo "::error::Two-phone sync phase $phase failed on $serial"
     echo "$out" | tail -60
     exit 1
@@ -123,4 +124,7 @@ run_phase() {
 run_phase "$first" 1
 run_phase "$second" 2
 run_phase "$first" 3
+run_phase "$first" 4
+run_phase "$second" 5
+run_phase "$first" 6
 echo "Two-phone sync: OK"

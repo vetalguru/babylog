@@ -11,7 +11,6 @@ Conventional Commits messages of each release.
 
 - A tag `vX.Y.Z` makes a GitHub release with the server for the NAS, its
   container image and the app.
-
 - Server: nightly backup of the database (`BABYLOG_BACKUP_TIME`, keeps
   the newest 14 copies) and `babylog backup` for a copy on demand.
 - Web dashboard served by the server: time since the last feeding, sleep
@@ -21,6 +20,8 @@ Conventional Commits messages of each release.
 - App: today's totals and records on the "now" screen; a tap opens a
   record to move its times, change its details or delete it, including
   records made on the other phone.
+- E2E: a timer started on one phone is stopped on the other, and the
+  first phone sees it stopped.
 
 ## [0.1.0] - 2026-12-22
 

@@ -18,6 +18,7 @@ import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.net.ApiClient
 import org.vetalguru.babylog.net.SyncEngine
+import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
 
@@ -25,7 +26,10 @@ import org.vetalguru.babylog.settings.SignIn
  * Two phones, one household, one server (the CI's E2E job):
  * 1. phone A (papa) records offline, then syncs;
  * 2. phone B (mama) signs in, gets A's records exactly, records a diaper;
- * 3. phone A syncs and gets B's diaper.
+ * 3. phone A syncs and gets B's diaper;
+ * 4. phone A starts a walk and syncs;
+ * 5. phone B sees the walk running and stops it;
+ * 6. phone A sees the walk stopped by B.
  * The job runs each phase on its phone with "-e phase N"; without it the
  * tests are skipped, so the smoke run on every phone leaves them out.
  */
@@ -108,6 +112,45 @@ class TwoPhoneSyncTest {
         phase(3)
         assertEquals(SyncEngine.Report(rounds = 1, pushed = 0, pulled = 1, cursor = 4), sync())
         assertEquals(diaper.copy(authorUserId = 2, serverSeq = 4), store.latest(kid.id, "diaper"))
+        assertEquals(emptyList(), store.pendingEvents())
+    }
+
+    private val walkId = "55555555-5555-4555-8555-555555555555"
+    private val walk = Event(
+        id = walkId, childId = kid.id, type = "walk", startedAt = t0 + 120_000,
+        payload = Json.parseToJsonElement("{}"), deviceId = "e2e-a", updatedAt = t0 + 120_000,
+    )
+    private val walkStopped = walk.copy(endedAt = t0 + 600_000, deviceId = "e2e-b", updatedAt = t0 + 600_000)
+
+    @Test
+    fun phase4_phoneAStartsAWalk(): Unit = runBlocking {
+        phase(4)
+        val started = Recorder(store, deviceId = "e2e-a", now = { t0 + 120_000 }, newId = { walkId }).startWalk(kid.id)
+        assertEquals(walk, started)
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 1, pulled = 1, cursor = 5), sync())
+        assertEquals(listOf(walk.copy(authorUserId = 1, serverSeq = 5)), store.running(kid.id))
+    }
+
+    @Test
+    fun phase5_phoneBStopsAsWalk(): Unit = runBlocking {
+        phase(5)
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 0, pulled = 1, cursor = 5), sync())
+        val running = store.running(kid.id)
+        assertEquals(listOf(walk.copy(authorUserId = 1, serverSeq = 5)), running)
+        // The Stop button on B's "now" screen does exactly this.
+        val stopped = Recorder(store, deviceId = "e2e-b", now = { t0 + 600_000 }).stop(running.single())
+        assertEquals(walkStopped.copy(authorUserId = 1, serverSeq = 5), stopped)
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 1, pulled = 1, cursor = 6), sync())
+        assertEquals(emptyList(), store.running(kid.id))
+        assertEquals(walkStopped.copy(authorUserId = 2, serverSeq = 6), store.latest(kid.id, "walk"))
+    }
+
+    @Test
+    fun phase6_phoneASeesTheWalkStopped(): Unit = runBlocking {
+        phase(6)
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 0, pulled = 1, cursor = 6), sync())
+        assertEquals(emptyList(), store.running(kid.id))
+        assertEquals(walkStopped.copy(authorUserId = 2, serverSeq = 6), store.latest(kid.id, "walk"))
         assertEquals(emptyList(), store.pendingEvents())
     }
 }

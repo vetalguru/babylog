@@ -18,7 +18,7 @@ test.
       no scrolling, light, dark and red night mode.
 - [x] I see today's timeline and summary in the app and on the web.
 - [x] I edit and delete a record.
-- [ ] I stop a timer started on the other phone.
+- [x] I stop a timer started on the other phone.
 - [ ] I keep the pediatricians' contacts and call, text or open Telegram
       with one tap; both phones see the same contacts.
 - [ ] I share the day's summary with the doctor.
