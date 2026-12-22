@@ -102,4 +102,14 @@
     <string name="contact_edit">Змінити</string>
     <string name="contact_new_title">Новий контакт</string>
     <string name="contact_edit_title">Змінити контакт</string>
+    <string name="report_feedings">Годувань: %1$d</string>
+    <string name="report_breast">Груди: %1$s</string>
+    <string name="report_breast_milk">Грудне молоко з пляшечки: %1$d мл</string>
+    <string name="report_formula">Суміш: %1$d мл</string>
+    <string name="report_sleep">Сон: %1$s</string>
+    <string name="report_diapers">Підгузків: %1$d (мокрих %2$d, брудних %3$d)</string>
+    <string name="report_walks">Прогулянки: %1$s</string>
+    <string name="report_health">Здоров\'я:</string>
+    <string name="report_records">Записи:</string>
+    <string name="today_share">Надіслати день</string>
 </resources>

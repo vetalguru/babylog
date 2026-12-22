@@ -50,7 +50,10 @@ import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import java.time.ZoneId
+import android.content.Intent
+import java.util.Locale
 import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
@@ -178,7 +181,12 @@ fun NowScreen(
                 Big(R.string.now_both, "both") { act { recorder.diaper(child.id, wet = true, dirty = true) } }
             }
             problem?.let { Text(stringResource(R.string.now_problem, it), color = MaterialTheme.colorScheme.error) }
-            TodayCard(wide, s.today, s.summary, zone) { editing = it }
+            val context = LocalContext.current
+            TodayCard(wide, s.today, s.summary, zone, onShare = {
+                val text = DayReport.text(res, child.name, Day.of(tick, zone), s.today, s.summary, zone, Locale.getDefault())
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)

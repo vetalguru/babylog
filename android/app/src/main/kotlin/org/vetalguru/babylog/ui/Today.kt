@@ -106,11 +106,23 @@ private fun hhmm(ms: Long, zone: ZoneId): String = DateTimeFormatter.ofPattern("
 
 /** Today's totals and records, newest first; a tap opens the record. */
 @Composable
-fun TodayCard(modifier: Modifier, events: List<Event>, summary: DaySummary, zone: ZoneId, onOpen: (Event) -> Unit) {
+fun TodayCard(
+    modifier: Modifier,
+    events: List<Event>,
+    summary: DaySummary,
+    zone: ZoneId,
+    onShare: (() -> Unit)? = null,
+    onOpen: (Event) -> Unit,
+) {
     val res = LocalContext.current.resources
     Card(modifier.testTag("today")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.today_title), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.today_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (onShare != null && events.isNotEmpty()) {
+                    TextButton(onClick = onShare, modifier = Modifier.testTag("today_share")) { Text(stringResource(R.string.today_share)) }
+                }
+            }
             Text(
                 stringResource(R.string.today_totals, summary.feedings, durationText(res, summary.sleepMs), summary.diapers),
                 style = MaterialTheme.typography.bodyMedium,
