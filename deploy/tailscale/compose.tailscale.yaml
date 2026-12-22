@@ -1,0 +1,43 @@
+# Option A: Tailscale in a container next to babylog, with HTTPS.
+#
+# The phones reach https://babylog.<tailnet>.ts.net with a certificate from
+# Let's Encrypt that Tailscale gets and renews, so the app's release build
+# works as it is (it accepts HTTPS only). Nothing is opened on the router.
+#
+#   cd deploy
+#   cp tailscale/tailscale.env.example tailscale/tailscale.env   # put the auth key in
+#   docker compose -f compose.yaml -f tailscale/compose.tailscale.yaml up -d
+#
+# Steps and what to set in the Tailscale admin console: tailscale/README.md.
+
+services:
+  tailscale:
+    image: tailscale/tailscale:v1.106.6   # linux/arm/v7 for the TS-431P
+    container_name: babylog-tailscale
+    hostname: babylog
+    restart: unless-stopped
+    env_file:
+      # TS_AUTHKEY only; this file stays on the NAS (it is in .gitignore).
+      - ./tailscale/tailscale.env
+    environment:
+      TS_HOSTNAME: babylog
+      TS_STATE_DIR: /var/lib/tailscale
+      # Userspace networking: no /dev/net/tun and no NET_ADMIN needed.
+      TS_USERSPACE: "true"
+      # HTTPS on :443 of the tailnet name, proxied to the babylog container.
+      TS_SERVE_CONFIG: /config/serve.json
+      # The node keeps its key; the auth key is used once.
+      TS_AUTH_ONCE: "true"
+    volumes:
+      # The node's identity and certificates; keep it, or the node joins as
+      # a new machine next time.
+      - ${BABYLOG_TAILSCALE_DIR:-/share/Container/babylog-tailscale}:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    depends_on:
+      babylog:
+        condition: service_healthy
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

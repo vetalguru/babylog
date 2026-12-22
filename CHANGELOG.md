@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Deploy, option A for the phones: Tailscale in a container next to
+  babylog, HTTPS on `babylog.<tailnet>.ts.net` (`deploy/tailscale`); CI
+  starts it with the same limits.
 - CI: test levels in their own jobs (unit, integration, system, E2E);
   coverage gates (Go 75% of statements, Kotlin 60% of lines, with
   reports); golangci-lint, ktlint and detekt. The code is formatted and

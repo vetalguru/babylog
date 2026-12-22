@@ -55,8 +55,9 @@ ways, both without opening ports on the router:
   announces the home network; the phones use `http://<nas-ip>:8080`. Plain
   HTTP inside the tailnet (WireGuard encrypts the traffic), so the app's
   release build needs to allow HTTP for that address.
-- **Tailscale next to babylog on the NAS** (a second container with
-  Tailscale's static 32-bit ARM build, `tailscale serve`). The phones use
+- **Tailscale next to babylog on the NAS** (a second container,
+  `tailscale serve`): steps in [tailscale/README.md](tailscale/README.md),
+  compose file `tailscale/compose.tailscale.yaml`. The phones use
   `https://babylog.<tailnet>.ts.net` with a real certificate, so the
   app's release build works as it is (HTTPS only).
 

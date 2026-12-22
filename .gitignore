@@ -41,3 +41,6 @@ node_modules/
 /server/web/e2e/test-results/
 /server/web/e2e/shots/
 /server/web/e2e/seed.json
+
+# The Tailscale auth key on the NAS (deploy/tailscale/README.md).
+deploy/tailscale/tailscale.env
