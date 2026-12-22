@@ -65,7 +65,7 @@ func TestSyncEndToEnd(t *testing.T) {
 		`{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"Малыш","birth_date":"2026-11-30","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}` +
 		`],"events":[` +
 		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":null,"payload":{"kind":"breast","side":"left"},"device_id":"s26","updated_at":1797969600000,"deleted":false,"author_user_id":1,"server_seq":2}` +
-		`],"contacts":[]}` + "\n"
+		`],"contacts":[],"photos":[]}` + "\n"
 	if code != 200 || body != want {
 		t.Fatalf("dad's push\n got %d %s\nwant 200 %s", code, body, want)
 	}
@@ -83,7 +83,7 @@ func TestSyncEndToEnd(t *testing.T) {
 	code, body = syncCall(t, srv.URL, momTok, `{"since":2,"children":[],"events":[`+stop+`]}`)
 	want = `{"cursor":3,"more":false,"children":[],"events":[` +
 		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":1797967200000,"payload":{"kind":"breast","side":"left"},"device_id":"s22","updated_at":1797969660000,"deleted":false,"author_user_id":2,"server_seq":3}` +
-		`],"contacts":[]}` + "\n"
+		`],"contacts":[],"photos":[]}` + "\n"
 	if code != 200 || body != want {
 		t.Fatalf("mom's stop\n got %d %s\nwant 200 %s", code, body, want)
 	}
@@ -101,7 +101,7 @@ func TestSyncContactsRoundTrip(t *testing.T) {
 	code, body := syncCall(t, srv.URL, tokenFor(t, st, dad), `{"since":0,"children":[],"events":[],"contacts":[`+contactJSON+`]}`)
 	want := `{"cursor":1,"more":false,"children":[],"events":[],"contacts":[` +
 		`{"id":"7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d","name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}` +
-		`]}` + "\n"
+		`],"photos":[]}` + "\n"
 	if code != 200 || body != want {
 		t.Fatalf("push\n got %d %s\nwant 200 %s", code, body, want)
 	}

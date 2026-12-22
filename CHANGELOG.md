@@ -11,6 +11,10 @@ Conventional Commits messages of each release.
 
 - A tag `vX.Y.Z` makes a GitHub release with the server for the NAS, its
   container image and the app.
+- Server: photos attached to records. The record syncs like the others,
+  with a problem flag and a note; the JPEG goes up and down at
+  `/api/v1/photos/{id}/file` (at most 8 MiB, checked against its SHA-256)
+  and is kept in `$BABYLOG_DATA/photos`. API contract 0.5.0.
 - Server: nightly backup of the database (`BABYLOG_BACKUP_TIME`, keeps
   the newest 14 copies) and `babylog backup` for a copy on demand.
 - Web dashboard served by the server: time since the last feeding, sleep

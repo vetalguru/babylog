@@ -54,6 +54,27 @@ data class Contact(
     @SerialName("server_seq") val serverSeq: Long? = null,
 )
 
+/**
+ * A picture attached to an event. The JPEG goes up and down on its own
+ * (/api/v1/photos/{id}/file); sha256 and size tie it to this version.
+ */
+@Serializable
+data class Photo(
+    val id: String,
+    @SerialName("event_id") val eventId: String,
+    @SerialName("taken_at") val takenAt: Long,
+    val problem: Boolean = false,
+    val note: String? = null,
+    val sha256: String,
+    val size: Long,
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("updated_at") val updatedAt: Long,
+    val deleted: Boolean = false,
+    // Read-only, set by the server.
+    val uploaded: Boolean? = null,
+    @SerialName("server_seq") val serverSeq: Long? = null,
+)
+
 /** The JSON settings for the server's API. */
 val WireJson = Json {
     encodeDefaults = true

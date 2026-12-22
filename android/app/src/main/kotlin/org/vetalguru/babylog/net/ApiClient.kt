@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.model.WireJson
 
 @Serializable
@@ -44,6 +45,9 @@ data class SyncResponse(
     val children: List<Child>,
     val events: List<Event>,
     val contacts: List<Contact> = emptyList(),
+    // Read now so a newer server does not break sync; kept from the photos
+    // release on.
+    val photos: List<Photo> = emptyList(),
 )
 
 /** The server's error body (api/openapi.yaml, Error). */

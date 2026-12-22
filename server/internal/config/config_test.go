@@ -87,3 +87,10 @@ func TestBackupBadValues(t *testing.T) {
 		t.Error("BABYLOG_BACKUP_KEEP=many accepted, want an error")
 	}
 }
+
+func TestPhotoDir(t *testing.T) {
+	c := Config{DataDir: "/data"}
+	if got := c.PhotoDir(); got != "/data/photos" {
+		t.Fatalf("got %q, want /data/photos", got)
+	}
+}

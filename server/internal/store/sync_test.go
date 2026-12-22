@@ -70,6 +70,14 @@ func summary(r SyncResult) string {
 		out += fmt.Sprintf(" | contact %s %q %s phone=%s tg=%s %s@%d seq=%d del=%v",
 			c.ID[len(c.ID)-2:], c.Name, c.Role, deref(c.Phone), deref(c.Telegram), c.DeviceID, c.UpdatedAt, c.ServerSeq, c.Deleted)
 	}
+	for _, p := range r.Photos {
+		out += fmt.Sprintf(" | photo %s event=%s problem=%v note=%s sha=%s size=%d up=%v %s@%d seq=%d del=%v",
+			p.ID[len(p.ID)-2:], p.EventID[len(p.EventID)-2:], p.Problem, deref(p.Note), p.SHA256[:4], p.Size, p.Uploaded,
+			p.DeviceID, p.UpdatedAt, p.ServerSeq, p.Deleted)
+	}
+	if len(r.StalePhotoFiles) > 0 {
+		out += fmt.Sprintf(" | stale %v", r.StalePhotoFiles)
+	}
 	return out
 }
 
