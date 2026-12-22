@@ -4,6 +4,7 @@ import { writeFileSync } from "node:fs";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:8080";
 const MIN = 60_000;
+const DAYMS = 24 * 60 * MIN;
 const now = Date.now();
 
 async function post(path, body, token) {
@@ -30,6 +31,7 @@ const ev = (type, start, end = null, payload = {}) => ({
   device_id: device, updated_at: now, deleted: false,
 });
 const events = [
+  ev("growth", now - 14 * DAYMS, now - 14 * DAYMS, { weight_g: 3300, length_mm: 510, head_mm: 345 }),
   ev("growth", now - 7 * 60 * MIN, now - 7 * 60 * MIN, { weight_g: 3450, length_mm: 525, head_mm: 350 }),
   ev("vaccine", now - 6.5 * 60 * MIN, now - 6.5 * 60 * MIN, { name: "Hexaxim", dose: 1 }),
   ev("health", now - 6 * 60 * MIN, now - 6 * 60 * MIN, { kind: "rash", temperature_c: 37.6, note: "Small rash on the cheeks" }),

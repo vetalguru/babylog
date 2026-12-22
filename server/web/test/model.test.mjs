@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -187,4 +187,29 @@ test("cm shows millimetres as centimetres with one decimal", () => {
   assert.equal(cm(350), "35.0");
   assert.equal(cm(1300), "130.0");
   assert.equal(cm(301), "30.1");
+});
+
+test("growthSeries: one key over time, oldest first, skips deleted and other children", () => {
+  const events = [
+    ev("growth", DAY + 3 * H, DAY + 3 * H, { weight_g: 3600 }),
+    ev("growth", DAY + H, DAY + H, { weight_g: 3450, length_mm: 525 }),
+    ev("growth", DAY + 2 * H, DAY + 2 * H, { head_mm: 350 }),
+    ev("growth", DAY + 4 * H, DAY + 4 * H, { weight_g: 9999 }, { deleted: true }),
+    ev("growth", DAY + 5 * H, DAY + 5 * H, { weight_g: 4000 }, { child_id: C2 }),
+    ev("health", DAY + 6 * H, DAY + 6 * H, { kind: "rash" }),
+  ];
+  assert.deepEqual(growthSeries(events, C, "weight_g"), [{ t: DAY + H, v: 3450 }, { t: DAY + 3 * H, v: 3600 }]);
+  assert.deepEqual(growthSeries(events, C, "length_mm"), [{ t: DAY + H, v: 525 }]);
+  assert.deepEqual(latestGrowth(events, C), {
+    weight_g: { t: DAY + 3 * H, v: 3600 },
+    length_mm: { t: DAY + H, v: 525 },
+    head_mm: { t: DAY + 2 * H, v: 350 },
+  });
+  assert.deepEqual(latestGrowth([], C), {});
+});
+
+test("sparkline spans the box: first point left, last right, highest at the top", () => {
+  assert.equal(sparkline([{ t: 0, v: 1 }], 100, 30), "");
+  assert.equal(sparkline([{ t: 0, v: 3000 }, { t: 5, v: 3500 }, { t: 10, v: 4000 }], 100, 30), "0.0,30.0 50.0,15.0 100.0,0.0");
+  assert.equal(sparkline([{ t: 0, v: 5 }, { t: 10, v: 5 }], 100, 30), "0.0,15.0 100.0,15.0");
 });
