@@ -112,4 +112,14 @@
     <string name="report_health">Здоровье:</string>
     <string name="report_records">Записи:</string>
     <string name="today_share">Отправить день</string>
+
+    <!-- Photos of a record -->
+    <string name="photo_camera">Камера</string>
+    <string name="photo_gallery">Галерея</string>
+    <string name="photo_failed">Не удалось прочитать это фото. Попробуйте другое.</string>
+    <string name="photo_title">Фото</string>
+    <string name="photo_not_here">Фото придёт со следующей синхронизацией.</string>
+    <string name="photo_problem">Проблема: показать врачу</string>
+    <string name="photo_note">Заметка</string>
+    <string name="photo_share">Отправить в Telegram</string>
 </resources>

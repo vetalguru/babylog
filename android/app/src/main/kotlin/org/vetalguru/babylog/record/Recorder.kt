@@ -10,6 +10,8 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
+import org.vetalguru.babylog.photos.PhotoFiles
 
 /**
  * What the buttons on the "now" screen do. Every record is saved on the
@@ -21,6 +23,7 @@ class Recorder(
     private val deviceId: String,
     private val now: () -> Long,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    private val photoFiles: PhotoFiles? = null,
 ) {
     enum class Side(val wire: String) { LEFT("left"), RIGHT("right"), BOTH("both") }
     enum class Bottle(val wire: String) { BREAST_MILK("bottle_breastmilk"), FORMULA("formula") }
@@ -50,6 +53,40 @@ class Recorder(
     suspend fun deleteContact(c: Contact): Contact {
         val d = c.copy(deleted = true, deviceId = deviceId, updatedAt = now())
         store.saveContact(d)
+        return d
+    }
+
+    /**
+     * Attaches a photo (a JPEG from PhotoImport) to an event: the file is
+     * kept first, then its record, which syncs; the file follows it.
+     */
+    suspend fun addPhoto(eventId: String, jpeg: ByteArray): Photo {
+        val files = requireNotNull(photoFiles) { "no photo folder" }
+        val sha = files.write(jpeg)
+        val p = Photo(
+            id = newId(),
+            eventId = eventId,
+            takenAt = now(),
+            sha256 = sha,
+            size = jpeg.size.toLong(),
+            deviceId = deviceId,
+            updatedAt = now(),
+        )
+        store.savePhoto(p)
+        return p
+    }
+
+    /** Marks a photo as a problem to show the doctor, or not, with a note. */
+    suspend fun markPhoto(p: Photo, problem: Boolean, note: String): Photo {
+        val c = p.copy(problem = problem, note = note.trim().ifEmpty { null }, deviceId = deviceId, updatedAt = now())
+        store.savePhoto(c)
+        return c
+    }
+
+    /** Deletes a photo; its file goes at the next sync. */
+    suspend fun deletePhoto(p: Photo): Photo {
+        val d = p.copy(deleted = true, deviceId = deviceId, updatedAt = now())
+        store.savePhoto(d)
         return d
     }
 

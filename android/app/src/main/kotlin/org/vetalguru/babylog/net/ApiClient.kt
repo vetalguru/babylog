@@ -32,7 +32,13 @@ data class LoginRequest(val login: String, val password: String, @SerialName("de
 data class LoginResponse(val token: String, val user: User)
 
 @Serializable
-data class SyncRequest(val since: Long, val children: List<Child>, val events: List<Event>, val contacts: List<Contact> = emptyList())
+data class SyncRequest(
+    val since: Long,
+    val children: List<Child>,
+    val events: List<Event>,
+    val contacts: List<Contact> = emptyList(),
+    val photos: List<Photo> = emptyList(),
+)
 
 @Serializable
 data class SyncResponse(
@@ -41,8 +47,6 @@ data class SyncResponse(
     val children: List<Child>,
     val events: List<Event>,
     val contacts: List<Contact> = emptyList(),
-    // Read now so a newer server does not break sync; kept from the photos
-    // release on.
     val photos: List<Photo> = emptyList(),
 )
 
@@ -72,33 +76,53 @@ class ApiClient(private val baseUrl: String, private val token: () -> String? = 
     suspend fun sync(req: SyncRequest): SyncResponse =
         call("POST", "/api/v1/sync", WireJson.encodeToString(SyncRequest.serializer(), req), SyncResponse.serializer(), auth = true)
 
-    private suspend fun <T> call(method: String, path: String, body: String?, ser: KSerializer<T>, auth: Boolean): T =
-        withContext(Dispatchers.IO) {
-            val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
-            try {
-                conn.requestMethod = method
-                conn.connectTimeout = timeoutMs
-                conn.readTimeout = timeoutMs
-                conn.instanceFollowRedirects = false
-                conn.setRequestProperty("Accept", "application/json")
-                if (auth) token()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
-                if (body != null) {
-                    conn.doOutput = true
-                    conn.setRequestProperty("Content-Type", "application/json")
-                    conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                }
-                val status = conn.responseCode
-                if (status !in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
-                    val text = conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }
-                    val err = text?.let { runCatching { lenient.decodeFromString(ApiErrorBody.serializer(), it) }.getOrNull() }
-                    throw ApiException(status, err)
-                }
-                val text = conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-                WireJson.decodeFromString(ser, text)
-            } finally {
-                conn.disconnect()
+    /** Uploads the JPEG of a photo whose record the server already has. */
+    suspend fun putPhotoFile(id: String, jpeg: ByteArray) {
+        exchange("PUT", "/api/v1/photos/$id/file", jpeg, "image/jpeg", accept = "application/json", auth = true)
+    }
+
+    /** Downloads the JPEG of a photo. */
+    suspend fun getPhotoFile(id: String): ByteArray =
+        exchange("GET", "/api/v1/photos/$id/file", null, null, accept = "image/jpeg, application/json", auth = true)
+
+    private suspend fun <T> call(method: String, path: String, body: String?, ser: KSerializer<T>, auth: Boolean): T {
+        val bytes = exchange(method, path, body?.toByteArray(Charsets.UTF_8), "application/json", "application/json", auth)
+        return WireJson.decodeFromString(ser, bytes.toString(Charsets.UTF_8))
+    }
+
+    /** One request; the body of a 2xx answer, or ApiException with the server's error. */
+    private suspend fun exchange(
+        method: String,
+        path: String,
+        body: ByteArray?,
+        contentType: String?,
+        accept: String,
+        auth: Boolean,
+    ): ByteArray = withContext(Dispatchers.IO) {
+        val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
+            conn.instanceFollowRedirects = false
+            conn.setRequestProperty("Accept", accept)
+            if (auth) token()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+            if (body != null) {
+                conn.doOutput = true
+                contentType?.let { conn.setRequestProperty("Content-Type", it) }
+                conn.outputStream.use { it.write(body) }
             }
+            val status = conn.responseCode
+            if (status !in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
+                val text = conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }
+                val err = text?.let { runCatching { lenient.decodeFromString(ApiErrorBody.serializer(), it) }.getOrNull() }
+                throw ApiException(status, err)
+            }
+            if (status == HttpURLConnection.HTTP_NO_CONTENT) ByteArray(0) else conn.inputStream.use { it.readBytes() }
+        } finally {
+            conn.disconnect()
         }
+    }
 
     private companion object {
         // Error bodies may grow new keys; the records may not.

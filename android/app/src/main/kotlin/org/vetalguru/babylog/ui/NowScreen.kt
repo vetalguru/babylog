@@ -52,6 +52,8 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.photos.EventPhotos
+import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
@@ -79,7 +81,7 @@ suspend fun loadNow(store: LocalStore, now: Long = System.currentTimeMillis(), z
         child,
         latest,
         store.running(child.id),
-        store.pendingEvents().size + store.pendingChildren().size + store.pendingContacts().size,
+        store.pendingEvents().size + store.pendingChildren().size + store.pendingContacts().size + store.pendingPhotos().size,
         today,
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
@@ -100,6 +102,7 @@ fun NowScreen(
     redNight: Boolean = false,
     onTheme: (ThemeMode, Boolean) -> Unit = { _, _ -> },
     zone: ZoneId = ZoneId.systemDefault(),
+    photoFiles: PhotoFiles? = null,
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -231,6 +234,7 @@ fun NowScreen(
                         editing = null
                         act { recorder.delete(e) }
                     },
+                    photos = { photoFiles?.let { EventPhotos(e.id, store, recorder, it, onChanged) } },
                 )
             }
             when (dialog) {

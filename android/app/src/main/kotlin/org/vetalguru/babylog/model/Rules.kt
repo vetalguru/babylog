@@ -32,6 +32,9 @@ object Rules {
 
     /** Health notes, in characters. */
     const val MAX_NOTE = 2000
+
+    /** The largest photo file the server keeps, in bytes. */
+    const val MAX_PHOTO_BYTES = 8L * 1024 * 1024
     const val MIN_TEMP_C = 34.0
     const val MAX_TEMP_C = 43.0
 
@@ -110,6 +113,26 @@ object Rules {
         if (c.note != null && chars(c.note) > MAX_CONTACT_NOTE) return fail("note", "must be at most 500 characters")
         if (chars(c.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
         if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
+            return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        return null
+    }
+
+    private val sha256Re = Regex("^[0-9a-f]{64}$")
+
+    /** Checks a photo record (the file itself is checked by the server on upload). */
+    fun validatePhoto(p: Photo, nowMs: Long): FieldError? {
+        val limit = nowMs + DAY
+        if (!uuid.matches(p.id)) return fail("id", "must be a lower-case UUID")
+        if (!uuid.matches(p.eventId)) return fail("event_id", "must be a lower-case UUID")
+        if (p.takenAt < MIN_TIME || p.takenAt > limit) {
+            return fail("taken_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        if (p.note != null && chars(p.note) > MAX_CONTACT_NOTE) return fail("note", "must be at most 500 characters")
+        if (!sha256Re.matches(p.sha256)) return fail("sha256", "must be 64 lower-case hex digits")
+        if (p.size !in 1..MAX_PHOTO_BYTES) return fail("size", "must be 1 to 8388608 bytes")
+        if (chars(p.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
+        if (p.updatedAt < MIN_TIME || p.updatedAt > limit) {
             return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
         }
         return null

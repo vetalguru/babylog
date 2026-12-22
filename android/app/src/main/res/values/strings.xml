@@ -113,4 +113,14 @@
     <string name="report_health">Health:</string>
     <string name="report_records">Records:</string>
     <string name="today_share">Share the day</string>
+
+    <!-- Photos of a record -->
+    <string name="photo_camera">Camera</string>
+    <string name="photo_gallery">Gallery</string>
+    <string name="photo_failed">That picture could not be read. Try another.</string>
+    <string name="photo_title">Photo</string>
+    <string name="photo_not_here">The photo comes with the next sync.</string>
+    <string name="photo_problem">Problem: show the doctor</string>
+    <string name="photo_note">Note</string>
+    <string name="photo_share">Send in Telegram</string>
 </resources>
