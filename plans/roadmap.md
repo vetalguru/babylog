@@ -33,6 +33,9 @@ the project's planning document.
   feeding, sleep, diaper", live updates, no scrolling) and works when
   added to the Home Screen. CI checks the layout at phone, iPad portrait
   (768x1024), iPad landscape (1024x768) and desktop (1440x900) sizes.
+- Web look: a clean, modern design in the same style as the app (Material 3
+  colours and type), with the same light and dark themes and the red night
+  mode, which matters most for a wall panel at night.
 
 | Sprint | Goal | User stories (as a parent, I...) |
 |---|---|---|
