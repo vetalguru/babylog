@@ -1,6 +1,7 @@
 package org.vetalguru.babylog.ui
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,10 +73,16 @@ data class NowState(
     val today: List<Event> = emptyList(),
     val summary: DaySummary = DaySummary(),
     val contacts: List<Contact> = emptyList(),
+    val children: List<Child> = listOfNotNull(child),
 )
 
-suspend fun loadNow(store: LocalStore, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): NowState {
-    val child = store.children().firstOrNull() ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
+suspend fun loadNow(
+    store: LocalStore,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    childId: String? = null,
+): NowState {
+    val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
@@ -86,6 +94,7 @@ suspend fun loadNow(store: LocalStore, now: Long = System.currentTimeMillis(), z
         today,
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
+        store.children(),
     )
 }
 
@@ -106,6 +115,8 @@ fun NowScreen(
     photoFiles: PhotoFiles? = null,
     feedingReminder: Int = 0,
     onFeedingReminder: (Int) -> Unit = {},
+    childId: String? = null,
+    onPickChild: (String) -> Unit = {},
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -117,10 +128,13 @@ fun NowScreen(
     var editing by remember { mutableStateOf<Event?>(null) }
     // null: no dialog; Pair(null, true): a new contact; Pair(c, true): change c.
     var contactDialog by remember { mutableStateOf<Pair<Contact?, Boolean>?>(null) }
+    val currentChildId by rememberUpdatedState(childId)
+    var addingChild by remember { mutableStateOf(false) }
     suspend fun refresh() {
         tick = now()
-        state = loadNow(store, tick, zone)
+        state = loadNow(store, tick, zone, currentChildId)
     }
+    LaunchedEffect(childId) { refresh() }
     LaunchedEffect(Unit) {
         while (true) {
             refresh()
@@ -153,6 +167,7 @@ fun NowScreen(
                 return@Column
             }
             val child = s.child
+            if (s.children.size > 1) ChildPicker(wide, s.children, child.id, onPickChild)
             for (type in listOf("feeding", "sleep", "diaper", "walk")) {
                 val running = s.running.firstOrNull { it.type == type }
                 val last = s.latest[type]
@@ -200,6 +215,16 @@ fun NowScreen(
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
+            }
+            if (addingChild) {
+                AddChild(wide) { name, date ->
+                    addingChild = false
+                    act { onPickChild(recorder.addChild(name, date).id) }
+                }
+            } else {
+                TextButton(onClick = { addingChild = true }, modifier = Modifier.testTag("add_child")) {
+                    Text(stringResource(R.string.child_add_another))
+                }
             }
             ReminderSettings(wide, feedingReminder, onFeedingReminder)
             ThemeSettings(wide, themeMode, redNight, onTheme)
@@ -282,6 +307,16 @@ private fun ThemeSettings(modifier: Modifier, mode: ThemeMode, redNight: Boolean
                 }
                 Switch(checked = redNight, onCheckedChange = { onTheme(mode, it) }, modifier = Modifier.testTag("red_night"))
             }
+        }
+    }
+}
+
+/** One chip per child; the chosen one is what the screen, the widget and the reminder show. */
+@Composable
+fun ChildPicker(modifier: Modifier, children: List<Child>, current: String, onPick: (String) -> Unit) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (c in children) {
+            FilterChip(c.id == current, { onPick(c.id) }, label = { Text(c.name) }, modifier = Modifier.testTag("child_${c.id}"))
         }
     }
 }

@@ -68,6 +68,13 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(KEY_RED_NIGHT, v).commit()
         }
 
+    /** The child this phone shows (the app, the widget, the reminder); null: the first by name. */
+    var currentChildId: String?
+        get() = prefs.getString(KEY_CHILD, null)
+        set(v) {
+            prefs.edit().putString(KEY_CHILD, v).commit()
+        }
+
     /** Minutes after the start of the last feeding to remind of the next; 0 is off. */
     var feedingReminderMinutes: Int
         get() = prefs.getInt(KEY_FEED_REMIND, 0)
@@ -98,6 +105,7 @@ class Settings(context: Context) {
         const val KEY_THEME = "theme_mode"
         const val KEY_RED_NIGHT = "red_night"
         const val KEY_FEED_REMIND = "feeding_reminder_minutes"
+        const val KEY_CHILD = "current_child"
         const val KEY_REMINDED_FOR = "reminded_for_feeding"
     }
 }

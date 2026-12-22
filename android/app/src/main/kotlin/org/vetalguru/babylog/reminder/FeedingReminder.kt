@@ -66,7 +66,7 @@ object FeedingReminder {
     /** Plans the reminder again from the records and the setting; replaces the old plan. */
     suspend fun schedule(context: Context, store: LocalStore = store(context), now: Long = System.currentTimeMillis()) {
         val settings = Settings(context)
-        val at = due(lastFeeding(store), settings.feedingReminderMinutes, settings.remindedForFeeding)
+        val at = due(lastFeeding(store, settings.currentChildId), settings.feedingReminderMinutes, settings.remindedForFeeding)
         val work = WorkManager.getInstance(context)
         if (at == null) {
             work.cancelUniqueWork(WORK)
@@ -82,7 +82,7 @@ object FeedingReminder {
      */
     suspend fun remindIfDue(context: Context, store: LocalStore = store(context), now: Long = System.currentTimeMillis()): Boolean {
         val settings = Settings(context)
-        val last = lastFeeding(store) ?: return false
+        val last = lastFeeding(store, settings.currentChildId) ?: return false
         val at = due(last, settings.feedingReminderMinutes, settings.remindedForFeeding) ?: return false
         if (at > now) return false
         settings.remindedForFeeding = last
@@ -117,8 +117,8 @@ object FeedingReminder {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private suspend fun lastFeeding(store: LocalStore): Long? {
-        val child = store.children().firstOrNull() ?: return null
+    private suspend fun lastFeeding(store: LocalStore, childId: String?): Long? {
+        val child = store.currentChild(childId) ?: return null
         return store.latest(child.id, "feeding")?.startedAt
     }
 

@@ -20,9 +20,9 @@ data class WidgetModel(
     companion object {
         val TYPES = listOf("feeding", "sleep", "diaper")
 
-        /** For the first child; an empty model before a child is added. */
-        suspend fun load(store: LocalStore): WidgetModel {
-            val child = store.children().firstOrNull() ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
+        /** For the child this phone shows; an empty model before a child is added. */
+        suspend fun load(store: LocalStore, childId: String? = null): WidgetModel {
+            val child = store.currentChild(childId) ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
             val last = TYPES.associateWith { type -> store.latest(child.id, type)?.let { lastMoment(it) } }
             val sleep = store.running(child.id).firstOrNull { it.type == "sleep" }
             return WidgetModel(child.id, child.name, last, sleep?.startedAt)

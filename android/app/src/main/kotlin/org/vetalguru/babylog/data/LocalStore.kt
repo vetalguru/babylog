@@ -78,6 +78,9 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
     /** Children not deleted, by name. */
     suspend fun children(): List<Child> = dao.children().map { it.toModel() }
 
+    /** The child shown on this phone: [id] while it exists, else the first by name. */
+    suspend fun currentChild(id: String?): Child? = children().let { all -> all.firstOrNull { it.id == id } ?: all.firstOrNull() }
+
     suspend fun pendingChildren(limit: Int = 1000): List<Child> = dao.pendingChildren(limit).map { it.toModel() }
     suspend fun pendingEvents(limit: Int = 1000): List<Event> = dao.pendingEvents(limit).map { it.toModel() }
 

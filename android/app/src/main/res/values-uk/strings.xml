@@ -143,4 +143,7 @@
     <string name="reminder_title">Час годувати?</string>
     <string name="reminder_text">Останнє годування о %2$s, %1$s.</string>
     <string name="reminder_channel">Нагадування про годування</string>
+
+    <!-- More than one child -->
+    <string name="child_add_another">Додати ще дитину</string>
 </resources>
