@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -16,7 +17,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Measured
@@ -24,7 +24,8 @@ import org.vetalguru.babylog.record.Measured
 /** The latest weight, length and head size, each with the day it was measured. */
 @Composable
 fun GrowthCard(modifier: Modifier, growth: LatestGrowth, zone: ZoneId) {
-    val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
+    val locale = LocalConfiguration.current.locales[0]
+    val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val day = { m: Measured -> date.format(Instant.ofEpochMilli(m.at).atZone(zone)) }
     Card(modifier.testTag("growth")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
