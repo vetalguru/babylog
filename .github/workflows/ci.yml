@@ -178,3 +178,64 @@ jobs:
           name: babylog-apk-debug
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 3
+
+  e2e:
+    name: "E2E: two emulators + server (Android ${{ matrix.api }})"
+    needs: detect
+    if: needs.detect.outputs.android == 'true' && needs.detect.outputs.image == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28  # minSdk, Android 9
+            target: default
+          - api: 31  # Android 12
+            target: google_apis
+          - api: 35  # Android 15
+            target: google_apis
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM for the emulators
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the server container
+        run: |
+          docker build server -t babylog-server:e2e \
+            --build-arg VERSION="$(cat VERSION)" --build-arg COMMIT="${GITHUB_SHA::7}"
+          docker run -d --name server -p 8080:8080 babylog-server:e2e
+          for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 1; done
+
+      - uses: ./.github/actions/setup-android
+
+      - name: Build the app and the tests first (outside the emulator time)
+        working-directory: android
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+
+      - name: Two emulators, instrumented tests on both
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash .github/scripts/e2e-emulators.sh ${{ matrix.api }} ${{ matrix.target }} x86_64
+
+      - name: Server log
+        if: always()
+        run: docker logs server || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-reports-android-${{ matrix.api }}
+          path: android/app/build/reports/androidTests
+          retention-days: 3
