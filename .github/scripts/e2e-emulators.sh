@@ -30,8 +30,33 @@ adb -s emulator-5556 shell settings put global animator_duration_scale 0
 
 echo "Devices:"
 adb devices
+serials=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+count=$(echo "$serials" | grep -c . || true)
+if [ "$count" -ne 2 ]; then
+  echo "::error::Expected 2 emulators, found $count"
+  exit 1
+fi
 
-cd android
-# connectedDebugAndroidTest runs the tests on every connected device.
-./gradlew connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.serverUrl=http://10.0.2.2:8080
+# Install and run the instrumented tests on each phone separately, so a
+# failure names the phone and no device is silently left out.
+app_apk=$(ls android/app/build/outputs/apk/debug/*-debug.apk)
+test_apk=$(ls android/app/build/outputs/apk/androidTest/debug/*-debug-androidTest.apk)
+status=0
+for serial in $serials; do
+  echo "::group::Instrumented tests on $serial"
+  adb -s "$serial" install -r -t "$app_apk"
+  adb -s "$serial" install -r -t "$test_apk"
+  out=$(adb -s "$serial" shell am instrument -w -r \
+    -e serverUrl http://10.0.2.2:8080 \
+    org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
+  echo "$out" | grep -E "INSTRUMENTATION_STATUS: (class|test)=|^OK|FAILURES|Tests run" || true
+  echo "::endgroup::"
+  if echo "$out" | tr -d '\r' | grep -qE '^OK \([1-9][0-9]* tests?\)'; then
+    echo "$serial: $(echo "$out" | tr -d '\r' | grep -E '^OK')"
+  else
+    echo "::error::Instrumented tests failed on $serial"
+    echo "$out" | tail -40
+    status=1
+  fi
+done
+exit $status

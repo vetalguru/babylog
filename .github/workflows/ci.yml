@@ -233,9 +233,3 @@ jobs:
         if: always()
         run: docker logs server || true
 
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: e2e-reports-android-${{ matrix.api }}
-          path: android/app/build/reports/androidTests
-          retention-days: 3
