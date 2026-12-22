@@ -18,19 +18,20 @@ class SyncEngine(private val store: LocalStore, private val api: ApiClient) {
         while (rounds < maxRounds) {
             val children = store.pendingChildren(BATCH)
             val events = store.pendingEvents(BATCH)
-            val res = api.sync(SyncRequest(store.cursor(), children, events))
-            store.applyFromServer(res.children, res.events, res.cursor)
+            val contacts = store.pendingContacts(BATCH)
+            val res = api.sync(SyncRequest(store.cursor(), children, events, contacts))
+            store.applyFromServer(res.children, res.events, res.cursor, res.contacts)
             rounds++
-            pushed += children.size + events.size
-            pulled += res.children.size + res.events.size
-            val fullBatch = children.size == BATCH || events.size == BATCH
+            pushed += children.size + events.size + contacts.size
+            pulled += res.children.size + res.events.size + res.contacts.size
+            val fullBatch = children.size == BATCH || events.size == BATCH || contacts.size == BATCH
             if (!res.more && !fullBatch) break
         }
         return Report(rounds, pushed, pulled, store.cursor())
     }
 
     companion object {
-        /** The server takes at most 1000 children and 1000 events a call. */
+        /** The server takes at most 1000 children, events and contacts a call. */
         const val BATCH = 1000
     }
 }

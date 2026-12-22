@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	// syncBodyLimit fits 1000 children and 1000 events with full notes.
+	// syncBodyLimit fits 1000 children, events and contacts with full notes.
 	syncBodyLimit = 8 << 20
 	maxSyncItems  = 1000
 	// syncPage is the most records one response carries; more tells the
@@ -30,17 +30,25 @@ type pushEvent struct {
 	ServerSeq    *int64 `json:"server_seq"`
 }
 
+type pushContact struct {
+	events.Contact
+	ServerSeq *int64 `json:"server_seq"`
+}
+
 type syncRequest struct {
 	Since    *int64       `json:"since"`
 	Children *[]pushChild `json:"children"`
 	Events   *[]pushEvent `json:"events"`
+	// Contacts may be left out (apps before contacts).
+	Contacts []pushContact `json:"contacts"`
 }
 
 type syncResponse struct {
-	Cursor   int64               `json:"cursor"`
-	More     bool                `json:"more"`
-	Children []store.StoredChild `json:"children"`
-	Events   []store.StoredEvent `json:"events"`
+	Cursor   int64                 `json:"cursor"`
+	More     bool                  `json:"more"`
+	Children []store.StoredChild   `json:"children"`
+	Events   []store.StoredEvent   `json:"events"`
+	Contacts []store.StoredContact `json:"contacts"`
 }
 
 func (a *api) invalid(w http.ResponseWriter, field, msg string) {
@@ -72,6 +80,9 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 	case len(*req.Events) > maxSyncItems:
 		a.invalid(w, "events", fmt.Sprintf("must have at most %d items", maxSyncItems))
 		return
+	case len(req.Contacts) > maxSyncItems:
+		a.invalid(w, "contacts", fmt.Sprintf("must have at most %d items", maxSyncItems))
+		return
 	}
 
 	now := a.now()
@@ -94,7 +105,17 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 		evs[i] = e.Event
 	}
 
-	res, err := a.store.Sync(r.Context(), u, *req.Since, children, evs, syncPage)
+	contacts := make([]events.Contact, len(req.Contacts))
+	for i, c := range req.Contacts {
+		if err := events.ValidateContact(c.Contact, now); err != nil {
+			fe := err.Prefix(fmt.Sprintf("contacts[%d]", i))
+			a.invalid(w, fe.Field, fe.Message)
+			return
+		}
+		contacts[i] = c.Contact
+	}
+
+	res, err := a.store.SyncAll(r.Context(), u, *req.Since, store.Push{Children: children, Events: evs, Contacts: contacts}, syncPage)
 	var se *store.SyncError
 	switch {
 	case errors.As(err, &se):
@@ -105,5 +126,7 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	a.writeJSON(w, http.StatusOK, syncResponse{Cursor: res.Cursor, More: res.More, Children: res.Children, Events: res.Events})
+	a.writeJSON(w, http.StatusOK, syncResponse{
+		Cursor: res.Cursor, More: res.More, Children: res.Children, Events: res.Events, Contacts: res.Contacts,
+	})
 }

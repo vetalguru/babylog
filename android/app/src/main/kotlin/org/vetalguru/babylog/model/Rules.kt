@@ -85,6 +85,29 @@ object Rules {
         return null
     }
 
+    private val phoneRe = Regex("^\\+?[0-9]{5,20}$")
+    private val telegramRe = Regex("^[A-Za-z][A-Za-z0-9_]{4,31}$")
+
+    /** Checks a contact, such as the pediatrician. */
+    fun validateContact(c: Contact, nowMs: Long): FieldError? {
+        val limit = nowMs + DAY
+        if (!uuid.matches(c.id)) return fail("id", "must be a lower-case UUID")
+        if (chars(c.name.trim()) < 1 || chars(c.name) > 64) return fail("name", "must be 1 to 64 characters")
+        if (c.role !in setOf("pediatrician", "doctor", "nurse", "other")) {
+            return fail("role", "must be one of pediatrician, doctor, nurse, other")
+        }
+        if (c.phone != null && !phoneRe.matches(c.phone)) return fail("phone", "must be an optional + and 5 to 20 digits")
+        if (c.telegram != null && !telegramRe.matches(c.telegram)) {
+            return fail("telegram", "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first")
+        }
+        if (c.note != null && chars(c.note) > 500) return fail("note", "must be at most 500 characters")
+        if (chars(c.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
+            return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        return null
+    }
+
     private fun validatePayload(type: String, payload: JsonElement): FieldError? {
         val o = payload as? JsonObject ?: return fail("", "must be a JSON object")
         val allowed = when (type) {

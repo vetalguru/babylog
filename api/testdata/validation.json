@@ -1206,5 +1206,305 @@
         "message": "must be between 2000-01-01 and 24 hours from now"
       }
     ]
+  },
+  "contacts": {
+    "valid": [
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "pediatrician",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "pediatrician",
+        "phone": "+380441234567",
+        "telegram": "dr_olena",
+        "note": "Пн–Пт 9–18",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "doctor",
+        "phone": "12345",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "nurse",
+        "phone": "+99999999999999999999",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "other",
+        "telegram": "Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+        "role": "pediatrician",
+        "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        "name": "Др. Олена Коваль",
+        "role": "pediatrician",
+        "device_id": "s26",
+        "updated_at": 1797969600000,
+        "deleted": true
+      }
+    ],
+    "invalid": [
+      {
+        "name": "id",
+        "record": {
+          "id": "7C3E9A51-2B4D-4F6A-9E8C-1D2F3A4B5C6D",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "id",
+        "message": "must be a lower-case UUID"
+      },
+      {
+        "name": "empty name",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": " ",
+          "role": "pediatrician",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "name",
+        "message": "must be 1 to 64 characters"
+      },
+      {
+        "name": "long name",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+          "role": "pediatrician",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "name",
+        "message": "must be 1 to 64 characters"
+      },
+      {
+        "name": "role",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "dentist",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "role",
+        "message": "must be one of pediatrician, doctor, nurse, other"
+      },
+      {
+        "name": "no role",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "role",
+        "message": "must be one of pediatrician, doctor, nurse, other"
+      },
+      {
+        "name": "phone with spaces",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "phone": "+380 44 123 45 67",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "phone",
+        "message": "must be an optional + and 5 to 20 digits"
+      },
+      {
+        "name": "phone too short",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "phone": "1234",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "phone",
+        "message": "must be an optional + and 5 to 20 digits"
+      },
+      {
+        "name": "phone too long",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "phone": "999999999999999999999",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "phone",
+        "message": "must be an optional + and 5 to 20 digits"
+      },
+      {
+        "name": "empty phone",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "phone": "",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "phone",
+        "message": "must be an optional + and 5 to 20 digits"
+      },
+      {
+        "name": "telegram with @",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "telegram": "@dr_olena",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "telegram",
+        "message": "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"
+      },
+      {
+        "name": "telegram short",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "telegram": "dr_o",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "telegram",
+        "message": "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"
+      },
+      {
+        "name": "telegram long",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "telegram": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "telegram",
+        "message": "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"
+      },
+      {
+        "name": "telegram digit first",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "telegram": "1olena",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "telegram",
+        "message": "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"
+      },
+      {
+        "name": "telegram link",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "telegram": "t.me/dr_olena",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "telegram",
+        "message": "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"
+      },
+      {
+        "name": "long note",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+          "device_id": "s26",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "note",
+        "message": "must be at most 500 characters"
+      },
+      {
+        "name": "device",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "device_id": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "device_id",
+        "message": "must be 1 to 64 characters"
+      },
+      {
+        "name": "updated",
+        "record": {
+          "id": "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+          "name": "Др. Олена Коваль",
+          "role": "pediatrician",
+          "device_id": "s26",
+          "updated_at": 1798056000001,
+          "deleted": false
+        },
+        "field": "updated_at",
+        "message": "must be between 2000-01-01 and 24 hours from now"
+      }
+    ]
   }
 }

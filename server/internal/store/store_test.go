@@ -45,11 +45,11 @@ func TestOpenCreatesLatestSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 1 || LatestSchemaVersion() != 1 {
-		t.Fatalf("schema version %d, latest %d, want 1 and 1", v, LatestSchemaVersion())
+	if v != 2 || LatestSchemaVersion() != 2 {
+		t.Fatalf("schema version %d, latest %d, want 2 and 2", v, LatestSchemaVersion())
 	}
 	got := strings.Join(tables(t, s.DB), ",")
-	want := "children,events,households,schema_version,seq,tokens,users"
+	want := "children,contacts,events,households,schema_version,seq,tokens,users"
 	if got != want {
 		t.Fatalf("tables %q, want %q", got, want)
 	}
@@ -74,8 +74,8 @@ func TestReopenKeepsDataAndVersion(t *testing.T) {
 	if name != "Home" {
 		t.Fatalf("household %q after reopen, want Home", name)
 	}
-	if v, _ := s2.SchemaVersion(context.Background()); v != 1 {
-		t.Fatalf("schema version %d after reopen, want 1", v)
+	if v, _ := s2.SchemaVersion(context.Background()); v != 2 {
+		t.Fatalf("schema version %d after reopen, want 2", v)
 	}
 }
 
@@ -179,5 +179,41 @@ func mustExec(t *testing.T, db *sql.DB, q string) {
 	t.Helper()
 	if _, err := db.Exec(q); err != nil {
 		t.Fatalf("%s: %v", q, err)
+	}
+}
+
+// A database made by the 0.1.0 server (schema 1) is upgraded in place and
+// keeps its records.
+func TestUpgradeFromSchema1(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "babylog.db")
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(ctx, db, migrations[:1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO households (name, created_at) VALUES ('Home', 1);
+		UPDATE seq SET value = 41 WHERE id = 1;`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if v, _ := s.SchemaVersion(ctx); v != 2 {
+		t.Fatalf("schema version %d, want 2", v)
+	}
+	var name string
+	var seq int64
+	if err := s.DB.QueryRow(`SELECT (SELECT name FROM households), (SELECT value FROM seq)`).Scan(&name, &seq); err != nil {
+		t.Fatal(err)
+	}
+	if name != "Home" || seq != 41 {
+		t.Fatalf("after upgrade: household %q, seq %d; want Home, 41", name, seq)
 	}
 }

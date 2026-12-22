@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Test
 import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 
 class ApiClientTest {
@@ -64,8 +65,30 @@ class ApiClientTest {
         assertEquals("Bearer tok-123", req.auth)
         assertEquals(
             """{"since":0,"children":[{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"A","device_id":"s26","updated_at":1797969600000,"deleted":false}],""" +
-                """"events":[{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"sleep","started_at":1797966000000,"payload":{},"device_id":"s26","updated_at":1797969600000,"deleted":false}]}""",
+                """"events":[{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"sleep","started_at":1797966000000,"payload":{},"device_id":"s26","updated_at":1797969600000,"deleted":false}],"contacts":[]}""",
             req.body,
+        )
+    }
+
+    @Test
+    fun syncCarriesContacts() = runTest {
+        val k = Contact(
+            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Др. Олена", role = "pediatrician",
+            phone = "+380441234567", telegram = "dr_olena", deviceId = "s26", updatedAt = 1_797_969_600_000L,
+        )
+        server.answer(
+            200,
+            """{"cursor":1,"more":false,"children":[],"events":[],"contacts":[{"id":"7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",""" +
+                """"name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26",""" +
+                """"updated_at":1797969600000,"deleted":false,"server_seq":1}]}""",
+        )
+        val res = api.sync(SyncRequest(0, emptyList(), emptyList(), listOf(k)))
+        assertEquals(listOf(k.copy(serverSeq = 1)), res.contacts)
+        assertEquals(
+            """{"since":0,"children":[],"events":[],"contacts":[{"id":"7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",""" +
+                """"name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26",""" +
+                """"updated_at":1797969600000,"deleted":false}]}""",
+            server.requests.single().body,
         )
     }
 

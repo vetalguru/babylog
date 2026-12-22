@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -206,6 +206,21 @@ components:
         updated_at: {type: integer, description: "Milliseconds since the Unix epoch, set by the device."}
         deleted: {type: boolean}
         server_seq: {type: integer, readOnly: true}
+    Contact:
+      type: object
+      description: Someone the household calls about the child, such as the pediatrician.
+      required: [id, name, role, device_id, updated_at, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 64}
+        role: {type: string, enum: [pediatrician, doctor, nurse, other]}
+        phone: {type: string, pattern: "^\\+?[0-9]{5,20}$", description: "As dialled, digits only with an optional +.", example: "+380441234567"}
+        telegram: {type: string, pattern: "^[A-Za-z][A-Za-z0-9_]{4,31}$", description: "Username without @.", example: dr_olena}
+        note: {type: string, maxLength: 500}
+        device_id: {type: string, minLength: 1, maxLength: 64}
+        updated_at: {type: integer}
+        deleted: {type: boolean}
+        server_seq: {type: integer, readOnly: true}
     Event:
       type: object
       required: [id, child_id, type, started_at, payload, device_id, updated_at, deleted]
@@ -278,9 +293,14 @@ components:
           type: array
           maxItems: 1000
           items: {$ref: "#/components/schemas/Event"}
+        contacts:
+          type: array
+          maxItems: 1000
+          description: Optional, so apps from before contacts keep working.
+          items: {$ref: "#/components/schemas/Contact"}
     SyncResponse:
       type: object
-      required: [cursor, more, children, events]
+      required: [cursor, more, children, events, contacts]
       properties:
         cursor: {type: integer}
         more: {type: boolean, description: "More records wait after the cursor."}
@@ -290,3 +310,6 @@ components:
         events:
           type: array
           items: {$ref: "#/components/schemas/Event"}
+        contacts:
+          type: array
+          items: {$ref: "#/components/schemas/Contact"}

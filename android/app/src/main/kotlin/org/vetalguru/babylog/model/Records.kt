@@ -39,6 +39,21 @@ data class Child(
     @SerialName("server_seq") val serverSeq: Long? = null,
 )
 
+@Serializable
+data class Contact(
+    val id: String,
+    val name: String,
+    val role: String,
+    val phone: String? = null,
+    val telegram: String? = null,
+    val note: String? = null,
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("updated_at") val updatedAt: Long,
+    val deleted: Boolean = false,
+    // Read-only, set by the server.
+    @SerialName("server_seq") val serverSeq: Long? = null,
+)
+
 /** The JSON settings for the server's API. */
 val WireJson = Json {
     encodeDefaults = true

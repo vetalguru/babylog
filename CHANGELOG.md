@@ -23,6 +23,10 @@ Conventional Commits messages of each release.
 - `deploy/compose.yaml` and notes for the NAS: read-only container
   without capabilities, 256 MB limit, nightly backups, Tailscale options;
   CI starts it with the compose file and checks it.
+- Contacts: the pediatrician and other doctors, shared by the household
+  and synced like the records; one tap to call (the dialer opens with the
+  number), send an SMS or open the chat in Telegram. API 0.4.0: `contacts`
+  in sync (optional in requests, so older apps keep working).
 
 ## [0.1.0] - 2026-12-22
 

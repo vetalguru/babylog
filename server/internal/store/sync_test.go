@@ -66,7 +66,18 @@ func summary(r SyncResult) string {
 		out += fmt.Sprintf(" | event %s %s child=%s end=%s %s %s@%d by=%d seq=%d del=%v",
 			e.ID[len(e.ID)-2:], e.Type, e.ChildID[:4], end, e.Payload, e.DeviceID, e.UpdatedAt, e.AuthorUserID, e.ServerSeq, e.Deleted)
 	}
+	for _, c := range r.Contacts {
+		out += fmt.Sprintf(" | contact %s %q %s phone=%s tg=%s %s@%d seq=%d del=%v",
+			c.ID[len(c.ID)-2:], c.Name, c.Role, deref(c.Phone), deref(c.Telegram), c.DeviceID, c.UpdatedAt, c.ServerSeq, c.Deleted)
+	}
 	return out
+}
+
+func deref(p *string) string {
+	if p == nil {
+		return "nil"
+	}
+	return *p
 }
 
 func mustSync(t *testing.T, s *Store, u User, since int64, cs []events.Child, es []events.Event) SyncResult {
@@ -248,5 +259,91 @@ func TestSyncPayloadAndTimesRoundTrip(t *testing.T) {
 	got := r.Events[0]
 	if string(got.Payload) != `{"kind":"formula","amount_ml":120}` || *got.EndedAt != end || got.StartedAt != ms0 {
 		t.Fatalf("round trip: %s %d %d", got.Payload, *got.EndedAt, got.StartedAt)
+	}
+}
+
+func doctor(id, name, device string, updated int64, phone *string) events.Contact {
+	return events.Contact{ID: id, Name: name, Role: "pediatrician", Phone: phone, DeviceID: device, UpdatedAt: updated}
+}
+
+func str(s string) *string { return &s }
+
+func TestSyncContacts(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	// Dad adds the child, a sleep and the pediatrician in one sync.
+	r, err := f.s.SyncAll(ctx, f.dad, 0, Push{
+		Children: []events.Child{kid(kidA, "A", "s26", ms0)},
+		Events:   []events.Event{sleep(evID(1), kidA, "s26", ms0, ms0)},
+		Contacts: []events.Contact{doctor(evID(9), "Dr. K", "s26", ms0, str("+380441234567"))},
+	}, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `cursor=3 more=false | child 5f6e "A" s26@1797969600000 seq=1 del=false` +
+		` | event 01 sleep child=5f6e end=nil {} s26@1797969600000 by=1 seq=2 del=false` +
+		` | contact 09 "Dr. K" pediatrician phone=+380441234567 tg=nil s26@1797969600000 seq=3 del=false`
+	if got := summary(r); got != want {
+		t.Fatalf("\n got %s\nwant %s", got, want)
+	}
+
+	// Mom changes the phone and adds Telegram; dad's older edit loses and
+	// comes back as the server's version.
+	r, err = f.s.SyncAll(ctx, f.mom, 3, Push{Contacts: []events.Contact{
+		{ID: evID(9), Name: "Dr. K", Role: "pediatrician", Phone: str("+380447654321"), Telegram: str("dr_k_kyiv"), DeviceID: "s22", UpdatedAt: ms0 + 2000},
+	}}, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := summary(r), `cursor=4 more=false | contact 09 "Dr. K" pediatrician phone=+380447654321 tg=dr_k_kyiv s22@1797969602000 seq=4 del=false`; got != want {
+		t.Fatalf("\n got %s\nwant %s", got, want)
+	}
+	// Dad is already at cursor 4, so the server's version comes back only
+	// because his push lost.
+	r, err = f.s.SyncAll(ctx, f.dad, 4, Push{Contacts: []events.Contact{
+		doctor(evID(9), "Dr. K (old)", "s26", ms0+1000, nil),
+	}}, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := summary(r), `cursor=4 more=false | contact 09 "Dr. K" pediatrician phone=+380447654321 tg=dr_k_kyiv s22@1797969602000 seq=4 del=false`; got != want {
+		t.Fatalf("\n got %s\nwant %s", got, want)
+	}
+
+	// The neighbours see none of it and cannot take the id.
+	r = mustSync(t, f.s, f.otherHouse, 0, nil, nil)
+	if got := summary(r); got != "cursor=0 more=false" {
+		t.Fatalf("neighbours see %s", got)
+	}
+	_, err = f.s.SyncAll(ctx, f.otherHouse, 0, Push{Contacts: []events.Contact{doctor(evID(9), "Mine", "x", ms0+9000, nil)}}, 1000)
+	var se *SyncError
+	if !errors.As(err, &se) || se.Field != "contacts[0].id" || se.Message != "is used by another household" {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestSyncPagesAcrossThreeKinds(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	_, err := f.s.SyncAll(ctx, f.dad, 0, Push{
+		Children: []events.Child{kid(kidA, "A", "s26", ms0)},
+		Events:   []events.Event{sleep(evID(1), kidA, "s26", ms0, ms0), sleep(evID(2), kidA, "s26", ms0, ms0)},
+		Contacts: []events.Contact{doctor(evID(8), "X", "s26", ms0, nil), doctor(evID(9), "Y", "s26", ms0, nil)},
+	}, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// seq: child 1, events 2-3, contacts 4-5; pages of 2.
+	var pages []string
+	for since, more := int64(0), true; more; {
+		r, err := f.s.SyncAll(ctx, f.mom, since, Push{}, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages = append(pages, fmt.Sprintf("%d:%dc%de%dk:%v", r.Cursor, len(r.Children), len(r.Events), len(r.Contacts), r.More))
+		since, more = r.Cursor, r.More
+	}
+	if got, want := fmt.Sprint(pages), "[2:1c1e0k:true 4:0c1e1k:true 5:0c0e1k:false]"; got != want {
+		t.Fatalf("pages %s, want %s", got, want)
 	}
 }
