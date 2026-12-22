@@ -13,7 +13,8 @@ Conventional Commits messages of each release.
   in centimetres, stored in millimetres), at least one of them; a new
   record type "growth" (a moment, like diaper and health). Server rules,
   API 0.6.0, the app ("Growth" button and dialog, in the day report) and
-  the wall panel. No percentile charts yet.
+  the wall panel. Database schema 4 (the events table is rebuilt to allow
+  the new type). No percentile charts yet.
 - App: more than one child. "Add another child" on the main screen, and
   a chip per child at the top; each phone remembers the child it shows,
   and the widget and the feeding reminder follow it.

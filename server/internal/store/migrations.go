@@ -105,5 +105,31 @@ CREATE TABLE photos (
 );
 CREATE INDEX photos_household_seq ON photos (household_id, server_seq);
 CREATE INDEX photos_event ON photos (event_id);
+`, // 4: the "growth" event type. SQLite cannot change a CHECK, so the
+	// events table is rebuilt with the same columns and indexes.
+	`
+CREATE TABLE events_new (
+	id             TEXT    PRIMARY KEY,
+	household_id   INTEGER NOT NULL REFERENCES households(id),
+	child_id       TEXT    NOT NULL REFERENCES children(id),
+	type           TEXT    NOT NULL CHECK (type IN ('feeding', 'sleep', 'diaper', 'walk', 'health', 'growth')),
+	started_at     INTEGER NOT NULL,
+	ended_at       INTEGER,
+	payload        TEXT    NOT NULL,
+	author_user_id INTEGER NOT NULL REFERENCES users(id),
+	device_id      TEXT    NOT NULL,
+	updated_at     INTEGER NOT NULL,
+	deleted        INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+	server_seq     INTEGER NOT NULL UNIQUE,
+	CHECK (ended_at IS NULL OR ended_at >= started_at)
+);
+INSERT INTO events_new (id, household_id, child_id, type, started_at, ended_at, payload,
+		author_user_id, device_id, updated_at, deleted, server_seq)
+	SELECT id, household_id, child_id, type, started_at, ended_at, payload,
+		author_user_id, device_id, updated_at, deleted, server_seq FROM events;
+DROP TABLE events;
+ALTER TABLE events_new RENAME TO events;
+CREATE INDEX events_household_seq ON events (household_id, server_seq);
+CREATE INDEX events_child_started ON events (child_id, started_at);
 `,
 }
