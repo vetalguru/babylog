@@ -22,6 +22,7 @@ import org.vetalguru.babylog.net.ApiException
 import org.vetalguru.babylog.net.SyncEngine
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.settings.Settings
+import org.vetalguru.babylog.widget.BabyWidget
 
 /**
  * Syncs in the background, also when the app is closed or the phone was
@@ -37,6 +38,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val api = ApiClient(session.serverUrl, token = { settings.session?.token })
         return try {
             SyncEngine(store, api, PhotoFiles.of(applicationContext)).run()
+            // Records from the other phone may have come in.
+            BabyWidget.refresh(applicationContext)
             Result.success()
         } catch (e: ApiException) {
             Log.w(TAG, "sync refused: ${e.message}")
