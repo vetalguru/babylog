@@ -27,6 +27,12 @@ the project's planning document.
 - Themes: light, dark (its own setting), and inside the dark theme a
   separate "red night mode" checkbox that turns the screen red and dim
   for night feedings.
+- Web dashboard: responsive, fits any browser window from a phone to a
+  desktop. It also runs on an always-on iPad as a wall panel, so the
+  dashboard has a glanceable full-screen layout (large "time since last
+  feeding, sleep, diaper", live updates, no scrolling) and works when
+  added to the Home Screen. CI checks the layout at phone, iPad portrait
+  (768x1024), iPad landscape (1024x768) and desktop (1440x900) sizes.
 
 | Sprint | Goal | User stories (as a parent, I...) |
 |---|---|---|
