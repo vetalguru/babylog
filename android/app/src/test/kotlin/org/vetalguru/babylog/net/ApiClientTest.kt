@@ -1,0 +1,86 @@
+package org.vetalguru.babylog.net
+
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Test
+import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Event
+
+class ApiClientTest {
+    private val server = FakeServer()
+    private val api = ApiClient(server.url, token = { "tok-123" })
+
+    @After fun stop() = server.close()
+
+    @Test
+    fun version() = runTest {
+        server.answer(200, """{"version":"0.1.0","commit":"abc1234","api":"v1"}""")
+        assertEquals(VersionInfo("0.1.0", "abc1234", "v1"), api.version())
+        assertEquals(FakeServer.Request("GET", "/api/version", null, null, ""), server.requests.single())
+    }
+
+    @Test
+    fun loginSendsNoTokenAndParsesTheUser() = runTest {
+        server.answer(200, """{"token":"t","user":{"id":1,"login":"vetal","display_name":"Віталій","household_id":1}}""")
+        val res = api.login("vetal", "correct-horse", "Galaxy S26 Ultra")
+        assertEquals(LoginResponse("t", User(1, "vetal", "Віталій", 1)), res)
+        assertEquals(
+            FakeServer.Request(
+                "POST", "/api/v1/auth/login", null, "application/json",
+                """{"login":"vetal","password":"correct-horse","device_name":"Galaxy S26 Ultra"}""",
+            ),
+            server.requests.single(),
+        )
+    }
+
+    @Test
+    fun wrongPasswordIsA401WithTheServersBody() = runTest {
+        server.answer(401, """{"error":"unauthorized","message":"wrong login or password"}""")
+        val ex = assertFailsWith<ApiException> { api.login("vetal", "x", "phone") }
+        assertEquals(401, ex.status)
+        assertEquals(ApiErrorBody("unauthorized", null, "wrong login or password"), ex.body)
+        assertEquals("HTTP 401 unauthorized: wrong login or password", ex.message)
+    }
+
+    @Test
+    fun syncSendsTheTokenAndTheRecords() = runTest {
+        server.answer(
+            200,
+            """{"cursor":2,"more":false,"children":[{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"A","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}],""" +
+                """"events":[{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"sleep","started_at":1797966000000,"ended_at":null,"payload":{},"device_id":"s26","updated_at":1797969600000,"deleted":false,"author_user_id":1,"server_seq":2}]}""",
+        )
+        val e = Event(
+            id = "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f", childId = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+            type = "sleep", startedAt = 1_797_966_000_000L, payload = Json.parseToJsonElement("{}"),
+            deviceId = "s26", updatedAt = 1_797_969_600_000L,
+        )
+        val c = Child(id = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f", name = "A", deviceId = "s26", updatedAt = 1_797_969_600_000L)
+        val res = api.sync(SyncRequest(0, listOf(c), listOf(e)))
+        assertEquals(SyncResponse(2, false, listOf(c.copy(serverSeq = 1)), listOf(e.copy(authorUserId = 1, serverSeq = 2))), res)
+        val req = server.requests.single()
+        assertEquals("Bearer tok-123", req.auth)
+        assertEquals(
+            """{"since":0,"children":[{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"A","device_id":"s26","updated_at":1797969600000,"deleted":false}],""" +
+                """"events":[{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"sleep","started_at":1797966000000,"payload":{},"device_id":"s26","updated_at":1797969600000,"deleted":false}]}""",
+            req.body,
+        )
+    }
+
+    @Test
+    fun refusedRecordNamesTheField() = runTest {
+        server.answer(422, """{"error":"invalid_field","field":"events[0].payload.amount_ml","message":"must be 1 to 500"}""")
+        val ex = assertFailsWith<ApiException> { api.sync(SyncRequest(0, emptyList(), emptyList())) }
+        assertEquals(ApiErrorBody("invalid_field", "events[0].payload.amount_ml", "must be 1 to 500"), ex.body)
+    }
+
+    @Test
+    fun errorWithoutJsonStillGivesTheStatus() = runTest {
+        server.answer(502, "Bad Gateway")
+        val ex = assertFailsWith<ApiException> { api.version() }
+        assertEquals(502, ex.status)
+        assertEquals(null, ex.body)
+    }
+}
