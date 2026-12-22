@@ -95,7 +95,17 @@ test("cards read the seeded day exactly", async ({ page }) => {
   await expect(card("diaper").locator(".detail")).toHaveText(/^Wet and dirty · \d\d:\d\d$/);
   await expect(card("walk").locator(".big")).toHaveText("25 min");
   await expect(card("walk")).toHaveClass(/running/);
-  await expect(page.locator(".events li")).toHaveCount(7);
+  // The list holds today's records (Kyiv time): how many of the seeded ones
+  // fall on today depends on when CI runs.
+  const day = await page.evaluate(() => {
+    const d = new Date();
+    return { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
+      end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() };
+  });
+  const today = seed.events.filter((e) => e.started_at < day.end &&
+    (e.ended_at == null || e.ended_at > day.start || (e.ended_at === e.started_at && e.started_at >= day.start)));
+  expect(today.length).toBeGreaterThan(0);
+  await expect(page.locator(".events li")).toHaveCount(today.length);
 });
 
 for (const [lang, text] of [["uk", "2 год 50 хв тому"], ["ru", "2 ч 50 мин назад"]]) {
