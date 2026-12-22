@@ -8,7 +8,7 @@
   -webkit-text-size-adjust: 100%;
 }
 
-body[data-look="light"] {
+:root[data-look="light"], :root:not([data-look]) {
   color-scheme: light;
   --bg: #fef7ff; --surface: #f3edf7; --surface-high: #ece6f0; --surface-top: #ffffff;
   --on: #1d1b20; --muted: #49454f; --outline: #cac4d0;
@@ -16,7 +16,7 @@ body[data-look="light"] {
   --feeding: #b4256b; --sleep: #3f51b5; --diaper: #00796b; --walk: #2e7d32; --health: #c25e00;
   --error: #b3261e;
 }
-body[data-look="dark"] {
+:root[data-look="dark"] {
   color-scheme: dark;
   --bg: #141218; --surface: #211f26; --surface-high: #2b2930; --surface-top: #36343b;
   --on: #e6e0e9; --muted: #cac4d0; --outline: #49454f;
@@ -26,7 +26,7 @@ body[data-look="dark"] {
 }
 /* Red night mode: black background, every colour a dim red (G and B at
    most half of R), as in the app. */
-body[data-look="red"] {
+:root[data-look="red"] {
   color-scheme: dark;
   --bg: #000000; --surface: #120202; --surface-high: #1a0303; --surface-top: #220404;
   --on: #c04040; --muted: #a03030; --outline: #3a0808;
@@ -41,7 +41,6 @@ body {
   background: var(--bg);
   color: var(--on);
   line-height: 1.35;
-  transition: background-color .3s, color .3s;
 }
 button, select, input { font: inherit; color: inherit; }
 h1, h2, p { margin: 0; }
@@ -105,7 +104,6 @@ button.icon:hover { background: var(--surface-high); }
   display: flex; flex-direction: column; gap: .35em;
   min-width: 0;
   border: 2px solid transparent;
-  transition: border-color .3s;
 }
 .card.running { border-color: var(--accent); background: var(--surface-high); }
 .card h2 {
@@ -208,7 +206,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 
 /* ---- sign-in ---- */
 .center { min-height: 60vh; display: grid; place-items: center; padding: var(--gap); }
-body:not([data-panel="1"]) > #app > .center { min-height: 100dvh; }
+html:not([data-panel="1"]) #app > .center { min-height: 100dvh; }
 .signin {
   width: min(100%, 22rem); display: flex; flex-direction: column; gap: 14px;
   background: var(--surface); border-radius: 28px; padding: 28px 24px;
@@ -223,26 +221,26 @@ body:not([data-panel="1"]) > #app > .center { min-height: 100dvh; }
 .error { color: var(--error); min-height: 1.35em; font-size: .9rem; }
 
 /* ---- wall panel: one screen, large type, no scrolling ---- */
-body[data-panel="1"] { height: 100dvh; overflow: hidden; }
-body[data-panel="1"] .shell { max-width: none; height: 100dvh; overflow: hidden; }
-body[data-panel="1"] .list { display: none; }
-body[data-panel="1"] .dash { flex: 1; min-height: 0; }
-body[data-panel="1"] .cards {
+html[data-panel="1"], html[data-panel="1"] body { height: 100dvh; overflow: hidden; }
+html[data-panel="1"] .shell { max-width: none; height: 100dvh; overflow: hidden; }
+html[data-panel="1"] .list { display: none; }
+html[data-panel="1"] .dash { flex: 1; min-height: 0; }
+html[data-panel="1"] .cards {
   flex: 1; min-height: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
 }
 @media (orientation: landscape) {
-  body[data-panel="1"] .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-panel="1"] .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-body[data-panel="1"] .card { justify-content: center; }
-body[data-panel="1"] .card h2 { font-size: clamp(1rem, 2.6vmin, 1.6rem); }
-body[data-panel="1"] .big { font-size: clamp(1.8rem, 6.5vmin, 5.5rem); line-height: 1.1; }
-body[data-panel="1"] .detail { font-size: clamp(.9rem, 2.2vmin, 1.4rem); }
-body[data-panel="1"] .clock { font-size: clamp(1.6rem, 6vmin, 4.5rem); }
-body[data-panel="1"] .child { font-size: clamp(1.25rem, 3.6vmin, 2.4rem); }
-body[data-panel="1"] .tile .value { font-size: clamp(1.1rem, 3vmin, 2rem); }
-body[data-panel="1"] .settings { position: fixed; inset: auto var(--gap) var(--gap) var(--gap); z-index: 2; box-shadow: 0 8px 32px rgb(0 0 0 / .35); }
+html[data-panel="1"] .card { justify-content: center; }
+html[data-panel="1"] .card h2 { font-size: clamp(1rem, 2.6vmin, 1.6rem); }
+html[data-panel="1"] .big { font-size: clamp(1.8rem, 6.5vmin, 5.5rem); line-height: 1.1; }
+html[data-panel="1"] .detail { font-size: clamp(.9rem, 2.2vmin, 1.4rem); }
+html[data-panel="1"] .clock { font-size: clamp(1.6rem, 6vmin, 4.5rem); }
+html[data-panel="1"] .child { font-size: clamp(1.25rem, 3.6vmin, 2.4rem); }
+html[data-panel="1"] .tile .value { font-size: clamp(1.1rem, 3vmin, 2rem); }
+html[data-panel="1"] .settings { position: fixed; inset: auto var(--gap) var(--gap) var(--gap); z-index: 2; box-shadow: 0 8px 32px rgb(0 0 0 / .35); }
 
 @media (max-width: 520px) {
   .top { grid-template-columns: minmax(0, 1fr) auto; }

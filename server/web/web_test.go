@@ -112,7 +112,7 @@ func TestEveryFileIsServed(t *testing.T) {
 
 func TestPaths(t *testing.T) {
 	got := strings.Join(Paths(), " ")
-	want := "/ /css/app.css /icon-180.png /icon.svg /index.html /js/api.js /js/app.js /js/i18n.js /js/model.js /manifest.webmanifest"
+	want := "/ /css/app.css /icon-180.png /icon.svg /index.html /js/api.js /js/app.js /js/i18n.js /js/look.js /js/model.js /manifest.webmanifest"
 	if got != want {
 		t.Fatalf("Paths = %q, want %q", got, want)
 	}
