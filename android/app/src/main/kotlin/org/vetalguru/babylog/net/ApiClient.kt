@@ -44,6 +44,9 @@ data class SyncResponse(
     val children: List<Child>,
     val events: List<Event>,
     val contacts: List<Contact> = emptyList(),
+    // Read now so a newer server does not break sync; kept from the photos
+    // release on.
+    val photos: List<Photo> = emptyList(),
 )
 
 /** The server's error body (api/openapi.yaml, Error). */

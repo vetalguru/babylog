@@ -86,7 +86,9 @@ binary: no build step and no third-party scripts.
 The server copies its database every night at 03:30 into
 `/data/backups` and keeps the newest 14 copies. The copy is consistent
 while the server keeps working (SQLite `VACUUM INTO`). Copy that folder off
-the NAS too, for example with Hybrid Backup Sync.
+the NAS too, for example with Hybrid Backup Sync, together with
+`/data/photos`, where the photo files are: the database copies hold the
+photo records but not the pictures.
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -35,12 +35,20 @@ type pushContact struct {
 	ServerSeq *int64 `json:"server_seq"`
 }
 
+type pushPhoto struct {
+	events.Photo
+	Uploaded  *bool  `json:"uploaded"`
+	ServerSeq *int64 `json:"server_seq"`
+}
+
 type syncRequest struct {
 	Since    *int64       `json:"since"`
 	Children *[]pushChild `json:"children"`
 	Events   *[]pushEvent `json:"events"`
 	// Contacts may be left out (apps before contacts).
 	Contacts []pushContact `json:"contacts"`
+	// Photos may be left out (apps before photos).
+	Photos []pushPhoto `json:"photos"`
 }
 
 type syncResponse struct {
@@ -49,6 +57,7 @@ type syncResponse struct {
 	Children []store.StoredChild   `json:"children"`
 	Events   []store.StoredEvent   `json:"events"`
 	Contacts []store.StoredContact `json:"contacts"`
+	Photos   []store.StoredPhoto   `json:"photos"`
 }
 
 func (a *api) invalid(w http.ResponseWriter, field, msg string) {
@@ -83,6 +92,9 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 	case len(req.Contacts) > maxSyncItems:
 		a.invalid(w, "contacts", fmt.Sprintf("must have at most %d items", maxSyncItems))
 		return
+	case len(req.Photos) > maxSyncItems:
+		a.invalid(w, "photos", fmt.Sprintf("must have at most %d items", maxSyncItems))
+		return
 	}
 
 	now := a.now()
@@ -115,7 +127,18 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 		contacts[i] = c.Contact
 	}
 
-	res, err := a.store.SyncAll(r.Context(), u, *req.Since, store.Push{Children: children, Events: evs, Contacts: contacts}, syncPage)
+	photos := make([]events.Photo, len(req.Photos))
+	for i, p := range req.Photos {
+		if err := events.ValidatePhoto(p.Photo, now); err != nil {
+			fe := err.Prefix(fmt.Sprintf("photos[%d]", i))
+			a.invalid(w, fe.Field, fe.Message)
+			return
+		}
+		photos[i] = p.Photo
+	}
+
+	res, err := a.store.SyncAll(r.Context(), u, *req.Since,
+		store.Push{Children: children, Events: evs, Contacts: contacts, Photos: photos}, syncPage)
 	var se *store.SyncError
 	switch {
 	case errors.As(err, &se):
@@ -125,8 +148,12 @@ func (a *api) sync(w http.ResponseWriter, r *http.Request) {
 		a.internal(w, err)
 		return
 	}
+	for _, id := range res.StalePhotoFiles {
+		a.removePhotoFile(id)
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	a.writeJSON(w, http.StatusOK, syncResponse{
 		Cursor: res.Cursor, More: res.More, Children: res.Children, Events: res.Events, Contacts: res.Contacts,
+		Photos: res.Photos,
 	})
 }

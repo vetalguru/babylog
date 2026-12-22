@@ -33,6 +33,7 @@ type vectors struct {
 	Events   vectorSet `json:"events"`
 	Children vectorSet `json:"children"`
 	Contacts vectorSet `json:"contacts"`
+	Photos   vectorSet `json:"photos"`
 }
 
 // eventJSON writes an event as the wire format; an empty payload is left
@@ -60,6 +61,7 @@ func buildVectors(t *testing.T) vectors {
 		Events:   vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
 		Children: vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
 		Contacts: vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
+		Photos:   vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
 	}
 	for _, e := range validEvents() {
 		v.Events.Valid = append(v.Events.Valid, eventJSON(t, e))
@@ -82,6 +84,14 @@ func buildVectors(t *testing.T) vectors {
 	for _, c := range invalidContacts() {
 		b, _ := json.Marshal(c.c)
 		v.Contacts.Invalid = append(v.Contacts.Invalid, invalidVector{c.name, b, c.field, c.msg})
+	}
+	for _, p := range validPhotos() {
+		b, _ := json.Marshal(p)
+		v.Photos.Valid = append(v.Photos.Valid, b)
+	}
+	for _, c := range invalidPhotos() {
+		b, _ := json.Marshal(c.p)
+		v.Photos.Invalid = append(v.Photos.Invalid, invalidVector{c.name, b, c.field, c.msg})
 	}
 	return v
 }
@@ -162,6 +172,24 @@ func TestVectors(t *testing.T) {
 		}
 		if err := ValidateContact(ct, now); err == nil || err.Field != c.Field || err.Message != c.Message {
 			t.Errorf("contacts.invalid %q: got %v, want %s: %s", c.Name, err, c.Field, c.Message)
+		}
+	}
+	for i, raw := range v.Photos.Valid {
+		var p Photo
+		if err := json.Unmarshal(raw, &p); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidatePhoto(p, now); err != nil {
+			t.Errorf("photos.valid[%d]: %v", i, err)
+		}
+	}
+	for _, c := range v.Photos.Invalid {
+		var p Photo
+		if err := json.Unmarshal(c.Record, &p); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidatePhoto(p, now); err == nil || err.Field != c.Field || err.Message != c.Message {
+			t.Errorf("photos.invalid %q: got %v, want %s: %s", c.Name, err, c.Field, c.Message)
 		}
 	}
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -76,7 +76,7 @@ paths:
     post:
       summary: Push this device's changes and pull everything newer than the cursor
       description: |
-        Children and events are created and changed on the phones and synced
+        Children, events, contacts and photos are created and changed on the phones and synced
         here. For each record the server keeps the version with the later
         `updated_at`; on a tie the larger `device_id` wins. A delete is a
         change with `deleted: true`. Every accepted change gets the next
@@ -87,8 +87,8 @@ paths:
         A pushed record that lost to the server's version comes back too, so
         the device can correct itself; it does not move the cursor. Sending
         the same version twice changes nothing. If any record is refused,
-        nothing of the request is stored. `author_user_id` and `server_seq`
-        sent back by the device are ignored.
+        nothing of the request is stored. `author_user_id`, `uploaded` and
+        `server_seq` sent back by the device are ignored.
       operationId: sync
       requestBody:
         required: true
@@ -111,6 +111,76 @@ paths:
           $ref: "#/components/responses/TooLarge"
         "422":
           $ref: "#/components/responses/Invalid"
+  /api/v1/photos/{id}/file:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      summary: Upload the JPEG of a photo
+      description: |
+        The photo's record is synced first. The body is the JPEG itself; its
+        length and SHA-256 must match the record's `size` and `sha256`, so a
+        file never lands on the wrong version. After the upload the record
+        gets a new `server_seq` with `uploaded: true`, so the other phones
+        learn that the file can be fetched. Sending the same file again is
+        fine. A new version of the record with another `sha256` drops the
+        kept file; so does deleting the photo.
+      operationId: putPhotoFile
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: {type: string, format: binary, maxLength: 8388608}
+      responses:
+        "204":
+          description: The file is kept.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The record changed while the file came in; sync, then send the new file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+        "415":
+          description: The body is not a JPEG.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/Invalid"
+        "503":
+          $ref: "#/components/responses/PhotosOff"
+    get:
+      summary: Download the JPEG of a photo
+      description: |
+        The `ETag` is the photo's `sha256`; with `If-None-Match` a phone
+        that already has the file gets 304.
+      operationId: getPhotoFile
+      responses:
+        "200":
+          description: The file.
+          headers:
+            ETag:
+              schema: {type: string}
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        "304":
+          description: The phone's copy is current.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/PhotosOff"
 components:
   securitySchemes:
     token:
@@ -131,6 +201,20 @@ components:
             $ref: "#/components/schemas/Error"
     Unauthorized:
       description: Missing, unknown or revoked token, or wrong login or password.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: |
+        No such photo in the caller's household (`not_found`), or its file is
+        not on the server yet (`not_uploaded`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PhotosOff:
+      description: The server is run without a photo directory.
       content:
         application/json:
           schema:
@@ -165,7 +249,7 @@ components:
         error:
           type: string
           description: Machine-readable code.
-          enum: [bad_json, too_large, unauthorized, invalid_field, internal]
+          enum: [bad_json, bad_body, too_large, unauthorized, invalid_field, not_found, not_uploaded, not_jpeg, photo_changed, photos_off, internal]
         field:
           type: string
           description: The JSON path of the wrong field, for 422.
@@ -217,6 +301,25 @@ components:
         phone: {type: string, pattern: "^\\+?[0-9]{5,20}$", description: "As dialled, digits only with an optional +.", example: "+380441234567"}
         telegram: {type: string, pattern: "^[A-Za-z][A-Za-z0-9_]{4,31}$", description: "Username without @.", example: dr_olena}
         note: {type: string, maxLength: 500}
+        device_id: {type: string, minLength: 1, maxLength: 64}
+        updated_at: {type: integer}
+        deleted: {type: boolean}
+        server_seq: {type: integer, readOnly: true}
+    Photo:
+      type: object
+      description: |
+        A picture attached to an event, such as a rash on a health record.
+        The JPEG itself goes up and down through /api/v1/photos/{id}/file.
+      required: [id, event_id, taken_at, problem, sha256, size, device_id, updated_at, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        event_id: {type: string, format: uuid, description: "An event of the same household."}
+        taken_at: {type: integer, description: "Milliseconds since the Unix epoch, from 2000-01-01 to 24 hours ahead."}
+        problem: {type: boolean, description: "Marked to show the doctor."}
+        note: {type: string, maxLength: 500}
+        sha256: {type: string, pattern: "^[0-9a-f]{64}$", description: "Of the JPEG file."}
+        size: {type: integer, minimum: 1, maximum: 8388608, description: "Of the JPEG file, in bytes."}
+        uploaded: {type: boolean, readOnly: true, description: "The server holds the file of this sha256."}
         device_id: {type: string, minLength: 1, maxLength: 64}
         updated_at: {type: integer}
         deleted: {type: boolean}
@@ -298,9 +401,14 @@ components:
           maxItems: 1000
           description: Optional, so apps from before contacts keep working.
           items: {$ref: "#/components/schemas/Contact"}
+        photos:
+          type: array
+          maxItems: 1000
+          description: Optional, so apps from before photos keep working.
+          items: {$ref: "#/components/schemas/Photo"}
     SyncResponse:
       type: object
-      required: [cursor, more, children, events, contacts]
+      required: [cursor, more, children, events, contacts, photos]
       properties:
         cursor: {type: integer}
         more: {type: boolean, description: "More records wait after the cursor."}
@@ -313,3 +421,6 @@ components:
         contacts:
           type: array
           items: {$ref: "#/components/schemas/Contact"}
+        photos:
+          type: array
+          items: {$ref: "#/components/schemas/Photo"}

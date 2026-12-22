@@ -84,4 +84,26 @@ CREATE TABLE contacts (
 );
 CREATE INDEX contacts_household_seq ON contacts (household_id, server_seq);
 `,
+	// 3: photos attached to events. The file is uploaded on its own and
+	// kept in the data directory; uploaded tells whether the server holds the
+	// file of this version (sha256).
+	`
+CREATE TABLE photos (
+	id           TEXT    PRIMARY KEY,
+	household_id INTEGER NOT NULL REFERENCES households(id),
+	event_id     TEXT    NOT NULL,
+	taken_at     INTEGER NOT NULL,
+	problem      INTEGER NOT NULL DEFAULT 0 CHECK (problem IN (0, 1)),
+	note         TEXT,
+	sha256       TEXT    NOT NULL,
+	size         INTEGER NOT NULL CHECK (size > 0),
+	uploaded     INTEGER NOT NULL DEFAULT 0 CHECK (uploaded IN (0, 1)),
+	updated_at   INTEGER NOT NULL,
+	device_id    TEXT    NOT NULL,
+	deleted      INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+	server_seq   INTEGER NOT NULL UNIQUE
+);
+CREATE INDEX photos_household_seq ON photos (household_id, server_seq);
+CREATE INDEX photos_event ON photos (event_id);
+`,
 }

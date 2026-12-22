@@ -83,9 +83,11 @@ func run(args []string) int {
 	}
 	defer st.Close()
 
+	handler := httpapi.NewHandler(buildinfo.Current(), log, st, func() time.Time { return time.Now().UTC() },
+		httpapi.WithPhotoDir(cfg.PhotoDir()))
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.NewHandler(buildinfo.Current(), log, st, func() time.Time { return time.Now().UTC() }),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

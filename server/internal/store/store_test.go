@@ -45,11 +45,11 @@ func TestOpenCreatesLatestSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 2 || LatestSchemaVersion() != 2 {
-		t.Fatalf("schema version %d, latest %d, want 2 and 2", v, LatestSchemaVersion())
+	if v != 3 || LatestSchemaVersion() != 3 {
+		t.Fatalf("schema version %d, latest %d, want 3 and 3", v, LatestSchemaVersion())
 	}
 	got := strings.Join(tables(t, s.DB), ",")
-	want := "children,contacts,events,households,schema_version,seq,tokens,users"
+	want := "children,contacts,events,households,photos,schema_version,seq,tokens,users"
 	if got != want {
 		t.Fatalf("tables %q, want %q", got, want)
 	}
@@ -74,8 +74,8 @@ func TestReopenKeepsDataAndVersion(t *testing.T) {
 	if name != "Home" {
 		t.Fatalf("household %q after reopen, want Home", name)
 	}
-	if v, _ := s2.SchemaVersion(context.Background()); v != 2 {
-		t.Fatalf("schema version %d after reopen, want 2", v)
+	if v, _ := s2.SchemaVersion(context.Background()); v != 3 {
+		t.Fatalf("schema version %d after reopen, want 3", v)
 	}
 }
 
@@ -205,8 +205,8 @@ func TestUpgradeFromSchema1(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if v, _ := s.SchemaVersion(ctx); v != 2 {
-		t.Fatalf("schema version %d, want 2", v)
+	if v, _ := s.SchemaVersion(ctx); v != 3 {
+		t.Fatalf("schema version %d, want 3", v)
 	}
 	var name string
 	var seq int64

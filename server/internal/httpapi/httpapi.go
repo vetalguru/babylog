@@ -16,15 +16,26 @@ import (
 )
 
 type api struct {
-	store *store.Store
-	now   func() time.Time
-	log   *slog.Logger
+	store    *store.Store
+	now      func() time.Time
+	log      *slog.Logger
+	photoDir string
 }
+
+// Option changes how NewHandler serves.
+type Option func(*api)
+
+// WithPhotoDir keeps uploaded photo files in dir. Without it the photo file
+// endpoints answer 503.
+func WithPhotoDir(dir string) Option { return func(a *api) { a.photoDir = dir } }
 
 // NewHandler returns the HTTP handler of the server. now is the clock, so
 // tests can fix it.
-func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time) http.Handler {
+func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time, opts ...Option) http.Handler {
 	a := &api{store: st, now: now, log: log}
+	for _, o := range opts {
+		o(a)
+	}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -38,6 +49,8 @@ func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func
 
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 	mux.Handle("POST /api/v1/sync", a.requireUser(http.HandlerFunc(a.sync)))
+	mux.Handle("PUT /api/v1/photos/{id}/file", a.requireUser(http.HandlerFunc(a.putPhotoFile)))
+	mux.Handle("GET /api/v1/photos/{id}/file", a.requireUser(http.HandlerFunc(a.getPhotoFile)))
 
 	// The web dashboard: its own paths only, so the API keeps its 404 and
 	// 405 answers.

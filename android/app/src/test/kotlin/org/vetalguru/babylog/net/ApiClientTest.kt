@@ -9,6 +9,7 @@ import org.junit.Test
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
 
 class ApiClientTest {
     private val server = FakeServer()
@@ -89,6 +90,29 @@ class ApiClientTest {
                 """"name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26",""" +
                 """"updated_at":1797969600000,"deleted":false}]}""",
             server.requests.single().body,
+        )
+    }
+
+    @Test
+    fun syncReadsPhotos() = runTest {
+        server.answer(
+            200,
+            """{"cursor":1,"more":false,"children":[],"events":[],"contacts":[],"photos":[{"id":"5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",""" +
+                """"event_id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","taken_at":1797966000000,"problem":true,"note":"rash",""" +
+                """"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":3,"device_id":"s22",""" +
+                """"updated_at":1797969600000,"deleted":false,"uploaded":true,"server_seq":1}]}""",
+        )
+        val res = api.sync(SyncRequest(0, emptyList(), emptyList()))
+        assertEquals(
+            listOf(
+                Photo(
+                    id = "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d", eventId = "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+                    takenAt = 1_797_966_000_000L, problem = true, note = "rash",
+                    sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", size = 3,
+                    deviceId = "s22", updatedAt = 1_797_969_600_000L, uploaded = true, serverSeq = 1,
+                ),
+            ),
+            res.photos,
         )
     }
 

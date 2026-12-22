@@ -75,3 +75,6 @@ func (c Config) EnsureDataDir() error {
 
 // DBPath is the SQLite database file inside the data directory.
 func (c Config) DBPath() string { return filepath.Join(c.DataDir, "babylog.db") }
+
+// PhotoDir holds the uploaded photo files, inside the data directory.
+func (c Config) PhotoDir() string { return filepath.Join(c.DataDir, "photos") }

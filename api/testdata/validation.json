@@ -1506,5 +1506,272 @@
         "message": "must be between 2000-01-01 and 24 hours from now"
       }
     ]
+  },
+  "photos": {
+    "valid": [
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1797969540000,
+        "problem": false,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 3,
+        "device_id": "s22",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1797969540000,
+        "problem": true,
+        "note": "Сыпь на щеке",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 3,
+        "device_id": "s22",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1797969540000,
+        "problem": false,
+        "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 3,
+        "device_id": "s22",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1797969540000,
+        "problem": false,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 8388608,
+        "device_id": "s22",
+        "updated_at": 1797969600000,
+        "deleted": false
+      },
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1798056000000,
+        "problem": false,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 3,
+        "device_id": "s22",
+        "updated_at": 1798056000000,
+        "deleted": false
+      },
+      {
+        "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+        "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+        "taken_at": 1797969540000,
+        "problem": false,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "size": 3,
+        "device_id": "s22",
+        "updated_at": 1797969600000,
+        "deleted": true
+      }
+    ],
+    "invalid": [
+      {
+        "name": "id",
+        "record": {
+          "id": "5D1F6C2A-8B3E-4A7F-9C0D-2E4F6A8B0C1D",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "id",
+        "message": "must be a lower-case UUID"
+      },
+      {
+        "name": "event id",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "event_id",
+        "message": "must be a lower-case UUID"
+      },
+      {
+        "name": "taken before 2000",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 946684799999,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "taken_at",
+        "message": "must be between 2000-01-01 and 24 hours from now"
+      },
+      {
+        "name": "taken in the future",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1798056000001,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "taken_at",
+        "message": "must be between 2000-01-01 and 24 hours from now"
+      },
+      {
+        "name": "long note",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "note",
+        "message": "must be at most 500 characters"
+      },
+      {
+        "name": "no sha",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "sha256",
+        "message": "must be 64 lower-case hex digits"
+      },
+      {
+        "name": "upper-case sha",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "sha256",
+        "message": "must be 64 lower-case hex digits"
+      },
+      {
+        "name": "short sha",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015a",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "sha256",
+        "message": "must be 64 lower-case hex digits"
+      },
+      {
+        "name": "empty file",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 0,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "size",
+        "message": "must be 1 to 8388608 bytes"
+      },
+      {
+        "name": "too big",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 8388609,
+          "device_id": "s22",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "size",
+        "message": "must be 1 to 8388608 bytes"
+      },
+      {
+        "name": "device",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "",
+          "updated_at": 1797969600000,
+          "deleted": false
+        },
+        "field": "device_id",
+        "message": "must be 1 to 64 characters"
+      },
+      {
+        "name": "updated",
+        "record": {
+          "id": "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
+          "event_id": "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b",
+          "taken_at": 1797969540000,
+          "problem": false,
+          "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "size": 3,
+          "device_id": "s22",
+          "updated_at": 1798056000001,
+          "deleted": false
+        },
+        "field": "updated_at",
+        "message": "must be between 2000-01-01 and 24 hours from now"
+      }
+    ]
   }
 }
