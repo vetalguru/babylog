@@ -9,6 +9,8 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: a feeding reminder, off or 2 to 4 hours after the last feeding
+  began, once per feeding; it follows the records of both phones.
 - App: a home screen widget with the last feeding, sleep and diaper (as
   times of day, so it is never out of date), a running sleep that counts
   up, and two buttons: a wet diaper, and start or end sleep. Updated after

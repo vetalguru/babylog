@@ -59,6 +59,7 @@ import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.settings.ThemeMode
 
 /** What the "now" screen shows; read from the phone's database. */
@@ -103,6 +104,8 @@ fun NowScreen(
     onTheme: (ThemeMode, Boolean) -> Unit = { _, _ -> },
     zone: ZoneId = ZoneId.systemDefault(),
     photoFiles: PhotoFiles? = null,
+    feedingReminder: Int = 0,
+    onFeedingReminder: (Int) -> Unit = {},
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -198,6 +201,7 @@ fun NowScreen(
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
             }
+            ReminderSettings(wide, feedingReminder, onFeedingReminder)
             ThemeSettings(wide, themeMode, redNight, onTheme)
             Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
             Text(

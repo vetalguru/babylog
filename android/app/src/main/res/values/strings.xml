@@ -135,4 +135,14 @@
     <string name="widget_wet">Wet diaper</string>
     <string name="widget_sleep_start">Start sleep</string>
     <string name="widget_wake">End sleep</string>
+
+    <!-- Feeding reminder -->
+    <string name="reminder_setting">Remind me to feed</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_hours">%1$d h</string>
+    <string name="reminder_hours_minutes">%1$d h %2$02d min</string>
+    <string name="reminder_denied">Notifications are off for babylog: allow them in the phone’s settings.</string>
+    <string name="reminder_title">Time to feed?</string>
+    <string name="reminder_text">Last feeding at %2$s, %1$s.</string>
+    <string name="reminder_channel">Feeding reminders</string>
 </resources>

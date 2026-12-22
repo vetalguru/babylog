@@ -133,4 +133,14 @@
     <string name="widget_wet">Мокрий підгузок</string>
     <string name="widget_sleep_start">Почати сон</string>
     <string name="widget_wake">Кінець сну</string>
+
+    <!-- Feeding reminder -->
+    <string name="reminder_setting">Нагадати про годування</string>
+    <string name="reminder_off">Вимк.</string>
+    <string name="reminder_hours">%1$d год</string>
+    <string name="reminder_hours_minutes">%1$d год %2$02d хв</string>
+    <string name="reminder_denied">Сповіщення для babylog вимкнені: дозвольте їх у налаштуваннях телефона.</string>
+    <string name="reminder_title">Час годувати?</string>
+    <string name="reminder_text">Останнє годування о %2$s, %1$s.</string>
+    <string name="reminder_channel">Нагадування про годування</string>
 </resources>
