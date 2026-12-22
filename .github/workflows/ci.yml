@@ -110,19 +110,24 @@ jobs:
         working-directory: server
         run: |
           mkdir -p /tmp/armtests
-          for pkg in $(go list ./...); do
-            name=$(basename "$pkg")
-            CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go test -c -o "/tmp/armtests/$name.test" "$pkg"
-          done
-          ls -la /tmp/armtests
+          # One binary per package that has tests; remember its directory,
+          # because tests read files relative to it, as under go test.
+          go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}' ./... |
+            while read -r pkg dir; do
+              name=$(basename "$pkg")
+              CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go test -c -o "/tmp/armtests/$name.test" "$pkg"
+              echo "$name ${dir#"$PWD"/}" >> /tmp/armtests/dirs
+            done
+          cat /tmp/armtests/dirs
       - name: Run them on arm/v7
         run: |
           set -o pipefail
-          for t in /tmp/armtests/*.test; do
-            echo "== $(basename "$t")"
-            docker run --rm --platform linux/arm/v7 -v /tmp/armtests:/t:ro \
-              arm32v7/debian:bullseye-slim "/t/$(basename "$t")" -test.v -test.count=1 | tail -n 30
-          done
+          while read -r name dir; do
+            echo "== $name ($dir)"
+            docker run --rm --platform linux/arm/v7 \
+              -v /tmp/armtests:/t:ro -v "$PWD:/repo:ro" -w "/repo/server/$dir" \
+              arm32v7/debian:bullseye-slim "/t/$name.test" -test.v -test.count=1 | tail -n 30
+          done < /tmp/armtests/dirs
 
   go-lint:
     name: "Go: gofmt, vet, staticcheck"

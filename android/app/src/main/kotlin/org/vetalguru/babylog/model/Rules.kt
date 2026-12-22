@@ -1,0 +1,216 @@
+package org.vetalguru.babylog.model
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** A wrong field, named by its JSON path, such as payload.amount_ml. */
+data class FieldError(val field: String, val message: String) {
+    fun prefix(path: String): FieldError =
+        FieldError(if (field.isEmpty()) path else "$path.$field", message)
+}
+
+/**
+ * The rules every record must meet. They are the server's rules
+ * (server/internal/events), word for word: both sides are tested against
+ * api/testdata/validation.json.
+ */
+object Rules {
+    /** 2000-01-01T00:00:00Z. */
+    const val MIN_TIME = 946_684_800_000L
+    const val DAY = 24L * 3600 * 1000
+    const val MAX_ML = 500
+    const val MAX_NOTE = 2000
+    const val MIN_TEMP_C = 34.0
+    const val MAX_TEMP_C = 43.0
+
+    private val uuid = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+    /** Characters as the server counts them: Unicode code points. */
+    private fun chars(s: String): Int = s.codePointCount(0, s.length)
+
+    private fun fail(field: String, message: String) = FieldError(field, message)
+
+    /** Checks one event. Times up to 24 hours ahead of [nowMs] are accepted. */
+    fun validate(e: Event, nowMs: Long): FieldError? {
+        val limit = nowMs + DAY
+        if (!uuid.matches(e.id)) return fail("id", "must be a lower-case UUID")
+        if (!uuid.matches(e.childId)) return fail("child_id", "must be a lower-case UUID")
+        val moment = when (e.type) {
+            "feeding", "sleep", "walk" -> false
+            "diaper", "health" -> true
+            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health")
+        }
+        if (e.startedAt < MIN_TIME || e.startedAt > limit) {
+            return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        if (moment && e.endedAt != e.startedAt) return fail("ended_at", "must equal started_at")
+        e.endedAt?.let { end ->
+            when {
+                end < e.startedAt -> return fail("ended_at", "must not be before started_at")
+                end > limit -> return fail("ended_at", "must not be more than 24 hours from now")
+                end - e.startedAt > DAY -> return fail("ended_at", "must be at most 24 hours after started_at")
+            }
+        }
+        if (chars(e.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (e.updatedAt < MIN_TIME || e.updatedAt > limit) {
+            return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        return validatePayload(e.type, e.payload)?.prefix("payload")
+    }
+
+    /** Checks a child profile. A birth date may be one day ahead (time zones). */
+    fun validateChild(c: Child, nowMs: Long): FieldError? {
+        val limit = nowMs + DAY
+        if (!uuid.matches(c.id)) return fail("id", "must be a lower-case UUID")
+        if (chars(c.name.trim()) < 1 || chars(c.name) > 64) return fail("name", "must be 1 to 64 characters")
+        c.birthDate?.let { s ->
+            val d = try {
+                LocalDate.parse(s, DateTimeFormatter.ISO_LOCAL_DATE)
+            } catch (_: DateTimeParseException) {
+                return fail("birth_date", "must be a date as YYYY-MM-DD")
+            }
+            val tomorrow = LocalDate.ofEpochDay(Math.floorDiv(nowMs, DAY) + 1)
+            if (d.isAfter(tomorrow)) return fail("birth_date", "must not be in the future")
+        }
+        if (c.sex != null && c.sex != "female" && c.sex != "male") return fail("sex", "must be female or male")
+        if (chars(c.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
+            return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        return null
+    }
+
+    private fun validatePayload(type: String, payload: JsonElement): FieldError? {
+        val o = payload as? JsonObject ?: return fail("", "must be a JSON object")
+        val allowed = when (type) {
+            "feeding" -> setOf("kind", "side", "amount_ml")
+            "diaper" -> setOf("wet", "dirty", "color")
+            "health" -> setOf("kind", "temperature_c", "note")
+            else -> emptySet()
+        }
+        o.keys.sorted().firstOrNull { it !in allowed }?.let { return fail(it, "unknown field") }
+        return when (type) {
+            "feeding" -> feeding(o)
+            "diaper" -> diaper(o)
+            "health" -> health(o)
+            else -> null
+        }
+    }
+
+    /** A value read from the payload: absent, present, or of the wrong type. */
+    private sealed interface Read<out T> {
+        data object Absent : Read<Nothing>
+        data class Present<T>(val value: T) : Read<T>
+        data class Wrong(val error: FieldError) : Read<Nothing>
+    }
+
+    private fun primitive(o: JsonObject, key: String): JsonPrimitive? {
+        val v = o[key] ?: return null
+        return if (v is JsonPrimitive && v !is JsonNull) v else JsonNull
+    }
+
+    private fun str(o: JsonObject, key: String): Read<String> {
+        if (key !in o) return Read.Absent
+        val p = primitive(o, key)
+        return if (p != null && p !is JsonNull && p.isString) Read.Present(p.content) else Read.Wrong(fail(key, "must be a string"))
+    }
+
+    private fun bool(o: JsonObject, key: String): Read<Boolean> {
+        if (key !in o) return Read.Absent
+        val p = primitive(o, key)
+        return when {
+            p == null || p is JsonNull || p.isString -> Read.Wrong(fail(key, "must be a boolean"))
+            p.content == "true" -> Read.Present(true)
+            p.content == "false" -> Read.Present(false)
+            else -> Read.Wrong(fail(key, "must be a boolean"))
+        }
+    }
+
+    private fun integer(o: JsonObject, key: String): Read<Long> {
+        if (key !in o) return Read.Absent
+        val p = primitive(o, key)
+        val v = if (p == null || p is JsonNull || p.isString) null else p.content.toLongOrNull()
+        return if (v != null) Read.Present(v) else Read.Wrong(fail(key, "must be an integer"))
+    }
+
+    private fun number(o: JsonObject, key: String): Read<Double> {
+        if (key !in o) return Read.Absent
+        val p = primitive(o, key)
+        val isBoolean = p != null && (p.content == "true" || p.content == "false")
+        val v = if (p == null || p is JsonNull || p.isString || isBoolean) null else p.content.toDoubleOrNull()
+        return if (v != null) Read.Present(v) else Read.Wrong(fail(key, "must be a number"))
+    }
+
+    private fun feeding(o: JsonObject): FieldError? {
+        val kind = when (val r = str(o, "kind")) {
+            is Read.Wrong -> return r.error
+            is Read.Present -> r.value
+            Read.Absent -> ""
+        }
+        if (kind !in setOf("breast", "bottle_breastmilk", "formula", "solid")) {
+            return fail("kind", "must be one of breast, bottle_breastmilk, formula, solid")
+        }
+        val side = str(o, "side")
+        if (side is Read.Wrong) return side.error
+        val ml = integer(o, "amount_ml")
+        if (ml is Read.Wrong) return ml.error
+        val bottle = kind == "bottle_breastmilk" || kind == "formula"
+        return when {
+            kind == "breast" && side is Read.Absent -> fail("side", "is required for breast")
+            kind == "breast" && (side as Read.Present).value !in setOf("left", "right", "both") ->
+                fail("side", "must be one of left, right, both")
+            kind != "breast" && side is Read.Present -> fail("side", "is only for breast")
+            bottle && ml is Read.Absent -> fail("amount_ml", "is required for bottle_breastmilk and formula")
+            bottle && (ml as Read.Present).value !in 1L..MAX_ML -> fail("amount_ml", "must be 1 to 500")
+            !bottle && ml is Read.Present -> fail("amount_ml", "is only for bottle_breastmilk and formula")
+            else -> null
+        }
+    }
+
+    private fun diaper(o: JsonObject): FieldError? {
+        val wet = when (val r = bool(o, "wet")) {
+            is Read.Wrong -> return r.error
+            Read.Absent -> return fail("wet", "is required")
+            is Read.Present -> r.value
+        }
+        val dirty = when (val r = bool(o, "dirty")) {
+            is Read.Wrong -> return r.error
+            Read.Absent -> return fail("dirty", "is required")
+            is Read.Present -> r.value
+        }
+        if (!wet && !dirty) return fail("", "at least one of wet and dirty must be true")
+        return when (val c = str(o, "color")) {
+            is Read.Wrong -> c.error
+            Read.Absent -> null
+            is Read.Present ->
+                if (c.value in setOf("yellow", "green", "brown", "black", "red", "white", "gray", "orange")) null
+                else fail("color", "must be one of yellow, green, brown, black, red, white, gray, orange")
+        }
+    }
+
+    private fun health(o: JsonObject): FieldError? {
+        val kind = when (val r = str(o, "kind")) {
+            is Read.Wrong -> return r.error
+            is Read.Present -> r.value
+            Read.Absent -> ""
+        }
+        if (kind !in setOf("rash", "fever", "vomiting", "cough", "other")) {
+            return fail("kind", "must be one of rash, fever, vomiting, cough, other")
+        }
+        when (val t = number(o, "temperature_c")) {
+            is Read.Wrong -> return t.error
+            is Read.Present -> if (t.value < MIN_TEMP_C || t.value > MAX_TEMP_C) return fail("temperature_c", "must be 34.0 to 43.0")
+            Read.Absent -> {}
+        }
+        return when (val n = str(o, "note")) {
+            is Read.Wrong -> n.error
+            is Read.Present -> if (chars(n.value) > MAX_NOTE) fail("note", "must be at most 2000 characters") else null
+            Read.Absent -> null
+        }
+    }
+}
