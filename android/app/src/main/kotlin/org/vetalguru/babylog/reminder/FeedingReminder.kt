@@ -36,10 +36,12 @@ import org.vetalguru.babylog.settings.Settings
  * feeding.
  */
 object FeedingReminder {
-    private const val HALF_HOUR = 30
+    private const val SHORTEST = 120
+    private const val LONGEST = 240
+    private const val STEP = 30
 
     /** The choices offered in the app, in minutes: off, then 2 to 4 hours by half hours. */
-    val CHOICES = listOf(0) + (4..8).map { it * HALF_HOUR }
+    val CHOICES = listOf(0) + (SHORTEST..LONGEST step STEP)
 
     const val CHANNEL = "feeding_reminder"
     private const val WORK = "feeding-reminder"
