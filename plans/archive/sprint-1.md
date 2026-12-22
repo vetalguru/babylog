@@ -1,6 +1,6 @@
 # Sprint 1: MVP core, recording and sync
 
-Status: **in progress**, started 2026-12-22.
+Status: **done** 2026-12-22, released as 0.1.0.
 
 Goal: both phones record feedings, sleep, diapers, walks and health notes,
 offline too, and see each other's records through the server. Tests first:
@@ -8,18 +8,18 @@ each item below starts as a failing test.
 
 ## User stories
 
-- [ ] As a parent, I sign in on my phone with my login and password, and
+- [x] As a parent, I sign in on my phone with my login and password, and
       the app keeps me signed in on that phone.
-- [ ] I start and stop breastfeeding with one tap and pick the side.
-- [ ] I record a bottle of breast milk or formula in ml.
-- [ ] I start and stop sleep; I record a diaper (wet, dirty, both).
-- [ ] I start and stop a walk.
-- [ ] I keep a health note: what (rash, fever, ...), when, a note and an
+- [x] I start and stop breastfeeding with one tap and pick the side.
+- [x] I record a bottle of breast milk or formula in ml.
+- [x] I start and stop sleep; I record a diaper (wet, dirty, both).
+- [x] I start and stop a walk.
+- [x] I keep a health note: what (rash, fever, ...), when, a note and an
       optional temperature.
-- [ ] I see how long ago the last feeding, sleep and diaper were.
-- [ ] I record without a network; the record is sent when the network is back.
-- [ ] I see the records made on the other phone.
-- [ ] I switch the dark theme on and off, and inside it the red night mode.
+- [x] I see how long ago the last feeding, sleep and diaper were.
+- [x] I record without a network; the record is sent when the network is back.
+- [x] I see the records made on the other phone.
+- [x] I switch the dark theme on and off, and inside it the red night mode.
 
 ## Server design
 
@@ -77,3 +77,18 @@ field that is wrong.
 9. App: background sync with WorkManager.
 10. App: theme settings (dark, red night mode).
 11. E2E: two phones record offline, sync, and each sees the other's records.
+
+## Result
+
+All eleven pull requests are merged (#11, #12, #14, #15, #16, #17, #19 to
+#25, with the E2E fix #13). The E2E job runs both phones against the server
+container on Android 9, 12 and 15: phone A records offline and syncs, phone
+B sees A's records and adds its own, phone A sees B's.
+
+Moved to Sprint 2:
+
+- First run on the NAS (with Tailscale and backups): needs the owner's
+  go-ahead.
+- How release builds reach the NAS: release builds accept HTTPS only, so
+  the server needs a certificate (for example `tailscale cert` on a
+  `*.ts.net` name), or the app allows plain HTTP inside the tailnet.
