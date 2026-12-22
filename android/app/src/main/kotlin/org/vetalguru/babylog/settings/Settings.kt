@@ -1,0 +1,69 @@
+package org.vetalguru.babylog.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import java.util.UUID
+import org.vetalguru.babylog.net.User
+
+/** Who is signed in on this phone, and where. */
+data class Session(val serverUrl: String, val token: String, val user: User)
+
+/**
+ * The phone's settings, in the app's private storage (not backed up:
+ * allowBackup is off, so the token never leaves the phone).
+ */
+class Settings(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("babylog", Context.MODE_PRIVATE)
+
+    /**
+     * This installation's id: the device_id on every record it writes, and
+     * the tie-breaker when two phones change a record in the same
+     * millisecond. Made once, kept until the app's data is cleared.
+     */
+    val deviceId: String
+        get() = prefs.getString(KEY_DEVICE, null) ?: UUID.randomUUID().toString().also {
+            prefs.edit().putString(KEY_DEVICE, it).commit()
+        }
+
+    /** The last server address typed, kept after a sign-out to save typing. */
+    val lastServerUrl: String? get() = prefs.getString(KEY_URL, null)
+
+    val session: Session?
+        get() {
+            val url = prefs.getString(KEY_URL, null) ?: return null
+            val token = prefs.getString(KEY_TOKEN, null) ?: return null
+            val user = User(
+                id = prefs.getLong(KEY_USER_ID, -1),
+                login = prefs.getString(KEY_LOGIN, null) ?: return null,
+                displayName = prefs.getString(KEY_NAME, null) ?: return null,
+                householdId = prefs.getLong(KEY_HOUSEHOLD, -1),
+            )
+            return Session(url, token, user)
+        }
+
+    fun saveSession(s: Session) {
+        prefs.edit()
+            .putString(KEY_URL, s.serverUrl)
+            .putString(KEY_TOKEN, s.token)
+            .putLong(KEY_USER_ID, s.user.id)
+            .putString(KEY_LOGIN, s.user.login)
+            .putString(KEY_NAME, s.user.displayName)
+            .putLong(KEY_HOUSEHOLD, s.user.householdId)
+            .commit()
+    }
+
+    /** Forgets the token and the user; the server address stays. */
+    fun signOut() {
+        prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
+    }
+
+    private companion object {
+        const val KEY_DEVICE = "device_id"
+        const val KEY_URL = "server_url"
+        const val KEY_TOKEN = "token"
+        const val KEY_USER_ID = "user_id"
+        const val KEY_LOGIN = "login"
+        const val KEY_NAME = "display_name"
+        const val KEY_HOUSEHOLD = "household_id"
+    }
+}
