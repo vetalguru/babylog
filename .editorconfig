@@ -13,3 +13,15 @@ indent_size = 2
 
 [{*.go,go.mod,Makefile}]
 indent_style = tab
+
+# ktlint (CI: "Kotlin: ktlint and detekt"), Android Studio style.
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+max_line_length = 140
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# Tests hold exact JSON bodies on one line each.
+[android/app/src/test/**.kt]
+max_line_length = off

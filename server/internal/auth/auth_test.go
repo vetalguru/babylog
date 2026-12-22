@@ -82,6 +82,8 @@ func TestVerifyPasswordRejectsMalformedHash(t *testing.T) {
 		"$argon2id$v=19$m=19456,t=2,p=1$!!!$AAAA",
 		"$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$!!!",
 		"$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg",
+		// A key longer than 1024 bytes.
+		"$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$" + strings.Repeat("A", 1368),
 	} {
 		ok, err := VerifyPassword("x", h)
 		if err == nil || ok {

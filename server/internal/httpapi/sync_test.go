@@ -24,7 +24,7 @@ func tokenFor(t *testing.T, st *store.Store, u store.User) string {
 
 func syncCall(t *testing.T, url, tok, body string) (int, string) {
 	t.Helper()
-	req, _ := http.NewRequest("POST", url+"/api/v1/sync", strings.NewReader(body))
+	req, _ := http.NewRequest(http.MethodPost, url+"/api/v1/sync", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)

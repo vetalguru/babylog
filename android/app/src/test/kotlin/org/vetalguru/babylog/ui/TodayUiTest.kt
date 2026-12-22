@@ -27,8 +27,14 @@ class TodayUiTest {
     private val t18 = 1_797_955_200_000L // 2026-12-22 18:00 Kyiv = 16:00Z
 
     private fun ev(n: Int, type: String, start: Long, end: Long?, payload: String) = Event(
-        id = "00000000-0000-4000-8000-%012d".format(n), childId = "c", type = type,
-        startedAt = start, endedAt = end, payload = Json.parseToJsonElement(payload), deviceId = "d", updatedAt = start,
+        id = "00000000-0000-4000-8000-%012d".format(n),
+        childId = "c",
+        type = type,
+        startedAt = start,
+        endedAt = end,
+        payload = Json.parseToJsonElement(payload),
+        deviceId = "d",
+        updatedAt = start,
     )
 
     private val breast = ev(1, "feeding", t18, t18 + 20 * min, """{"kind":"breast","side":"left"}""")
@@ -41,8 +47,10 @@ class TodayUiTest {
         var opened: Event? = null
         compose.setContent {
             TodayCard(
-                androidx.compose.ui.Modifier, listOf(sleep, bottle, diaper, breast),
-                DaySummary(feedings = 2, sleepMs = 95 * min, diapers = 1), kyiv,
+                androidx.compose.ui.Modifier,
+                listOf(sleep, bottle, diaper, breast),
+                DaySummary(feedings = 2, sleepMs = 95 * min, diapers = 1),
+                kyiv,
             ) { opened = it }
         }
         compose.onNodeWithTag("today_totals").assertTextEquals("Feedings: 2 · sleep: 1 h 35 min · diapers: 1")

@@ -40,8 +40,7 @@ class SyncWorkerTest {
     @After
     fun stop() = server.close()
 
-    private fun signIn(url: String = server.url) =
-        settings.saveSession(Session(url, "tok", User(1, "vetal", "V", 1)))
+    private fun signIn(url: String = server.url) = settings.saveSession(Session(url, "tok", User(1, "vetal", "V", 1)))
 
     private suspend fun runWorker(): Result = TestListenableWorkerBuilder<SyncWorker>(context).build().doWork()
 

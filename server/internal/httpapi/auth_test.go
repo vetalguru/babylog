@@ -218,7 +218,7 @@ func TestRequireUser(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			req := httptest.NewRequest("GET", "/api/v1/sync", nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/sync", nil)
 			if c.header != "" {
 				req.Header.Set("Authorization", c.header)
 			}

@@ -1,5 +1,6 @@
 package org.vetalguru.babylog.ui
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,19 +40,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.time.ZoneId
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.vetalguru.babylog.R
-import org.vetalguru.babylog.data.InvalidRecordException
-import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.contacts.ContactDialog
 import org.vetalguru.babylog.contacts.ContactsCard
+import org.vetalguru.babylog.data.InvalidRecordException
+import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
-import java.time.ZoneId
-import android.content.Intent
-import java.util.Locale
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
@@ -76,9 +76,13 @@ suspend fun loadNow(store: LocalStore, now: Long = System.currentTimeMillis(), z
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
     return NowState(
-        child, latest, store.running(child.id),
+        child,
+        latest,
+        store.running(child.id),
         store.pendingEvents().size + store.pendingChildren().size + store.pendingContacts().size,
-        today, Day.summary(today, day.start, day.end, now), store.contacts(),
+        today,
+        Day.summary(today, day.start, day.end, now),
+        store.contacts(),
     )
 }
 
@@ -193,7 +197,11 @@ fun NowScreen(
             }
             ThemeSettings(wide, themeMode, redNight, onTheme)
             Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.app_version, version), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("app_version"))
+            Text(
+                stringResource(R.string.app_version, version),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("app_version"),
+            )
             TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
 
             contactDialog?.let { (existing, _) ->
@@ -212,7 +220,8 @@ fun NowScreen(
             }
             editing?.let { e ->
                 EditEventDialog(
-                    e, zone,
+                    e,
+                    zone,
                     onDismiss = { editing = null },
                     onSave = { start, end, payload ->
                         editing = null
@@ -229,6 +238,7 @@ fun NowScreen(
                     dialog = null
                     act { recorder.bottle(child.id, kind, ml) }
                 }
+
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->
                     dialog = null
                     act { recorder.health(child.id, kind, temp, note) }
@@ -249,8 +259,12 @@ private fun ThemeSettings(modifier: Modifier, mode: ThemeMode, redNight: Boolean
                     ThemeMode.LIGHT to R.string.theme_light,
                     ThemeMode.DARK to R.string.theme_dark,
                 )) {
-                    FilterChip(mode == m, { onTheme(m, redNight) }, label = { Text(stringResource(label)) },
-                        modifier = Modifier.testTag("theme_${m.name.lowercase()}"))
+                    FilterChip(
+                        mode == m,
+                        { onTheme(m, redNight) },
+                        label = { Text(stringResource(label)) },
+                        modifier = Modifier.testTag("theme_${m.name.lowercase()}"),
+                    )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -282,11 +296,21 @@ private fun AddChild(modifier: Modifier, onSave: (String, String?) -> Unit) {
     var date by remember { mutableStateOf("") }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.now_add_child_title), style = MaterialTheme.typography.titleLarge)
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.now_child_name)) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("child_name"))
-        OutlinedTextField(date, { date = it }, label = { Text(stringResource(R.string.now_birth_date)) }, singleLine = true,
+        OutlinedTextField(
+            name,
+            { name = it },
+            label = { Text(stringResource(R.string.now_child_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("child_name"),
+        )
+        OutlinedTextField(
+            date,
+            { date = it },
+            label = { Text(stringResource(R.string.now_birth_date)) },
+            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("child_birth_date"))
+            modifier = Modifier.fillMaxWidth().testTag("child_birth_date"),
+        )
         Button(onClick = { onSave(name, date.trim().ifEmpty { null }) }, modifier = Modifier.testTag("child_save")) {
             Text(stringResource(R.string.now_save))
         }
@@ -303,15 +327,25 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(kind == Recorder.Bottle.BREAST_MILK, { kind = Recorder.Bottle.BREAST_MILK },
-                        label = { Text(stringResource(R.string.bottle_breast_milk)) })
-                    FilterChip(kind == Recorder.Bottle.FORMULA, { kind = Recorder.Bottle.FORMULA },
-                        label = { Text(stringResource(R.string.bottle_formula)) })
+                    FilterChip(
+                        kind == Recorder.Bottle.BREAST_MILK,
+                        { kind = Recorder.Bottle.BREAST_MILK },
+                        label = { Text(stringResource(R.string.bottle_breast_milk)) },
+                    )
+                    FilterChip(
+                        kind == Recorder.Bottle.FORMULA,
+                        { kind = Recorder.Bottle.FORMULA },
+                        label = { Text(stringResource(R.string.bottle_formula)) },
+                    )
                 }
-                OutlinedTextField(ml, { v -> ml = v.filter { it.isDigit() }.take(3) }, singleLine = true,
+                OutlinedTextField(
+                    ml,
+                    { v -> ml = v.filter { it.isDigit() }.take(3) },
+                    singleLine = true,
                     label = { Text(stringResource(R.string.bottle_ml)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.testTag("bottle_ml"))
+                    modifier = Modifier.testTag("bottle_ml"),
+                )
             }
         },
         confirmButton = {
@@ -326,8 +360,11 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
 @Composable
 private fun HealthDialog(onDismiss: () -> Unit, onSave: (String, Double?, String?) -> Unit) {
     val kinds = listOf(
-        "rash" to R.string.health_rash, "fever" to R.string.health_fever, "vomiting" to R.string.health_vomiting,
-        "cough" to R.string.health_cough, "other" to R.string.health_other,
+        "rash" to R.string.health_rash,
+        "fever" to R.string.health_fever,
+        "vomiting" to R.string.health_vomiting,
+        "cough" to R.string.health_cough,
+        "other" to R.string.health_other,
     )
     var kind by remember { mutableStateOf("rash") }
     var temp by remember { mutableStateOf("") }
@@ -342,9 +379,13 @@ private fun HealthDialog(onDismiss: () -> Unit, onSave: (String, Double?, String
                         for ((k, label) in row) FilterChip(kind == k, { kind = k }, label = { Text(stringResource(label)) })
                     }
                 }
-                OutlinedTextField(temp, { v -> temp = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
-                    singleLine = true, label = { Text(stringResource(R.string.health_temperature)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(
+                    temp,
+                    { v -> temp = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.health_temperature)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
                 OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
             }
         },

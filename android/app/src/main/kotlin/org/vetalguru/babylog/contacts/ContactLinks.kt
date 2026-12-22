@@ -17,7 +17,12 @@ object ContactLinks {
     fun normalizeTelegram(input: String): String? {
         var t = input.trim()
         for (prefix in listOf("https://", "http://")) if (t.startsWith(prefix, ignoreCase = true)) t = t.substring(prefix.length)
-        for (prefix in listOf("www.t.me/", "t.me/", "telegram.me/")) if (t.startsWith(prefix, ignoreCase = true)) t = t.substring(prefix.length)
+        for (prefix in listOf("www.t.me/", "t.me/", "telegram.me/")) {
+            if (t.startsWith(prefix, ignoreCase = true)) {
+                t =
+                    t.substring(prefix.length)
+            }
+        }
         t = t.removePrefix("@").trimEnd('/')
         return t.ifEmpty { null }
     }

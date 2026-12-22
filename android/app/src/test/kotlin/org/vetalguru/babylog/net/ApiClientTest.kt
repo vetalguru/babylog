@@ -31,7 +31,10 @@ class ApiClientTest {
         assertEquals(LoginResponse("t", User(1, "vetal", "Віталій", 1)), res)
         assertEquals(
             FakeServer.Request(
-                "POST", "/api/v1/auth/login", null, "application/json",
+                "POST",
+                "/api/v1/auth/login",
+                null,
+                "application/json",
                 """{"login":"vetal","password":"correct-horse","device_name":"Galaxy S26 Ultra"}""",
             ),
             server.requests.single(),
@@ -55,9 +58,13 @@ class ApiClientTest {
                 """"events":[{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"sleep","started_at":1797966000000,"ended_at":null,"payload":{},"device_id":"s26","updated_at":1797969600000,"deleted":false,"author_user_id":1,"server_seq":2}]}""",
         )
         val e = Event(
-            id = "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f", childId = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
-            type = "sleep", startedAt = 1_797_966_000_000L, payload = Json.parseToJsonElement("{}"),
-            deviceId = "s26", updatedAt = 1_797_969_600_000L,
+            id = "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+            childId = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+            type = "sleep",
+            startedAt = 1_797_966_000_000L,
+            payload = Json.parseToJsonElement("{}"),
+            deviceId = "s26",
+            updatedAt = 1_797_969_600_000L,
         )
         val c = Child(id = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f", name = "A", deviceId = "s26", updatedAt = 1_797_969_600_000L)
         val res = api.sync(SyncRequest(0, listOf(c), listOf(e)))
@@ -74,8 +81,13 @@ class ApiClientTest {
     @Test
     fun syncCarriesContacts() = runTest {
         val k = Contact(
-            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Др. Олена", role = "pediatrician",
-            phone = "+380441234567", telegram = "dr_olena", deviceId = "s26", updatedAt = 1_797_969_600_000L,
+            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+            name = "Др. Олена",
+            role = "pediatrician",
+            phone = "+380441234567",
+            telegram = "dr_olena",
+            deviceId = "s26",
+            updatedAt = 1_797_969_600_000L,
         )
         server.answer(
             200,

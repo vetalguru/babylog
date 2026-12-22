@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.contacts.ContactLinks
+import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
@@ -54,8 +54,14 @@ class Recorder(
     }
 
     /** Starts breastfeeding on a side. */
-    suspend fun startBreast(childId: String, side: Side): Event =
-        startTimer(childId, "feeding", buildJsonObject { put("kind", JsonPrimitive("breast")); put("side", JsonPrimitive(side.wire)) })
+    suspend fun startBreast(childId: String, side: Side): Event = startTimer(
+        childId,
+        "feeding",
+        buildJsonObject {
+            put("kind", JsonPrimitive("breast"))
+            put("side", JsonPrimitive(side.wire))
+        },
+    )
 
     suspend fun startSleep(childId: String): Event = startTimer(childId, "sleep", JsonObject(emptyMap()))
     suspend fun startWalk(childId: String): Event = startTimer(childId, "walk", JsonObject(emptyMap()))
@@ -69,23 +75,35 @@ class Recorder(
     }
 
     /** A bottle given now. */
-    suspend fun bottle(childId: String, kind: Bottle, ml: Int): Event =
-        moment(childId, "feeding", buildJsonObject { put("kind", JsonPrimitive(kind.wire)); put("amount_ml", JsonPrimitive(ml)) })
+    suspend fun bottle(childId: String, kind: Bottle, ml: Int): Event = moment(
+        childId,
+        "feeding",
+        buildJsonObject {
+            put("kind", JsonPrimitive(kind.wire))
+            put("amount_ml", JsonPrimitive(ml))
+        },
+    )
 
     /** A diaper changed now. */
-    suspend fun diaper(childId: String, wet: Boolean, dirty: Boolean): Event =
-        moment(childId, "diaper", buildJsonObject { put("wet", JsonPrimitive(wet)); put("dirty", JsonPrimitive(dirty)) })
+    suspend fun diaper(childId: String, wet: Boolean, dirty: Boolean): Event = moment(
+        childId,
+        "diaper",
+        buildJsonObject {
+            put("wet", JsonPrimitive(wet))
+            put("dirty", JsonPrimitive(dirty))
+        },
+    )
 
     /** A health note now: rash, fever, vomiting, cough or other. */
-    suspend fun health(childId: String, kind: String, temperatureC: Double?, note: String?): Event =
-        moment(
-            childId, "health",
-            buildJsonObject {
-                put("kind", JsonPrimitive(kind))
-                temperatureC?.let { put("temperature_c", JsonPrimitive(it)) }
-                note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
-            },
-        )
+    suspend fun health(childId: String, kind: String, temperatureC: Double?, note: String?): Event = moment(
+        childId,
+        "health",
+        buildJsonObject {
+            put("kind", JsonPrimitive(kind))
+            temperatureC?.let { put("temperature_c", JsonPrimitive(it)) }
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
+        },
+    )
 
     /**
      * Changes a record's times and details, made on this phone or the other
@@ -116,8 +134,14 @@ class Recorder(
     private suspend fun moment(childId: String, type: String, payload: JsonObject): Event {
         val t = now()
         val e = Event(
-            id = newId(), childId = childId, type = type, startedAt = t, endedAt = t,
-            payload = payload, deviceId = deviceId, updatedAt = t,
+            id = newId(),
+            childId = childId,
+            type = type,
+            startedAt = t,
+            endedAt = t,
+            payload = payload,
+            deviceId = deviceId,
+            updatedAt = t,
         )
         store.saveEvent(e)
         return e

@@ -69,8 +69,11 @@ class BabyDatabaseMigrationTest {
             assertEquals(0L, store.cursor(), "cursor back to 0, so the other phone's contacts come in")
             assertEquals(emptyList(), store.contacts())
             val c = Contact(
-                id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Др. Олена", role = "pediatrician",
-                deviceId = "s26", updatedAt = 1_797_969_600_000L,
+                id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+                name = "Др. Олена",
+                role = "pediatrician",
+                deviceId = "s26",
+                updatedAt = 1_797_969_600_000L,
             )
             store.saveContact(c)
             assertEquals(listOf(c), store.contacts())

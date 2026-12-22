@@ -37,8 +37,10 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Contact
 
 val contactRoles = listOf(
-    "pediatrician" to R.string.role_pediatrician, "doctor" to R.string.role_doctor,
-    "nurse" to R.string.role_nurse, "other" to R.string.role_other,
+    "pediatrician" to R.string.role_pediatrician,
+    "doctor" to R.string.role_doctor,
+    "nurse" to R.string.role_nurse,
+    "other" to R.string.role_other,
 )
 
 fun roleTitle(role: String): Int = contactRoles.firstOrNull { it.first == role }?.second ?: R.string.role_other
@@ -83,14 +85,20 @@ fun ContactsCard(modifier: Modifier, contacts: List<Contact>, onAdd: () -> Unit,
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         c.phone?.let { phone ->
-                            FilledTonalButton(onClick = { open(context, ContactLinks.dial(phone), Intent.ACTION_DIAL) },
-                                modifier = Modifier.testTag("contact_call_${c.id}")) { Text(stringResource(R.string.contact_call)) }
-                            FilledTonalButton(onClick = { open(context, ContactLinks.sms(phone), Intent.ACTION_SENDTO) },
-                                modifier = Modifier.testTag("contact_sms_${c.id}")) { Text(stringResource(R.string.contact_sms)) }
+                            FilledTonalButton(
+                                onClick = { open(context, ContactLinks.dial(phone), Intent.ACTION_DIAL) },
+                                modifier = Modifier.testTag("contact_call_${c.id}"),
+                            ) { Text(stringResource(R.string.contact_call)) }
+                            FilledTonalButton(
+                                onClick = { open(context, ContactLinks.sms(phone), Intent.ACTION_SENDTO) },
+                                modifier = Modifier.testTag("contact_sms_${c.id}"),
+                            ) { Text(stringResource(R.string.contact_sms)) }
                         }
                         c.telegram?.let { tg ->
-                            FilledTonalButton(onClick = { open(context, ContactLinks.telegram(tg), Intent.ACTION_VIEW) },
-                                modifier = Modifier.testTag("contact_tg_${c.id}")) { Text(stringResource(R.string.contact_telegram_open)) }
+                            FilledTonalButton(
+                                onClick = { open(context, ContactLinks.telegram(tg), Intent.ACTION_VIEW) },
+                                modifier = Modifier.testTag("contact_tg_${c.id}"),
+                            ) { Text(stringResource(R.string.contact_telegram_open)) }
                         }
                     }
                 }
@@ -119,24 +127,53 @@ fun ContactDialog(
         text = {
             // Scrolls: on a small or landscape screen the fields and Delete do not fit.
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text(stringResource(R.string.contact_name)) },
-                    modifier = Modifier.testTag("contact_name"))
+                OutlinedTextField(
+                    name,
+                    { name = it.take(64) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.contact_name)) },
+                    modifier = Modifier.testTag("contact_name"),
+                )
                 for (row in contactRoles.chunked(2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((r, label) in row) {
-                            FilterChip(role == r, { role = r }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("contact_role_$r"))
+                            FilterChip(role == r, {
+                                role = r
+                            }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("contact_role_$r"))
                         }
                     }
                 }
-                OutlinedTextField(phone, { phone = it.take(32) }, singleLine = true, label = { Text(stringResource(R.string.contact_phone)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.testTag("contact_phone"))
-                OutlinedTextField(telegram, { telegram = it.take(64) }, singleLine = true,
-                    label = { Text(stringResource(R.string.contact_telegram)) }, modifier = Modifier.testTag("contact_telegram"))
-                OutlinedTextField(note, { note = it.take(500) }, label = { Text(stringResource(R.string.contact_note)) },
-                    modifier = Modifier.testTag("contact_note"))
+                OutlinedTextField(
+                    phone,
+                    {
+                        phone = it.take(32)
+                    },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.contact_phone)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.testTag("contact_phone"),
+                )
+                OutlinedTextField(
+                    telegram,
+                    { telegram = it.take(64) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.contact_telegram)) },
+                    modifier = Modifier.testTag("contact_telegram"),
+                )
+                OutlinedTextField(
+                    note,
+                    { note = it.take(500) },
+                    label = { Text(stringResource(R.string.contact_note)) },
+                    modifier = Modifier.testTag("contact_note"),
+                )
                 if (existing != null) {
-                    TextButton(onClick = { if (confirmDelete) onDelete() else confirmDelete = true }, modifier = Modifier.testTag("contact_delete")) {
-                        Text(stringResource(if (confirmDelete) R.string.edit_delete_confirm else R.string.edit_delete), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = {
+                        if (confirmDelete) onDelete() else confirmDelete = true
+                    }, modifier = Modifier.testTag("contact_delete")) {
+                        Text(
+                            stringResource(if (confirmDelete) R.string.edit_delete_confirm else R.string.edit_delete),
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                 }
             }
