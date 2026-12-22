@@ -9,6 +9,8 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- A tag `vX.Y.Z` makes a GitHub release with the server for the NAS, its
+  container image and the app.
 - Server: nightly backup of the database (`BABYLOG_BACKUP_TIME`, keeps
   the newest 14 copies) and `babylog backup` for a copy on demand.
 - Web dashboard served by the server: time since the last feeding, sleep
