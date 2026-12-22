@@ -84,4 +84,43 @@ for serial in $serials; do
     status=1
   fi
 done
-exit $status
+if [ "$status" -ne 0 ]; then
+  exit "$status"
+fi
+
+# Two phones, one household: A records offline and syncs, B gets A's
+# records and adds its own, A gets B's (TwoPhoneSyncTest, phases 1 to 3).
+first=$(echo "$serials" | sed -n 1p)
+second=$(echo "$serials" | sed -n 2p)
+run_phase() {
+  local serial="$1" phase="$2" out code
+  echo "::group::Two-phone sync, phase $phase on $serial"
+  out=$(adb -s "$serial" shell am instrument -w -r \
+    -e serverUrl http://10.0.2.2:8080 -e phase "$phase" \
+    -e class "org.vetalguru.babylog.TwoPhoneSyncTest" \
+    org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
+  echo "$out" | grep -E "INSTRUMENTATION_STATUS: test=|^OK|FAILURES|Tests run" || true
+  echo "::endgroup::"
+  # Three tests in the class; two are skipped (other phases), one must pass.
+  if ! echo "$out" | tr -d '\r' | grep -qE '^OK \(3 tests\)'; then
+    echo "::error::Two-phone sync phase $phase failed on $serial"
+    echo "$out" | tail -60
+    exit 1
+  fi
+  # A skipped test counts as OK too, so check that this phase really ran:
+  # its last status code must be 0 (passed), not -4 (assumption failed).
+  code=$(echo "$out" | tr -d '\r' | awk -v p="phase${phase}_" '
+    /^INSTRUMENTATION_STATUS: test=/ { t = substr($0, index($0, "=") + 1) }
+    /^INSTRUMENTATION_STATUS_CODE: / { if (index(t, p) == 1) c = $2 }
+    END { print c }')
+  if [ "$code" != "0" ]; then
+    echo "::error::Two-phone sync phase $phase did not run on $serial (status code '$code')"
+    echo "$out" | tail -60
+    exit 1
+  fi
+  echo "phase $phase on $serial: passed"
+}
+run_phase "$first" 1
+run_phase "$second" 2
+run_phase "$first" 3
+echo "Two-phone sync: OK"

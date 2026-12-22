@@ -7,6 +7,11 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
+The MVP core (Sprint 1): two phones record and see each other's records
+through the server, offline too.
+
 ### Added
 
 - Server: nightly backup of the database (`BABYLOG_BACKUP_TIME`, keeps

@@ -284,6 +284,9 @@ jobs:
             --build-arg VERSION="$(cat VERSION)" --build-arg COMMIT="${GITHUB_SHA::7}"
           docker run -d --name server -p 8080:8080 babylog-server:e2e
           for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 1; done
+          # The household of the two-phone sync test: papa (user 1), mama (user 2).
+          printf 'papa-pass-1\n' | docker exec -i server /babylog adduser -name Papa papa
+          printf 'mama-pass-1\n' | docker exec -i server /babylog adduser -household-id 1 -name Mama mama
 
       - uses: ./.github/actions/setup-android
 
