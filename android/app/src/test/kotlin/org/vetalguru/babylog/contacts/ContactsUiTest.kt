@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
@@ -77,9 +78,10 @@ class ContactsUiTest {
         var deleted = 0
         compose.setContent { ContactDialog(olena, {}, { _, _, _, _, _ -> }, { deleted++ }) }
         compose.onNodeWithText("Edit contact").assertExists()
-        compose.onNodeWithTag("contact_delete").performClick()
+        compose.onNodeWithTag("contact_delete").performScrollTo().performClick()
         assertEquals(0, deleted)
-        compose.onNodeWithTag("contact_delete").performClick()
+        compose.onNodeWithText("Delete for good").assertExists()
+        compose.onNodeWithTag("contact_delete").performScrollTo().performClick()
         assertEquals(1, deleted)
     }
 }

@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
@@ -115,7 +117,8 @@ fun ContactDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.contact_new_title else R.string.contact_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls: on a small or landscape screen the fields and Delete do not fit.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text(stringResource(R.string.contact_name)) },
                     modifier = Modifier.testTag("contact_name"))
                 for (row in contactRoles.chunked(2)) {
