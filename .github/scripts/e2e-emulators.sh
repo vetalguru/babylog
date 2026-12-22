@@ -46,12 +46,14 @@ prepare() {
   adb -s "$serial" shell wm dismiss-keyguard
   adb -s "$serial" shell input keyevent 82
   for _ in $(seq 1 30); do
-    if adb -s "$serial" shell dumpsys power | tr -d '\r' | grep -q 'mWakefulness=Awake'; then
+    # Android 9: mWakefulness=Awake; Android 12+: mWakefulnessRaw=Awake.
+    if adb -s "$serial" shell dumpsys power | tr -d '\r' | grep -qE 'mWakefulness(Raw)?=Awake'; then
       return 0
     fi
     sleep 1
   done
   echo "::error::$serial did not wake up"
+  adb -s "$serial" shell dumpsys power | grep -i wakefulness || true
   return 1
 }
 for serial in $serials; do
