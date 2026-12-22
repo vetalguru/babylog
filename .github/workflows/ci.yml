@@ -28,12 +28,14 @@ jobs:
     outputs:
       server: ${{ steps.parts.outputs.server }}
       android: ${{ steps.parts.outputs.android }}
+      image: ${{ steps.parts.outputs.image }}
     steps:
       - uses: actions/checkout@v4
       - id: parts
         run: |
           echo "server=$([ -f server/go.mod ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "android=$([ -f android/settings.gradle.kts ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "image=$([ -f server/Dockerfile ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   version:
     name: "Repo: VERSION is SemVer"
@@ -105,7 +107,7 @@ jobs:
   server-image:
     name: "Server: image linux/arm/v7 + amd64"
     needs: detect
-    if: needs.detect.outputs.server == 'true' && hashFiles('server/Dockerfile') != ''
+    if: needs.detect.outputs.image == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
