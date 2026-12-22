@@ -1,8 +1,8 @@
 package org.vetalguru.babylog.ui
 
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.Test
 
 class GrowthTextTest {
     @Test
