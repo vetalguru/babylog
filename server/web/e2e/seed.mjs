@@ -40,5 +40,5 @@ const events = [
 ];
 const r = await post("/api/v1/sync", { since: 0, children: [child], events }, token);
 if (r.children.length !== 1 || r.events.length !== events.length) throw new Error(`sync returned ${JSON.stringify(r)}`);
-writeFileSync(new URL("./seed.json", import.meta.url), JSON.stringify({ token, user, now }));
+writeFileSync(new URL("./seed.json", import.meta.url), JSON.stringify({ token, user, now, events }));
 console.log(`seeded 1 child and ${events.length} events at ${new Date(now).toISOString()}`);
