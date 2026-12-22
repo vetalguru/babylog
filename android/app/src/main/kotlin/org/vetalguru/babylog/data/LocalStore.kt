@@ -31,6 +31,9 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
         dao.upsertEvent(e.toEntity(pending = true))
     }
 
+    /** Children not deleted, by name. */
+    suspend fun children(): List<Child> = dao.children().map { it.toModel() }
+
     suspend fun pendingChildren(limit: Int = 1000): List<Child> = dao.pendingChildren(limit).map { it.toModel() }
     suspend fun pendingEvents(limit: Int = 1000): List<Event> = dao.pendingEvents(limit).map { it.toModel() }
 

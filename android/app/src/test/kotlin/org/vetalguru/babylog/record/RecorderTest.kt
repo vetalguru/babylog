@@ -1,0 +1,115 @@
+package org.vetalguru.babylog.record
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.vetalguru.babylog.data.BabyDatabase
+import org.vetalguru.babylog.data.InvalidRecordException
+import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.model.FieldError
+import org.vetalguru.babylog.model.WireJson
+import org.vetalguru.babylog.model.Event
+
+@RunWith(AndroidJUnit4::class)
+class RecorderTest {
+    private var clock = 1_797_969_600_000L // 2026-12-22T20:00:00Z
+    private var nextId = 0
+    private lateinit var db: BabyDatabase
+    private lateinit var store: LocalStore
+    private lateinit var rec: Recorder
+    private val kid = "00000000-0000-4000-8000-000000000000"
+
+    private fun json(e: Event) = WireJson.encodeToString(Event.serializer(), e)
+
+    @Before
+    fun open() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
+            .allowMainThreadQueries().build()
+        store = LocalStore(db) { clock }
+        rec = Recorder(store, deviceId = "dev-a", now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) })
+    }
+
+    @After fun close() = db.close()
+
+    @Test
+    fun breastfeedingTimerStartsAndStops() = runTest {
+        val started = rec.startBreast(kid, Recorder.Side.LEFT)
+        assertEquals(
+            """{"id":"00000000-0000-4000-8000-000000000001","child_id":"$kid","type":"feeding","started_at":1797969600000,""" +
+                """"payload":{"kind":"breast","side":"left"},"device_id":"dev-a","updated_at":1797969600000,"deleted":false}""",
+            json(started),
+        )
+        clock += 17 * 60_000
+        val stopped = rec.stop(started)
+        assertEquals(1_797_970_620_000L, stopped.endedAt)
+        assertEquals(1_797_970_620_000L, stopped.updatedAt)
+        assertEquals(emptyList(), store.running(kid))
+        assertEquals(stopped, store.latest(kid, "feeding"))
+    }
+
+    @Test
+    fun startingATimerStopsTheRunningOneOfTheSameType() = runTest {
+        val left = rec.startBreast(kid, Recorder.Side.LEFT)
+        val sleep = rec.startSleep(kid)
+        clock += 10 * 60_000
+        val right = rec.startBreast(kid, Recorder.Side.RIGHT)
+        val running = store.running(kid).map { it.id }.toSet()
+        assertEquals(setOf(sleep.id, right.id), running)
+        val oldLeft = store.pendingEvents().single { it.id == left.id }
+        assertEquals(1_797_970_200_000L, oldLeft.endedAt)
+    }
+
+    @Test
+    fun momentsHaveEndEqualToStart() = runTest {
+        assertEquals(
+            """{"id":"00000000-0000-4000-8000-000000000001","child_id":"$kid","type":"feeding","started_at":1797969600000,"ended_at":1797969600000,""" +
+                """"payload":{"kind":"formula","amount_ml":120},"device_id":"dev-a","updated_at":1797969600000,"deleted":false}""",
+            json(rec.bottle(kid, Recorder.Bottle.FORMULA, 120)),
+        )
+        assertEquals(
+            """{"wet":true,"dirty":true}""",
+            rec.diaper(kid, wet = true, dirty = true).payload.toString(),
+        )
+        assertEquals(
+            """{"kind":"fever","temperature_c":38.2,"note":"после прививки"}""",
+            rec.health(kid, "fever", 38.2, "  после прививки ").payload.toString(),
+        )
+        assertEquals("""{"kind":"rash"}""", rec.health(kid, "rash", null, "   ").payload.toString())
+    }
+
+    @Test
+    fun theRulesStillApply() = runTest {
+        assertEquals(
+            FieldError("payload.amount_ml", "must be 1 to 500"),
+            assertFailsWith<InvalidRecordException> { rec.bottle(kid, Recorder.Bottle.BREAST_MILK, 0) }.error,
+        )
+        assertEquals(
+            FieldError("payload", "at least one of wet and dirty must be true"),
+            assertFailsWith<InvalidRecordException> { rec.diaper(kid, wet = false, dirty = false) }.error,
+        )
+        assertEquals(emptyList(), store.pendingEvents())
+    }
+
+    @Test
+    fun deleteIsAPendingChange() = runTest {
+        val d = rec.diaper(kid, wet = true, dirty = false)
+        clock += 1000
+        rec.delete(d)
+        assertEquals(null, store.latest(kid, "diaper"))
+        assertEquals(listOf(true), store.pendingEvents().map { it.deleted })
+    }
+
+    @Test
+    fun addChild() = runTest {
+        val c = rec.addChild("  Малыш ", "2026-11-30")
+        assertEquals(listOf(c), store.pendingChildren())
+        assertEquals("Малыш", c.name)
+    }
+}

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_title">Скоро здесь: кормления, сон и подгузники</string>
     <string name="app_version">Версия %1$s</string>
     <string name="signin_title">Вход</string>
     <string name="signin_server">Адрес сервера</string>
@@ -20,4 +19,38 @@
     <string name="signin_problem_server_error">Ошибка на сервере. Попробуйте позже.</string>
     <string name="home_signed_in_as">Вы вошли как %1$s</string>
     <string name="sign_out">Выйти</string>
+    <string name="ago_just_now">только что</string>
+    <string name="ago_minutes">%1$d мин назад</string>
+    <string name="ago_hours_minutes">%1$d ч %2$02d мин назад</string>
+    <string name="now_add_child_title">Кого записываем?</string>
+    <string name="now_child_name">Имя ребёнка</string>
+    <string name="now_birth_date">Дата рождения (ГГГГ-ММ-ДД, можно пусто)</string>
+    <string name="now_save">Сохранить</string>
+    <string name="now_feeding">Кормление</string>
+    <string name="now_sleep">Сон</string>
+    <string name="now_diaper">Подгузник</string>
+    <string name="now_walk">Прогулка</string>
+    <string name="now_never">ещё не было</string>
+    <string name="now_running">идёт, %1$s</string>
+    <string name="now_stop">Стоп</string>
+    <string name="now_breast_left">Грудь Л</string>
+    <string name="now_breast_right">Грудь П</string>
+    <string name="now_bottle">Бутылочка</string>
+    <string name="now_wet">Мокрый</string>
+    <string name="now_dirty">Грязный</string>
+    <string name="now_both">Оба</string>
+    <string name="now_health">Здоровье</string>
+    <string name="bottle_breast_milk">Грудное молоко</string>
+    <string name="bottle_formula">Смесь</string>
+    <string name="bottle_ml">Объём, мл</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="health_rash">Сыпь</string>
+    <string name="health_fever">Температура</string>
+    <string name="health_vomiting">Рвота</string>
+    <string name="health_cough">Кашель</string>
+    <string name="health_other">Другое</string>
+    <string name="health_temperature">Температура, °C (можно пусто)</string>
+    <string name="health_note">Заметка (можно пусто)</string>
+    <string name="now_problem">Не сохранено: %1$s</string>
+    <string name="now_pending">Ждёт синхронизации: %1$d</string>
 </resources>

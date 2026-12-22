@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_title">Незабаром тут: годування, сон і підгузки</string>
     <string name="app_version">Версія %1$s</string>
     <string name="signin_title">Вхід</string>
     <string name="signin_server">Адреса сервера</string>
@@ -20,4 +19,38 @@
     <string name="signin_problem_server_error">Помилка на сервері. Спробуйте пізніше.</string>
     <string name="home_signed_in_as">Ви увійшли як %1$s</string>
     <string name="sign_out">Вийти</string>
+    <string name="ago_just_now">щойно</string>
+    <string name="ago_minutes">%1$d хв тому</string>
+    <string name="ago_hours_minutes">%1$d год %2$02d хв тому</string>
+    <string name="now_add_child_title">Кого записуємо?</string>
+    <string name="now_child_name">Ім\'я дитини</string>
+    <string name="now_birth_date">Дата народження (РРРР-ММ-ДД, можна порожньо)</string>
+    <string name="now_save">Зберегти</string>
+    <string name="now_feeding">Годування</string>
+    <string name="now_sleep">Сон</string>
+    <string name="now_diaper">Підгузок</string>
+    <string name="now_walk">Прогулянка</string>
+    <string name="now_never">ще не було</string>
+    <string name="now_running">триває, %1$s</string>
+    <string name="now_stop">Стоп</string>
+    <string name="now_breast_left">Груди Л</string>
+    <string name="now_breast_right">Груди П</string>
+    <string name="now_bottle">Пляшечка</string>
+    <string name="now_wet">Мокрий</string>
+    <string name="now_dirty">Брудний</string>
+    <string name="now_both">Обидва</string>
+    <string name="now_health">Здоров\'я</string>
+    <string name="bottle_breast_milk">Грудне молоко</string>
+    <string name="bottle_formula">Суміш</string>
+    <string name="bottle_ml">Об\'єм, мл</string>
+    <string name="dialog_cancel">Скасувати</string>
+    <string name="health_rash">Висип</string>
+    <string name="health_fever">Температура</string>
+    <string name="health_vomiting">Блювання</string>
+    <string name="health_cough">Кашель</string>
+    <string name="health_other">Інше</string>
+    <string name="health_temperature">Температура, °C (можна порожньо)</string>
+    <string name="health_note">Нотатка (можна порожньо)</string>
+    <string name="now_problem">Не збережено: %1$s</string>
+    <string name="now_pending">Чекає синхронізації: %1$d</string>
 </resources>
