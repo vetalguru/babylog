@@ -10,3 +10,5 @@ Conventional Commits messages of each release.
 ### Added
 
 - Repository skeleton: server, Android app, API contract, CI.
+- Server: rules every event must meet (types, times, payloads), with
+  the wrong field named.
