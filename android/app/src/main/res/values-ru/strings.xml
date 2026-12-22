@@ -53,4 +53,10 @@
     <string name="health_note">Заметка (можно пусто)</string>
     <string name="now_problem">Не сохранено: %1$s</string>
     <string name="now_pending">Ждёт синхронизации: %1$d</string>
+    <string name="theme_title">Тема</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_red_night">Красный ночной режим</string>
+    <string name="theme_red_night_hint">Тусклый красный экран для ночных кормлений. Работает в тёмной теме.</string>
 </resources>

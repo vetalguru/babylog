@@ -54,4 +54,10 @@
     <string name="health_note">Note (optional)</string>
     <string name="now_problem">Not saved: %1$s</string>
     <string name="now_pending">Waiting to sync: %1$d</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_red_night">Red night mode</string>
+    <string name="theme_red_night_hint">Dim red screen for night feedings. Works in the dark theme.</string>
 </resources>
