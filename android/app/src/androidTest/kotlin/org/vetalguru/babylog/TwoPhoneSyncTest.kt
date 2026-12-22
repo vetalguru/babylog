@@ -217,4 +217,37 @@ class TwoPhoneSyncTest {
         assertEquals(listOf(photo.copy(uploaded = true, serverSeq = 8)), store.photos(diaper.id))
         assertEquals(jpeg.toList(), files.read(photo.sha256).toList())
     }
+
+    private val growthId = "66666666-6666-4666-8666-666666666666"
+    private val vaccineId = "77777777-7777-4777-8777-777777777777"
+
+    @Test
+    fun phase9_phoneAMeasuresAndVaccinates(): Unit = runBlocking {
+        phase(9)
+        val ids = mutableListOf(growthId, vaccineId)
+        val rec = Recorder(store, deviceId = "e2e-a", now = { t0 + 900_000 }, newId = { ids.removeAt(0) }, photoFiles = files)
+        rec.growth(kid.id, weightG = 3450, lengthMm = 525, headMm = 350)
+        rec.vaccine(kid.id, "Hexaxim", dose = 1, note = null)
+        val r = sync()
+        assertEquals(2, r.pushed)
+        assertEquals(10, r.cursor)
+        assertEquals(emptyList(), store.pendingEvents())
+    }
+
+    @Test
+    fun phase10_phoneBSeesThem(): Unit = runBlocking {
+        phase(10)
+        val r = sync()
+        assertEquals(0, r.pushed)
+        assertEquals(10, r.cursor)
+        val growth = store.latest(kid.id, "growth")!!
+        assertEquals(growthId, growth.id)
+        assertEquals("""{"weight_g":3450,"length_mm":525,"head_mm":350}""", growth.payload.toString())
+        assertEquals(t0 + 900_000, growth.startedAt)
+        assertEquals(growth.startedAt, growth.endedAt)
+        val vaccine = store.latest(kid.id, "vaccine")!!
+        assertEquals(vaccineId, vaccine.id)
+        assertEquals("""{"name":"Hexaxim","dose":1}""", vaccine.payload.toString())
+        assertEquals(1, vaccine.authorUserId)
+    }
 }
