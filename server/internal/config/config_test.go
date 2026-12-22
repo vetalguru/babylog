@@ -32,3 +32,10 @@ func TestEnsureDataDir(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDBPath(t *testing.T) {
+	c := Config{DataDir: "/data"}
+	if got := c.DBPath(); got != "/data/babylog.db" {
+		t.Fatalf("got %q, want /data/babylog.db", got)
+	}
+}
