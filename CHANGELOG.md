@@ -11,6 +11,10 @@ Conventional Commits messages of each release.
 
 - Server: nightly backup of the database (`BABYLOG_BACKUP_TIME`, keeps
   the newest 14 copies) and `babylog backup` for a copy on demand.
+- Web dashboard served by the server: time since the last feeding, sleep
+  and diaper, running timers, today's timeline and totals; en/uk/ru;
+  light, dark and red night themes; a wall panel mode for an always-on
+  tablet; checked in Chromium and WebKit at phone, iPad and desktop sizes.
 
 ## [0.1.0] - 2026-12-22
 

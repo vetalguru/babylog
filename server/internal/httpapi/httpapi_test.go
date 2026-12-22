@@ -110,3 +110,31 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestDashboardAtRoot(t *testing.T) {
+	srv := newServer(t)
+	resp, err := http.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "text/html; charset=utf-8" {
+		t.Fatalf("status %d, type %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	if resp.Header.Get("Content-Security-Policy") == "" || resp.Header.Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("headers %v", resp.Header)
+	}
+	if len(body) == 0 {
+		t.Fatal("empty page")
+	}
+	// The API keeps its own routes: a GET on a POST-only API path is not the page.
+	resp, err = http.Get(srv.URL + "/api/v1/sync")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET /api/v1/sync: status %d, want 405", resp.StatusCode)
+	}
+}

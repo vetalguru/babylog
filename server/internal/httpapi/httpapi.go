@@ -12,6 +12,7 @@ import (
 
 	"github.com/vetalguru/babylog/server/internal/buildinfo"
 	"github.com/vetalguru/babylog/server/internal/store"
+	"github.com/vetalguru/babylog/server/web"
 )
 
 type api struct {
@@ -37,6 +38,16 @@ func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func
 
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 	mux.Handle("POST /api/v1/sync", a.requireUser(http.HandlerFunc(a.sync)))
+
+	// The web dashboard: its own paths only, so the API keeps its 404 and
+	// 405 answers.
+	page := web.Handler()
+	for _, p := range web.Paths() {
+		if p == "/" {
+			p = "/{$}"
+		}
+		mux.Handle("GET "+p, page)
+	}
 
 	return securityHeaders(mux)
 }

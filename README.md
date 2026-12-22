@@ -66,6 +66,20 @@ lower-cased: `a-z`, `0-9`, dot, dash, underscore. Passwords: 8 to 256
 characters, stored as argon2id hashes. Each phone gets its own token; the
 server keeps only its SHA-256.
 
+## Web dashboard
+
+The server also serves a dashboard at its own address, for example
+`http://babylog:8080/`. Sign in with the same login as on the phone. It
+shows how long ago the last feeding, sleep and diaper were, running timers,
+today's timeline and totals, in English, Ukrainian or Russian, with the
+light, dark and red night themes. It updates itself every few seconds.
+
+For an always-on tablet (for example an iPad on the wall), open Settings
+(⚙) and choose **Wall panel**: large type, no scrolling, the screen kept on
+where the browser allows it. Add it to the Home Screen to hide the browser
+bar. The dashboard is plain HTML, CSS and JavaScript inside the server
+binary: no build step and no third-party scripts.
+
 ## Backups
 
 The server copies its database every night at 03:30 into

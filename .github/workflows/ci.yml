@@ -3,8 +3,8 @@ name: CI
 # One job per check: each shows on its own in a PR, a failure names exactly
 # what broke, and they all run side by side.
 #
-# Artifacts (the debug APK) are kept only from a manual run
-# (Actions -> CI -> Run workflow), for 3 days.
+# Artifacts: the debug APK only from a manual run (Actions -> CI -> Run
+# workflow); the web dashboard's screenshots from every run. Both for 3 days.
 
 on:
   push:
@@ -206,6 +206,53 @@ jobs:
             image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed babylog-server:ci
 
   # --- App (Kotlin, Android) -------------------------------------------------
+
+  web:
+    name: "Web: unit tests and layout (Chromium, WebKit)"
+    needs: detect
+    if: needs.detect.outputs.server == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (Kyiv time)
+        run: TZ=Europe/Kyiv node --test server/web/test/*.test.mjs
+      - name: Start the server with a seeded day
+        run: |
+          (cd server && go build -o /tmp/babylog ./cmd/babylog)
+          mkdir -p /tmp/data
+          BABYLOG_DATA=/tmp/data BABYLOG_ADDR=127.0.0.1:8080 BABYLOG_BACKUP_TIME=off \
+            nohup /tmp/babylog > /tmp/server.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS 127.0.0.1:8080/healthz && break; sleep 1; done
+          printf 'web-pass-1\n' | BABYLOG_DATA=/tmp/data /tmp/babylog adduser -name Web web
+          node server/web/e2e/seed.mjs
+      - name: Install Playwright
+        working-directory: server/web/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+      - name: Layout checks at 390x844, 768x1024, 1024x768, 1440x900
+        working-directory: server/web/e2e
+        run: npx playwright test
+      - name: Server log
+        if: failure()
+        run: cat /tmp/server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-screenshots
+          path: |
+            server/web/e2e/shots/
+            server/web/e2e/test-results/
+          retention-days: 3
+          if-no-files-found: ignore
 
   android-lint:
     name: "Kotlin: Android lint"

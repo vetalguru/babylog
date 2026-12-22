@@ -3,4 +3,7 @@
 !go.sum
 !cmd/
 !internal/
+!web/
+web/e2e/
+web/test/
 **/*_test.go

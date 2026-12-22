@@ -1,0 +1,169 @@
+// Pure functions over synced records. Times are Unix milliseconds; "local"
+// means the browser's time zone. No DOM here, so Node tests cover it.
+
+const MIN = 60_000;
+
+/** "How long ago", the same rule as the app: under a minute (or in the
+ * future) is just now, then minutes, then hours and minutes. */
+export function timeAgo(elapsedMs) {
+  const minutes = Math.floor(elapsedMs / MIN);
+  if (minutes < 1) return { kind: "just_now" };
+  if (minutes < 60) return { kind: "minutes", m: minutes };
+  return { kind: "hours", h: Math.floor(minutes / 60), m: minutes % 60 };
+}
+
+function live(events, childId) {
+  return events.filter((e) => !e.deleted && e.child_id === childId);
+}
+
+function newestFirst(a, b) {
+  if (a.started_at !== b.started_at) return b.started_at - a.started_at;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/** The latest event of a type for a child, as the app's "latest". */
+export function latestOf(events, childId, type) {
+  const list = live(events, childId).filter((e) => e.type === type).sort(newestFirst);
+  return list[0] ?? null;
+}
+
+/** Timers still running (no end), newest first. */
+export function runningOf(events, childId) {
+  return live(events, childId).filter((e) => e.ended_at == null).sort(newestFirst);
+}
+
+/** What a "time since" card shows for one type. */
+export function sinceOf(events, childId, type, now) {
+  const run = runningOf(events, childId).find((e) => e.type === type);
+  if (run) return { running: true, event: run, ago: timeAgo(now - run.started_at) };
+  const last = latestOf(events, childId, type);
+  if (!last) return { running: false, event: null, ago: null };
+  return { running: false, event: last, ago: timeAgo(now - (last.ended_at ?? last.started_at)) };
+}
+
+/** The local calendar day around t: [start, end). */
+export function localDay(t) {
+  const d = new Date(t);
+  return {
+    start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
+    end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(),
+  };
+}
+
+function overlap(e, from, to, now) {
+  const end = e.ended_at ?? Math.max(e.started_at, now);
+  return Math.max(0, Math.min(end, to) - Math.max(e.started_at, from));
+}
+
+const inDay = (e, from, to) => e.started_at >= from && e.started_at < to;
+
+/** Totals for one child between from and to; running timers count up to now. */
+export function summary(events, childId, from, to, now) {
+  const s = {
+    feedings: 0, breastMs: 0, breastMilkMl: 0, formulaMl: 0,
+    sleepMs: 0, walkMs: 0, diapers: 0, wet: 0, dirty: 0, health: 0,
+  };
+  for (const e of live(events, childId)) {
+    const p = e.payload ?? {};
+    switch (e.type) {
+      case "feeding":
+        if (p.kind === "breast") s.breastMs += overlap(e, from, to, now);
+        if (!inDay(e, from, to)) break;
+        s.feedings++;
+        if (p.kind === "bottle_breastmilk") s.breastMilkMl += p.amount_ml ?? 0;
+        if (p.kind === "formula") s.formulaMl += p.amount_ml ?? 0;
+        break;
+      case "sleep":
+        s.sleepMs += overlap(e, from, to, now);
+        break;
+      case "walk":
+        s.walkMs += overlap(e, from, to, now);
+        break;
+      case "diaper":
+        if (!inDay(e, from, to)) break;
+        s.diapers++;
+        if (p.wet) s.wet++;
+        if (p.dirty) s.dirty++;
+        break;
+      case "health":
+        if (inDay(e, from, to)) s.health++;
+        break;
+    }
+  }
+  return s;
+}
+
+function touches(e, from, to) {
+  if (e.started_at >= to) return false;
+  if (e.ended_at == null) return true;
+  if (e.ended_at === e.started_at) return e.started_at >= from;
+  return e.ended_at > from;
+}
+
+/** The events that touch [from, to), newest first. */
+export function timeline(events, childId, from, to) {
+  return live(events, childId).filter((e) => touches(e, from, to)).sort(newestFirst);
+}
+
+/** Blocks for a day bar: left and width as parts of the day, by start. */
+export function segments(events, childId, from, to, now) {
+  const span = to - from;
+  return timeline(events, childId, from, to)
+    .reverse()
+    .map((e) => {
+      const point = e.ended_at != null && e.ended_at === e.started_at;
+      const start = Math.max(e.started_at, from);
+      const end = point ? start : Math.min(e.ended_at ?? Math.max(now, e.started_at), to);
+      return {
+        type: e.type,
+        left: (start - from) / span,
+        width: Math.max(0, end - start) / span,
+        running: e.ended_at == null,
+        point,
+      };
+    });
+}
+
+/** Children that are not deleted, by name. */
+export function liveChildren(children) {
+  return children.filter((c) => !c.deleted).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Keep the newer version of each record, by the server's rule: later
+ * updated_at wins, a tie goes to the larger device_id. */
+export function mergeRecords(map, records) {
+  for (const r of records) {
+    const old = map.get(r.id);
+    if (!old || r.updated_at > old.updated_at ||
+        (r.updated_at === old.updated_at && r.device_id > old.device_id)) {
+      map.set(r.id, r);
+    }
+  }
+  return map;
+}
+
+/** Age in whole months and days from "YYYY-MM-DD", or null. */
+export function ageOf(birthDate, now) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate ?? "");
+  if (!m) return null;
+  const by = +m[1], bm = +m[2] - 1, bd = +m[3];
+  const t = new Date(now);
+  const ty = t.getFullYear(), tm = t.getMonth(), td = t.getDate();
+  if (new Date(by, bm, bd) > new Date(ty, tm, td)) return null;
+  let months = (ty - by) * 12 + (tm - bm);
+  if (td < bd) months--;
+  // The day the last full month was reached, clamped to the month's end.
+  const ay = by + Math.floor((bm + months) / 12), am = (bm + months) % 12;
+  const lastDay = new Date(ay, am + 1, 0).getDate();
+  const anchor = new Date(ay, am, Math.min(bd, lastDay));
+  const days = Math.round((new Date(ty, tm, td) - anchor) / 86_400_000);
+  return { months, days };
+}
+
+/** Which palette to show, as the app: the red night mode only applies when
+ * the theme is effectively dark. */
+export function resolveLook(theme, redNight, systemDark) {
+  const dark = theme === "dark" || (theme !== "light" && systemDark);
+  if (!dark) return "light";
+  return redNight ? "red" : "dark";
+}

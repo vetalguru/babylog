@@ -35,3 +35,9 @@ captures/
 *.iml
 .vscode/
 .DS_Store
+
+# Web dashboard browser checks (CI)
+node_modules/
+/server/web/e2e/test-results/
+/server/web/e2e/shots/
+/server/web/e2e/seed.json
