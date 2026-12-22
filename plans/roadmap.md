@@ -1,0 +1,26 @@
+# Roadmap
+
+Created: 2026-12-22. The product grows from a small working core; each
+sprint adds features on top of it. One sprint is about two weeks of
+evenings. Full analysis (similar apps, architecture, Google Play notes):
+the project's planning document.
+
+| Sprint | Goal | User stories (as a parent, I...) |
+|---|---|---|
+| 0. Skeleton | Repository, CI, NAS check | repository layout, CI jobs, `api/openapi.yaml`; an empty server builds for `linux/arm/v7` and runs in Container Station; NAS checked: `getconf PAGESIZE`, `free -m`, `docker info` |
+| 1. MVP core | Recording and sync | start and stop breastfeeding with one tap and pick the side; record a bottle of breast milk or formula in ml; mark sleep and diapers; see how long since the last feeding, sleep and diaper; record offline and have it sent later; see the other phone's records; keep a simple health log (rash and the like: type, time, note, temperature); every record belongs to a child profile (`child_id`), one child in the UI for now; data model from the start: household → users → children, each household sees only its own data; the server address is set in the app's Settings, never built in |
+| 2. First build | In use at home | see the day's timeline and summary in a browser; record walks; edit and delete records; stop a timer started on the other phone; server on the NAS, Tailscale, nightly backup; keep the pediatricians' contacts and call, text or open Telegram with one tap; share the day's summary with the doctor; attach photos to any record, mark a photo as a problem and send problem photos to the doctor via Telegram (photos stored on the server as files, compressed on the phone) |
+| 3. Convenience | Fast input | a reminder N hours after a feeding; the running timer in a notification; start timers from a home-screen widget and a Quick Settings tile |
+| 4. Statistics | Charts | sleep and feeding charts by day and week in the app and on the web; weight, height, head circumference on WHO growth-standard percentile charts (by sex and age; check the tables' licence); weight straight from the Xiaomi Mi Body Composition Scale 2 over Bluetooth LE (the scale broadcasts its last measurement; protocol only, no GPL code from openScale or similar), including "adult holding the baby" minus "adult alone", manual entry as the fallback; a vaccination calendar (Ukraine's national schedule as the default, editable) with reminders; CSV/PDF export for the pediatrician |
+| 5. More data | Wider tracking | several child profiles with a switcher in the app and on the web; pumping, solids, temperature, medicine; uk, ru, en; Material 3 polish with dynamic colour |
+| Later | On request | Wear OS, Home Assistant, push notifications, Google Play |
+
+## Definition of Done
+
+- Every feature is one commit (Conventional Commits) and passes all CI jobs.
+- Unit tests for new logic; an integration test for each new API endpoint;
+  a migration test when the database schema changes.
+- A Compose UI test for each new or changed screen.
+- Checked on a real phone, and on the `linux/arm/v7` image when the server
+  changed.
+- README, `api/openapi.yaml` and the plan in `plans/` are up to date.
