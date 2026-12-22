@@ -67,4 +67,21 @@ CREATE TABLE events (
 CREATE INDEX events_household_seq ON events (household_id, server_seq);
 CREATE INDEX events_child_started ON events (child_id, started_at);
 `,
+	// 2: contacts (the pediatrician and others), synced like children.
+	`
+CREATE TABLE contacts (
+	id           TEXT    PRIMARY KEY,
+	household_id INTEGER NOT NULL REFERENCES households(id),
+	name         TEXT    NOT NULL,
+	role         TEXT    NOT NULL CHECK (role IN ('pediatrician', 'doctor', 'nurse', 'other')),
+	phone        TEXT,
+	telegram     TEXT,
+	note         TEXT,
+	updated_at   INTEGER NOT NULL,
+	device_id    TEXT    NOT NULL,
+	deleted      INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+	server_seq   INTEGER NOT NULL UNIQUE
+);
+CREATE INDEX contacts_household_seq ON contacts (household_id, server_seq);
+`,
 }

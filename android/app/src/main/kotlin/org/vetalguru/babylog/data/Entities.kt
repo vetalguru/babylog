@@ -42,6 +42,21 @@ data class EventEntity(
     val pending: Boolean,
 )
 
+@Entity(tableName = "contacts")
+data class ContactEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val role: String,
+    val phone: String?,
+    val telegram: String?,
+    val note: String?,
+    val deviceId: String,
+    val updatedAt: Long,
+    val deleted: Boolean,
+    val serverSeq: Long?,
+    val pending: Boolean,
+)
+
 /** One row: the cursor of the last sync. */
 @Entity(tableName = "sync_state")
 data class SyncState(

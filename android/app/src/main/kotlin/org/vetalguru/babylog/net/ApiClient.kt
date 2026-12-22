@@ -9,6 +9,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.WireJson
 
@@ -34,10 +35,16 @@ data class LoginRequest(
 data class LoginResponse(val token: String, val user: User)
 
 @Serializable
-data class SyncRequest(val since: Long, val children: List<Child>, val events: List<Event>)
+data class SyncRequest(val since: Long, val children: List<Child>, val events: List<Event>, val contacts: List<Contact> = emptyList())
 
 @Serializable
-data class SyncResponse(val cursor: Long, val more: Boolean, val children: List<Child>, val events: List<Event>)
+data class SyncResponse(
+    val cursor: Long,
+    val more: Boolean,
+    val children: List<Child>,
+    val events: List<Event>,
+    val contacts: List<Contact> = emptyList(),
+)
 
 /** The server's error body (api/openapi.yaml, Error). */
 @Serializable

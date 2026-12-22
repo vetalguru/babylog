@@ -32,6 +32,7 @@ type vectors struct {
 	Now      int64     `json:"now"`
 	Events   vectorSet `json:"events"`
 	Children vectorSet `json:"children"`
+	Contacts vectorSet `json:"contacts"`
 }
 
 // eventJSON writes an event as the wire format; an empty payload is left
@@ -58,6 +59,7 @@ func buildVectors(t *testing.T) vectors {
 		Now:      nowMs,
 		Events:   vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
 		Children: vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
+		Contacts: vectorSet{Valid: []json.RawMessage{}, Invalid: []invalidVector{}},
 	}
 	for _, e := range validEvents() {
 		v.Events.Valid = append(v.Events.Valid, eventJSON(t, e))
@@ -72,6 +74,14 @@ func buildVectors(t *testing.T) vectors {
 	for _, c := range invalidChildren() {
 		b, _ := json.Marshal(c.c)
 		v.Children.Invalid = append(v.Children.Invalid, invalidVector{c.name, b, c.field, c.msg})
+	}
+	for _, c := range validContacts() {
+		b, _ := json.Marshal(c)
+		v.Contacts.Valid = append(v.Contacts.Valid, b)
+	}
+	for _, c := range invalidContacts() {
+		b, _ := json.Marshal(c.c)
+		v.Contacts.Invalid = append(v.Contacts.Invalid, invalidVector{c.name, b, c.field, c.msg})
 	}
 	return v
 }
@@ -134,6 +144,24 @@ func TestVectors(t *testing.T) {
 		}
 		if err := ValidateChild(ch, now); err == nil || err.Field != c.Field || err.Message != c.Message {
 			t.Errorf("children.invalid %q: got %v, want %s: %s", c.Name, err, c.Field, c.Message)
+		}
+	}
+	for i, raw := range v.Contacts.Valid {
+		var c Contact
+		if err := json.Unmarshal(raw, &c); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidateContact(c, now); err != nil {
+			t.Errorf("contacts.valid[%d]: %v", i, err)
+		}
+	}
+	for _, c := range v.Contacts.Invalid {
+		var ct Contact
+		if err := json.Unmarshal(c.Record, &ct); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidateContact(ct, now); err == nil || err.Field != c.Field || err.Message != c.Message {
+			t.Errorf("contacts.invalid %q: got %v, want %s: %s", c.Name, err, c.Field, c.Message)
 		}
 	}
 }

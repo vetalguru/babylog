@@ -85,4 +85,21 @@
     <string name="side_right">Правая</string>
     <string name="side_both">Обе</string>
     <string name="desc_health">Здоровье</string>
+    <string name="contacts_title">Врачи и контакты</string>
+    <string name="contacts_empty">Контактов пока нет.</string>
+    <string name="contacts_add">Добавить</string>
+    <string name="role_pediatrician">Педиатр</string>
+    <string name="role_doctor">Врач</string>
+    <string name="role_nurse">Медсестра</string>
+    <string name="role_other">Другое</string>
+    <string name="contact_name">Имя</string>
+    <string name="contact_phone">Телефон</string>
+    <string name="contact_telegram">Имя в Telegram</string>
+    <string name="contact_note">Заметка (необязательно)</string>
+    <string name="contact_call">Позвонить</string>
+    <string name="contact_sms">СМС</string>
+    <string name="contact_telegram_open">Телеграм</string>
+    <string name="contact_edit">Изменить</string>
+    <string name="contact_new_title">Новый контакт</string>
+    <string name="contact_edit_title">Изменить контакт</string>
 </resources>

@@ -6,7 +6,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.contacts.ContactLinks
 import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 
 /**
@@ -27,6 +29,28 @@ class Recorder(
         val c = Child(id = newId(), name = name.trim(), birthDate = birthDate, deviceId = deviceId, updatedAt = now())
         store.saveChild(c)
         return c
+    }
+
+    /**
+     * Adds a contact, or changes [existing]. The phone keeps digits and a
+     * leading + only, Telegram the bare username; empty fields are left out.
+     */
+    suspend fun saveContact(existing: Contact?, name: String, role: String, phone: String, telegram: String, note: String): Contact {
+        val c = Contact(
+            id = existing?.id ?: newId(), name = name.trim(), role = role,
+            phone = ContactLinks.normalizePhone(phone), telegram = ContactLinks.normalizeTelegram(telegram),
+            note = note.trim().ifEmpty { null }, deviceId = deviceId, updatedAt = now(),
+            serverSeq = existing?.serverSeq,
+        )
+        store.saveContact(c)
+        return c
+    }
+
+    /** Deletes a contact: a change like any other, so it syncs. */
+    suspend fun deleteContact(c: Contact): Contact {
+        val d = c.copy(deleted = true, deviceId = deviceId, updatedAt = now())
+        store.saveContact(d)
+        return d
     }
 
     /** Starts breastfeeding on a side. */

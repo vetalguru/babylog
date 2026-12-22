@@ -76,4 +76,27 @@ class RulesVectorsTest {
             assertEquals(want, Rules.validateChild(c, now), name)
         }
     }
+
+    @Test
+    fun validContacts() {
+        val list = root["contacts"]!!.jsonObject["valid"]!!.jsonArray
+        assertEquals(7, list.size)
+        list.forEachIndexed { i, raw ->
+            val c = WireJson.decodeFromJsonElement(Contact.serializer(), raw)
+            assertNull(Rules.validateContact(c, now), "contacts.valid[$i] $raw")
+        }
+    }
+
+    @Test
+    fun invalidContacts() {
+        val list = root["contacts"]!!.jsonObject["invalid"]!!.jsonArray
+        assertEquals(17, list.size)
+        for (v in list) {
+            val o = v.jsonObject
+            val name = o["name"]!!.jsonPrimitive.content
+            val c = WireJson.decodeFromJsonElement(Contact.serializer(), o["record"]!!)
+            val want = FieldError(o["field"]!!.jsonPrimitive.content, o["message"]!!.jsonPrimitive.content)
+            assertEquals(want, Rules.validateContact(c, now), name)
+        }
+    }
 }

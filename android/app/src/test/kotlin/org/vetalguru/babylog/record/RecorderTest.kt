@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.InvalidRecordException
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.FieldError
 import org.vetalguru.babylog.model.WireJson
 import org.vetalguru.babylog.model.Event
@@ -146,6 +147,37 @@ class RecorderTest {
         )
         // Nothing changed: the stored versions are the ones first saved.
         assertEquals(listOf(d, s), store.pendingEvents())
+    }
+
+    @Test
+    fun contactsAreCleanedUpAndSaved() = runTest {
+        val c = rec.saveContact(null, "  Др. Олена ", "pediatrician", "+38 (044) 123-45-67", "@dr_olena", "  ")
+        assertEquals(
+            """{"id":"00000000-0000-4000-8000-000000000001","name":"Др. Олена","role":"pediatrician","phone":"+380441234567",""" +
+                """"telegram":"dr_olena","device_id":"dev-a","updated_at":1797969600000,"deleted":false}""",
+            WireJson.encodeToString(Contact.serializer(), c),
+        )
+        clock += 1000
+        val changed = rec.saveContact(c, "Др. Олена", "doctor", "", "", "Пн–Пт")
+        assertEquals(c.copy(role = "doctor", phone = null, telegram = null, note = "Пн–Пт", updatedAt = clock), changed)
+        assertEquals(listOf(changed), store.contacts())
+        clock += 1000
+        rec.deleteContact(changed)
+        assertEquals(emptyList(), store.contacts())
+        assertEquals(listOf(true), store.pendingContacts().map { it.deleted })
+    }
+
+    @Test
+    fun aBadContactIsNotSaved() = runTest {
+        assertEquals(
+            FieldError("telegram", "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first"),
+            assertFailsWith<InvalidRecordException> { rec.saveContact(null, "X", "pediatrician", "", "@ab", "") }.error,
+        )
+        assertEquals(
+            FieldError("phone", "must be an optional + and 5 to 20 digits"),
+            assertFailsWith<InvalidRecordException> { rec.saveContact(null, "X", "pediatrician", "12-3", "", "") }.error,
+        )
+        assertEquals(emptyList(), store.pendingContacts())
     }
 
     @Test

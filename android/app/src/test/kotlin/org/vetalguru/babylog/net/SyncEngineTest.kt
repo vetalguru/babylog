@@ -48,8 +48,8 @@ class SyncEngineTest {
         assertEquals(SyncEngine.Report(rounds = 2, pushed = 1, pulled = 2, cursor = 2), report)
         assertEquals(
             listOf(
-                """{"since":0,"children":[$childJson],"events":[]}""",
-                """{"since":1,"children":[],"events":[]}""",
+                """{"since":0,"children":[$childJson],"events":[],"contacts":[]}""",
+                """{"since":1,"children":[],"events":[],"contacts":[]}""",
             ),
             server.requests.map { it.body },
         )

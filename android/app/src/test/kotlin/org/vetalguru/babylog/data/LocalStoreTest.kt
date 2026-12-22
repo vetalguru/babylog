@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
 
@@ -179,6 +180,30 @@ class LocalStoreTest {
         store.saveEvent(diaper(6, now)) // at the end: out
         store.saveEvent(diaper(7, now - h, deleted = true)) // deleted: out
         assertEquals(listOf(id(3), id(1), id(5)), store.day(kid, from, now).map { it.id })
+    }
+
+    @Test
+    fun contactsAreCheckedAndMergedTheSameWay() = runTest {
+        val c = Contact(
+            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Др. Олена", role = "pediatrician",
+            phone = "+380441234567", deviceId = "s26", updatedAt = now,
+        )
+        store.saveContact(c)
+        assertEquals(listOf(c), store.pendingContacts())
+        assertEquals(
+            FieldError("role", "must be one of pediatrician, doctor, nurse, other"),
+            assertFailsWith<InvalidRecordException> { store.saveContact(c.copy(role = "dentist")) }.error,
+        )
+        // An older server version leaves the local change pending ...
+        store.applyFromServer(emptyList(), emptyList(), 1, listOf(c.copy(phone = "+380000000000", updatedAt = now - 1, serverSeq = 1)))
+        assertEquals(listOf(c), store.pendingContacts())
+        // ... the accepted one clears it, and a newer one from the other phone replaces it.
+        store.applyFromServer(emptyList(), emptyList(), 2, listOf(c.copy(serverSeq = 2)))
+        assertEquals(emptyList(), store.pendingContacts())
+        val theirs = c.copy(telegram = "dr_olena", deviceId = "s22", updatedAt = now + 1, serverSeq = 3)
+        store.applyFromServer(emptyList(), emptyList(), 3, listOf(theirs))
+        assertEquals(listOf(theirs), store.contacts())
+        assertEquals(3L, store.cursor())
     }
 
     @Test

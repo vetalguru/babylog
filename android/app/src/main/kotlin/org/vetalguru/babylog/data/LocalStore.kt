@@ -3,6 +3,7 @@ package org.vetalguru.babylog.data
 import androidx.room.withTransaction
 import kotlinx.serialization.json.Json
 import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
 import org.vetalguru.babylog.model.Rules
@@ -31,6 +32,17 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
         dao.upsertEvent(e.toEntity(pending = true))
     }
 
+    /** Saves a contact made or changed on this phone. */
+    suspend fun saveContact(c: Contact) {
+        Rules.validateContact(c, now())?.let { throw InvalidRecordException(it) }
+        dao.upsertContact(c.toEntity(pending = true))
+    }
+
+    /** Contacts not deleted, by name. */
+    suspend fun contacts(): List<Contact> = dao.contacts().map { it.toModel() }
+
+    suspend fun pendingContacts(limit: Int = 1000): List<Contact> = dao.pendingContacts(limit).map { it.toModel() }
+
     /** Children not deleted, by name. */
     suspend fun children(): List<Child> = dao.children().map { it.toModel() }
 
@@ -45,8 +57,14 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
      * accepted it; a newer one replaces it; an older one (the phone changed
      * the record again meanwhile) leaves the local change pending.
      */
-    suspend fun applyFromServer(children: List<Child>, events: List<Event>, cursor: Long) {
+    suspend fun applyFromServer(children: List<Child>, events: List<Event>, cursor: Long, contacts: List<Contact> = emptyList()) {
         db.withTransaction {
+            for (c in contacts) {
+                val local = dao.contact(c.id)
+                if (local == null || !local.pending || !olderThan(c.updatedAt, c.deviceId, local.updatedAt, local.deviceId)) {
+                    dao.upsertContact(c.toEntity(pending = false))
+                }
+            }
             for (c in children) {
                 val local = dao.child(c.id)
                 if (local == null || !local.pending || !olderThan(c.updatedAt, c.deviceId, local.updatedAt, local.deviceId)) {
@@ -85,6 +103,16 @@ internal fun Child.toEntity(pending: Boolean) = ChildEntity(
 
 internal fun ChildEntity.toModel() = Child(
     id = id, name = name, birthDate = birthDate, sex = sex, deviceId = deviceId,
+    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq,
+)
+
+internal fun Contact.toEntity(pending: Boolean) = ContactEntity(
+    id = id, name = name, role = role, phone = phone, telegram = telegram, note = note, deviceId = deviceId,
+    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq, pending = pending,
+)
+
+internal fun ContactEntity.toModel() = Contact(
+    id = id, name = name, role = role, phone = phone, telegram = telegram, note = note, deviceId = deviceId,
     updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq,
 )
 

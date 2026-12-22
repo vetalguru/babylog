@@ -65,7 +65,7 @@ func TestSyncEndToEnd(t *testing.T) {
 		`{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"Малыш","birth_date":"2026-11-30","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}` +
 		`],"events":[` +
 		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":null,"payload":{"kind":"breast","side":"left"},"device_id":"s26","updated_at":1797969600000,"deleted":false,"author_user_id":1,"server_seq":2}` +
-		`]}` + "\n"
+		`],"contacts":[]}` + "\n"
 	if code != 200 || body != want {
 		t.Fatalf("dad's push\n got %d %s\nwant 200 %s", code, body, want)
 	}
@@ -83,9 +83,32 @@ func TestSyncEndToEnd(t *testing.T) {
 	code, body = syncCall(t, srv.URL, momTok, `{"since":2,"children":[],"events":[`+stop+`]}`)
 	want = `{"cursor":3,"more":false,"children":[],"events":[` +
 		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":1797967200000,"payload":{"kind":"breast","side":"left"},"device_id":"s22","updated_at":1797969660000,"deleted":false,"author_user_id":2,"server_seq":3}` +
-		`]}` + "\n"
+		`],"contacts":[]}` + "\n"
 	if code != 200 || body != want {
 		t.Fatalf("mom's stop\n got %d %s\nwant 200 %s", code, body, want)
+	}
+}
+
+const contactJSON = `{"id":"7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d","name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26","updated_at":1797969600000,"deleted":false}`
+
+func TestSyncContactsRoundTrip(t *testing.T) {
+	srv, st := newServerDeps(t)
+	dad := seedUser(t, st)
+	mom, err := st.CreateUser(context.Background(), store.NewUser{HouseholdID: dad.HouseholdID, Login: "mom", DisplayName: "Mom", PasswordHash: "h"}, fixedNow())
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, body := syncCall(t, srv.URL, tokenFor(t, st, dad), `{"since":0,"children":[],"events":[],"contacts":[`+contactJSON+`]}`)
+	want := `{"cursor":1,"more":false,"children":[],"events":[],"contacts":[` +
+		`{"id":"7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d","name":"Др. Олена","role":"pediatrician","phone":"+380441234567","telegram":"dr_olena","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}` +
+		`]}` + "\n"
+	if code != 200 || body != want {
+		t.Fatalf("push\n got %d %s\nwant 200 %s", code, body, want)
+	}
+	// An app that does not know contacts yet leaves the field out.
+	code, body = syncCall(t, srv.URL, tokenFor(t, st, mom), `{"since":0,"children":[],"events":[]}`)
+	if code != 200 || body != want {
+		t.Fatalf("pull\n got %d %s", code, body)
 	}
 }
 
@@ -119,6 +142,10 @@ func TestSyncRefused(t *testing.T) {
 			`{"error":"invalid_field","field":"children[0].name","message":"must be 1 to 64 characters"}`},
 		{"unknown child", tok, `{"since":0,"children":[],"events":[` + orphan + `]}`, 422,
 			`{"error":"invalid_field","field":"events[0].child_id","message":"is not a child of this household"}`},
+		{"bad contact", tok, `{"since":0,"children":[],"events":[],"contacts":[` + strings.Replace(contactJSON, `"+380441234567"`, `"+380 44"`, 1) + `]}`, 422,
+			`{"error":"invalid_field","field":"contacts[0].phone","message":"must be an optional + and 5 to 20 digits"}`},
+		{"too many contacts", tok, `{"since":0,"children":[],"events":[],"contacts":[` + strings.TrimSuffix(strings.Repeat(contactJSON+",", 1001), ",") + `]}`, 422,
+			`{"error":"invalid_field","field":"contacts","message":"must have at most 1000 items"}`},
 		{"unknown key", tok, `{"since":0,"children":[],"events":[],"x":1}`, 400,
 			`{"error":"bad_json","message":"json: unknown field \"x\""}`},
 	}
@@ -132,7 +159,7 @@ func TestSyncRefused(t *testing.T) {
 	}
 	// Nothing was stored by any refused sync.
 	var n int
-	_ = st.DB.QueryRow(`SELECT (SELECT count(*) FROM children) + (SELECT count(*) FROM events)`).Scan(&n)
+	_ = st.DB.QueryRow(`SELECT (SELECT count(*) FROM children) + (SELECT count(*) FROM events) + (SELECT count(*) FROM contacts)`).Scan(&n)
 	if n != 0 {
 		t.Fatalf("%d records stored after refused syncs", n)
 	}
