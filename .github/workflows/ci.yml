@@ -77,8 +77,42 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.mod
+          cache-dependency-path: server/go.sum
       - run: go test -race -cover ./...
+
+  go-test-armv7:
+    name: "Go: tests on linux/arm/v7 (QEMU)"
+    needs: detect
+    if: needs.detect.outputs.server == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      # The NAS is 32-bit ARM: run the real test binaries there, under QEMU,
+      # in a bullseye userland (the one that works on 32 KB-page QNAPs too).
+      - name: Build the test binaries for arm/v7
+        working-directory: server
+        run: |
+          mkdir -p /tmp/armtests
+          for pkg in $(go list ./...); do
+            name=$(basename "$pkg")
+            CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go test -c -o "/tmp/armtests/$name.test" "$pkg"
+          done
+          ls -la /tmp/armtests
+      - name: Run them on arm/v7
+        run: |
+          set -o pipefail
+          for t in /tmp/armtests/*.test; do
+            echo "== $(basename "$t")"
+            docker run --rm --platform linux/arm/v7 -v /tmp/armtests:/t:ro \
+              arm32v7/debian:bullseye-slim "/t/$(basename "$t")" -test.v -test.count=1 | tail -n 30
+          done
 
   go-lint:
     name: "Go: gofmt, vet, staticcheck"
@@ -93,7 +127,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.mod
+          cache-dependency-path: server/go.sum
       - name: gofmt
         run: |
           unformatted=$(gofmt -l .)
