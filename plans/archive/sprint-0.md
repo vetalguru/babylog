@@ -1,6 +1,6 @@
 # Sprint 0: skeleton
 
-Status: **in progress**, started 2026-12-22.
+Status: **done** 2026-12-22.
 
 Goal: a repository where every part builds and is tested by CI, before any
 feature is written.
@@ -14,9 +14,12 @@ feature is written.
       secrets scan, VERSION check
 - [x] CI E2E job: two emulators per Android version + the server container
 - [x] Languages: English, Ukrainian, Russian
-- [ ] NAS check over SSH (by hand): `getconf PAGESIZE`, `free -m`,
-      Container Station version, `docker info`
-- [ ] First run of the image in Container Station on the TS-431P
+- [x] NAS check over SSH (2026-12-22): page size 4 KB (from
+      `/proc/self/smaps`; busybox has no `getconf`), kernel 4.2.8 armv7l,
+      QTS 5.2.11, ~580 MB free incl. cache, Docker 26.1.4-qnap2 with
+      compose v2.27.1, cgroup v1. Docker over SSH is not in PATH:
+      `/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker`
+- [ ] First run of the image in Container Station on the TS-431P (moved to Sprint 2, with Tailscale and backups)
 
 ## Notes
 
