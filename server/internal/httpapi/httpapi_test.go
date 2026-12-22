@@ -1,21 +1,38 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/vetalguru/babylog/server/internal/buildinfo"
+	"github.com/vetalguru/babylog/server/internal/store"
 )
+
+func fixedNow() time.Time { return time.Date(2026, 12, 22, 20, 0, 0, 0, time.UTC) }
+
+func newServerDeps(t *testing.T) (*httptest.Server, *store.Store) {
+	t.Helper()
+	info := buildinfo.Info{Version: "1.2.3", Commit: "abc1234", APIVersion: "v1"}
+	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "babylog.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	srv := httptest.NewServer(NewHandler(info, slog.New(slog.DiscardHandler), st, fixedNow))
+	t.Cleanup(srv.Close)
+	return srv, st
+}
 
 func newServer(t *testing.T) *httptest.Server {
 	t.Helper()
-	info := buildinfo.Info{Version: "1.2.3", Commit: "abc1234", APIVersion: "v1"}
-	srv := httptest.NewServer(NewHandler(info, slog.New(slog.DiscardHandler)))
-	t.Cleanup(srv.Close)
+	srv, _ := newServerDeps(t)
 	return srv
 }
 

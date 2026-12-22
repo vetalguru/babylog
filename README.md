@@ -49,6 +49,23 @@ cd android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
+## Users
+
+There is no sign-up over the network. Add users on the server; the
+password is read from stdin, never from the command line:
+
+```bash
+# First parent: creates household 1 "Home"
+docker exec -it babylog /babylog adduser -name "Parent 1" parent1
+# Second parent joins the same household
+docker exec -it babylog /babylog adduser -household-id 1 -name "Parent 2" parent2
+```
+
+On a terminal the password is asked twice without echo. Logins are
+lower-cased: `a-z`, `0-9`, dot, dash, underscore. Passwords: 8 to 256
+characters, stored as argon2id hashes. Each phone gets its own token; the
+server keeps only its SHA-256.
+
 ## Versions
 
 One version for the whole repository, in [`VERSION`](VERSION)

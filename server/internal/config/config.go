@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 // Config is the server configuration.
@@ -36,3 +37,6 @@ func (c Config) EnsureDataDir() error {
 	}
 	return nil
 }
+
+// DBPath is the SQLite database file inside the data directory.
+func (c Config) DBPath() string { return filepath.Join(c.DataDir, "babylog.db") }
