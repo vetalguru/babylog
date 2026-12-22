@@ -9,31 +9,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import java.io.IOException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
-import org.vetalguru.babylog.net.ApiClient
-import org.vetalguru.babylog.net.SyncEngine
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
+import org.vetalguru.babylog.sync.SyncWorker
 import org.vetalguru.babylog.ui.BabylogTheme
 import org.vetalguru.babylog.ui.NowScreen
 import org.vetalguru.babylog.ui.SignInScreen
 
 class MainActivity : ComponentActivity() {
-    private val db by lazy { BabyDatabase.open(applicationContext) }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-
-    override fun onDestroy() {
-        scope.cancel()
-        super.onDestroy()
-    }
+    private val db by lazy { BabyDatabase.get(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,16 +33,12 @@ class MainActivity : ComponentActivity() {
         // Plain HTTP only in debug builds (the emulator's test server).
         val signIn = SignIn(settings, allowHttp = BuildConfig.DEBUG, deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".take(64))
 
-        // Sync right away after each change and at start; offline it simply
-        // waits for the next try (background sync comes with WorkManager).
+        // Sync in the background: soon after each change, at start and after
+        // sign-in, and every 15 minutes; WorkManager waits for a network.
         fun syncNow() {
-            val s = settings.session ?: return
-            scope.launch {
-                try {
-                    SyncEngine(store, ApiClient(s.serverUrl, token = { settings.session?.token })).run()
-                } catch (_: IOException) {
-                }
-            }
+            if (settings.session == null) return
+            SyncWorker.schedulePeriodic(applicationContext)
+            SyncWorker.syncSoon(applicationContext)
         }
         syncNow()
 
@@ -75,6 +58,7 @@ class MainActivity : ComponentActivity() {
                         store = store, recorder = recorder, now = clock,
                         signedInAs = s.user.displayName, version = version,
                         onSignOut = {
+                            SyncWorker.cancelAll(applicationContext)
                             settings.signOut()
                             session = null
                         },
