@@ -112,6 +112,12 @@ One version for the whole repository, in [`VERSION`](VERSION)
 match that file. The server reports its version at `GET /api/version`; the
 app shows it in Settings.
 
+Pushing the tag makes a GitHub release (workflow `Release`) with the
+release notes from CHANGELOG, the static server for `linux/arm/v7` and
+`linux/amd64`, the container image for the NAS (`docker load -i`), the app
+as a debug-signed APK until a release key exists, and `SHA256SUMS`. For a
+tag that already exists: Actions → Release → Run workflow, with the tag.
+
 ## Contributing
 
 One feature, one commit, written as
