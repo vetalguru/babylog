@@ -2,4 +2,22 @@
 <resources>
     <string name="home_title">Незабаром тут: годування, сон і підгузки</string>
     <string name="app_version">Версія %1$s</string>
+    <string name="signin_title">Вхід</string>
+    <string name="signin_server">Адреса сервера</string>
+    <string name="signin_server_hint">Наприклад, nas.tail1234.ts.net</string>
+    <string name="signin_login">Логін</string>
+    <string name="signin_password">Пароль</string>
+    <string name="signin_button">Увійти</string>
+    <string name="signin_progress">Вхід…</string>
+    <string name="signin_problem_url_empty">Введіть адресу сервера.</string>
+    <string name="signin_problem_url_invalid">Це не схоже на адресу.</string>
+    <string name="signin_problem_url_scheme">Адреса має починатися з https://.</string>
+    <string name="signin_problem_url_https_only">Дозволені лише адреси https://.</string>
+    <string name="signin_problem_unreachable">Сервер не відповідає. Перевірте адресу й мережу (Tailscale).</string>
+    <string name="signin_problem_not_babylog">За цією адресою немає сумісного сервера babylog.</string>
+    <string name="signin_problem_wrong_login_or_password">Неправильний логін або пароль.</string>
+    <string name="signin_problem_login_format">У логіні можна лише a-z, 0-9, крапку, дефіс і підкреслення.</string>
+    <string name="signin_problem_server_error">Помилка на сервері. Спробуйте пізніше.</string>
+    <string name="home_signed_in_as">Ви увійшли як %1$s</string>
+    <string name="sign_out">Вийти</string>
 </resources>
