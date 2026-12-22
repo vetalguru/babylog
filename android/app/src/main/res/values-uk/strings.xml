@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Незабаром тут: годування, сон і підгузки</string>
+    <string name="app_version">Версія %1$s</string>
+</resources>
