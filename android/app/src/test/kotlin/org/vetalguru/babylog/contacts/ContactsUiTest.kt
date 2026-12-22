@@ -51,7 +51,7 @@ class ContactsUiTest {
     }
 
     @Test
-    fun emptyList() {
+    fun noContactsYet() {
         compose.setContent { ContactsCard(Modifier, emptyList(), onAdd = {}, onEdit = {}) }
         compose.onNodeWithText("No contacts yet.").assertExists()
     }
