@@ -45,6 +45,10 @@ interface RecordsDao {
     )
     suspend fun latest(childId: String, type: String): EventEntity?
 
+    /** All events of a type for a child, oldest first, deleted ones left out. */
+    @Query("SELECT * FROM events WHERE childId = :childId AND type = :type AND deleted = 0 ORDER BY startedAt, id")
+    suspend fun ofType(childId: String, type: String): List<EventEntity>
+
     /** Timers still running (no end), newest first. */
     @Query("SELECT * FROM events WHERE childId = :childId AND endedAt IS NULL AND deleted = 0 ORDER BY startedAt DESC, id DESC")
     suspend fun running(childId: String): List<EventEntity>

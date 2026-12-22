@@ -158,4 +158,7 @@
     <string name="vaccine_name">Vaccine, as on the record card</string>
     <string name="vaccine_dose">Dose</string>
     <string name="desc_vaccine_dose">dose %1$d</string>
+    <string name="growth_label_weight">Weight</string>
+    <string name="growth_label_length">Length</string>
+    <string name="growth_label_head">Head</string>
 </resources>

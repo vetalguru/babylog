@@ -133,6 +133,9 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
 
     suspend fun running(childId: String): List<Event> = dao.running(childId).map { it.toModel() }
 
+    /** All of a child's events of one type, oldest first. */
+    suspend fun ofType(childId: String, type: String): List<Event> = dao.ofType(childId, type).map { it.toModel() }
+
     /** The day's timeline for a child, newest first (see Day.touches). */
     suspend fun day(childId: String, from: Long, to: Long): List<Event> = dao.day(childId, from, to).map { it.toModel() }
 
