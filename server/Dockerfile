@@ -18,7 +18,7 @@ ARG TARGETVARIANT
 ARG VERSION=dev
 ARG COMMIT=unknown
 WORKDIR /src
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN GOARM="${TARGETVARIANT#v}" \
@@ -28,11 +28,13 @@ RUN GOARM="${TARGETVARIANT#v}" \
         -X github.com/vetalguru/babylog/server/internal/buildinfo.Version=${VERSION} \
         -X github.com/vetalguru/babylog/server/internal/buildinfo.Commit=${COMMIT}" \
       -o /out/babylog ./cmd/babylog \
- && mkdir -p /out/data
+ && mkdir -p /out/data /out/tmp
 
 FROM scratch
 COPY --from=build /out/babylog /babylog
 COPY --from=build --chown=65532:65532 /out/data /data
+# SQLite writes temporary files (large sorts, VACUUM) to /tmp.
+COPY --from=build --chmod=1777 /out/tmp /tmp
 USER 65532:65532
 ENV BABYLOG_ADDR=:8080 BABYLOG_DATA=/data
 EXPOSE 8080

@@ -62,6 +62,16 @@ jobs:
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
             git /repo --redact --verbose
 
+  api-lint:
+    name: "API: OpenAPI lint"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redocly lint
+        env:
+          REDOCLY_TELEMETRY: "off"
+        run: npx -y @redocly/cli@2.98.0 lint api/openapi.yaml
+
   # --- Server (Go) -----------------------------------------------------------
 
   go-test:
@@ -77,8 +87,42 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.mod
+          cache-dependency-path: server/go.sum
       - run: go test -race -cover ./...
+
+  go-test-armv7:
+    name: "Go: tests on linux/arm/v7 (QEMU)"
+    needs: detect
+    if: needs.detect.outputs.server == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      # The NAS is 32-bit ARM: run the real test binaries there, under QEMU,
+      # in a bullseye userland (the one that works on 32 KB-page QNAPs too).
+      - name: Build the test binaries for arm/v7
+        working-directory: server
+        run: |
+          mkdir -p /tmp/armtests
+          for pkg in $(go list ./...); do
+            name=$(basename "$pkg")
+            CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go test -c -o "/tmp/armtests/$name.test" "$pkg"
+          done
+          ls -la /tmp/armtests
+      - name: Run them on arm/v7
+        run: |
+          set -o pipefail
+          for t in /tmp/armtests/*.test; do
+            echo "== $(basename "$t")"
+            docker run --rm --platform linux/arm/v7 -v /tmp/armtests:/t:ro \
+              arm32v7/debian:bullseye-slim "/t/$(basename "$t")" -test.v -test.count=1 | tail -n 30
+          done
 
   go-lint:
     name: "Go: gofmt, vet, staticcheck"
@@ -93,7 +137,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.mod
+          cache-dependency-path: server/go.sum
       - name: gofmt
         run: |
           unformatted=$(gofmt -l .)
@@ -126,6 +170,19 @@ jobs:
           docker run -d --name bl -p 8080:8080 babylog-server:ci
           for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 1; done
           curl -fsS localhost:8080/api/version | tee /dev/stderr | grep -q "\"version\":\"$(cat VERSION)\""
+          # A user added with adduser can sign in; a wrong password cannot.
+          printf 'ci-password-1\n' | docker exec -i bl /babylog adduser -name CI ci \
+            | tee /dev/stderr | grep -qx 'added user "ci" (id 1) to new household 1 "Home"'
+          code=$(curl -s -o /tmp/login.json -w '%{http_code}' localhost:8080/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"login":"ci","password":"ci-password-1","device_name":"ci"}')
+          test "$code" = 200
+          jq -e '(keys == ["token","user"]) and (.token | test("^[A-Za-z0-9_-]{43}$"))
+            and .user == {"id":1,"login":"ci","display_name":"CI","household_id":1}' /tmp/login.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"login":"ci","password":"wrong-password","device_name":"ci"}')
+          test "$code" = 401
           docker rm -f bl
       - name: Vulnerability scan (Trivy)
         run: |

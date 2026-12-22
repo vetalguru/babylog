@@ -1,0 +1,139 @@
+package httpapi
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/vetalguru/babylog/server/internal/auth"
+	"github.com/vetalguru/babylog/server/internal/store"
+)
+
+func tokenFor(t *testing.T, st *store.Store, u store.User) string {
+	t.Helper()
+	tok, sum, err := auth.NewToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.CreateToken(context.Background(), u.ID, sum, "phone", fixedNow()); err != nil {
+		t.Fatal(err)
+	}
+	return tok
+}
+
+func syncCall(t *testing.T, url, tok, body string) (int, string) {
+	t.Helper()
+	req, _ := http.NewRequest("POST", url+"/api/v1/sync", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var b strings.Builder
+	buf := make([]byte, 1<<16)
+	for {
+		n, err := resp.Body.Read(buf)
+		b.Write(buf[:n])
+		if err != nil {
+			break
+		}
+	}
+	return resp.StatusCode, b.String()
+}
+
+const (
+	kidJSON  = `{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"Малыш","birth_date":"2026-11-30","device_id":"s26","updated_at":1797969600000,"deleted":false}`
+	feedJSON = `{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":null,"payload":{"kind":"breast","side":"left"},"device_id":"s26","updated_at":1797969600000,"deleted":false}`
+)
+
+func TestSyncEndToEnd(t *testing.T) {
+	srv, st := newServerDeps(t)
+	dad := seedUser(t, st)
+	mom, err := st.CreateUser(context.Background(), store.NewUser{HouseholdID: dad.HouseholdID, Login: "mom", DisplayName: "Mom", PasswordHash: "h"}, fixedNow())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dadTok, momTok := tokenFor(t, st, dad), tokenFor(t, st, mom)
+
+	code, body := syncCall(t, srv.URL, dadTok, `{"since":0,"children":[`+kidJSON+`],"events":[`+feedJSON+`]}`)
+	want := `{"cursor":2,"more":false,"children":[` +
+		`{"id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","name":"Малыш","birth_date":"2026-11-30","device_id":"s26","updated_at":1797969600000,"deleted":false,"server_seq":1}` +
+		`],"events":[` +
+		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":null,"payload":{"kind":"breast","side":"left"},"device_id":"s26","updated_at":1797969600000,"deleted":false,"author_user_id":1,"server_seq":2}` +
+		`]}` + "\n"
+	if code != 200 || body != want {
+		t.Fatalf("dad's push\n got %d %s\nwant 200 %s", code, body, want)
+	}
+
+	// Mom's phone gets exactly the same records.
+	code, body = syncCall(t, srv.URL, momTok, `{"since":0,"children":[],"events":[]}`)
+	if code != 200 || body != want {
+		t.Fatalf("mom's pull\n got %d %s", code, body)
+	}
+
+	// Mom stops the feeding; she may send back the read-only fields she got.
+	stop := strings.Replace(strings.Replace(feedJSON, `"ended_at":null`, `"ended_at":1797967200000`, 1),
+		`"device_id":"s26","updated_at":1797969600000,"deleted":false}`,
+		`"device_id":"s22","updated_at":1797969660000,"deleted":false,"author_user_id":1,"server_seq":2}`, 1)
+	code, body = syncCall(t, srv.URL, momTok, `{"since":2,"children":[],"events":[`+stop+`]}`)
+	want = `{"cursor":3,"more":false,"children":[],"events":[` +
+		`{"id":"0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f","child_id":"5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f","type":"feeding","started_at":1797966000000,"ended_at":1797967200000,"payload":{"kind":"breast","side":"left"},"device_id":"s22","updated_at":1797969660000,"deleted":false,"author_user_id":2,"server_seq":3}` +
+		`]}` + "\n"
+	if code != 200 || body != want {
+		t.Fatalf("mom's stop\n got %d %s\nwant 200 %s", code, body, want)
+	}
+}
+
+func TestSyncRefused(t *testing.T) {
+	srv, st := newServerDeps(t)
+	u := seedUser(t, st)
+	tok := tokenFor(t, st, u)
+	badFeed := strings.Replace(feedJSON, `{"kind":"breast","side":"left"}`, `{"kind":"formula","amount_ml":900}`, 1)
+	orphan := strings.Replace(feedJSON, `"child_id":"5f6e7d8c`, `"child_id":"aaaaaaaa`, 1)
+	many := `{"since":0,"children":[],"events":[` + strings.TrimSuffix(strings.Repeat(feedJSON+",", 1001), ",") + `]}`
+	cases := []struct {
+		name, tok, body string
+		code            int
+		want            string
+	}{
+		{"no token", "", `{"since":0,"children":[],"events":[]}`, 401,
+			`{"error":"unauthorized","message":"missing or unknown token"}`},
+		{"no since", tok, `{"children":[],"events":[]}`, 422,
+			`{"error":"invalid_field","field":"since","message":"is required"}`},
+		{"negative since", tok, `{"since":-1,"children":[],"events":[]}`, 422,
+			`{"error":"invalid_field","field":"since","message":"must be 0 or more"}`},
+		{"no events", tok, `{"since":0,"children":[]}`, 422,
+			`{"error":"invalid_field","field":"events","message":"is required"}`},
+		{"no children", tok, `{"since":0,"events":[]}`, 422,
+			`{"error":"invalid_field","field":"children","message":"is required"}`},
+		{"too many", tok, many, 422,
+			`{"error":"invalid_field","field":"events","message":"must have at most 1000 items"}`},
+		{"bad payload", tok, `{"since":0,"children":[` + kidJSON + `],"events":[` + feedJSON + `,` + badFeed + `]}`, 422,
+			`{"error":"invalid_field","field":"events[1].payload.amount_ml","message":"must be 1 to 500"}`},
+		{"bad child", tok, `{"since":0,"children":[` + strings.Replace(kidJSON, `"Малыш"`, `""`, 1) + `],"events":[]}`, 422,
+			`{"error":"invalid_field","field":"children[0].name","message":"must be 1 to 64 characters"}`},
+		{"unknown child", tok, `{"since":0,"children":[],"events":[` + orphan + `]}`, 422,
+			`{"error":"invalid_field","field":"events[0].child_id","message":"is not a child of this household"}`},
+		{"unknown key", tok, `{"since":0,"children":[],"events":[],"x":1}`, 400,
+			`{"error":"bad_json","message":"json: unknown field \"x\""}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			code, body := syncCall(t, srv.URL, c.tok, c.body)
+			if code != c.code || body != c.want+"\n" {
+				t.Fatalf("got %d %s\nwant %d %s", code, body, c.code, c.want)
+			}
+		})
+	}
+	// Nothing was stored by any refused sync.
+	var n int
+	_ = st.DB.QueryRow(`SELECT (SELECT count(*) FROM children) + (SELECT count(*) FROM events)`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d records stored after refused syncs", n)
+	}
+}
