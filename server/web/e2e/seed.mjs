@@ -31,6 +31,7 @@ const ev = (type, start, end = null, payload = {}) => ({
 });
 const events = [
   ev("growth", now - 7 * 60 * MIN, now - 7 * 60 * MIN, { weight_g: 3450, length_mm: 525, head_mm: 350 }),
+  ev("vaccine", now - 6.5 * 60 * MIN, now - 6.5 * 60 * MIN, { name: "Hexaxim", dose: 1 }),
   ev("health", now - 6 * 60 * MIN, now - 6 * 60 * MIN, { kind: "rash", temperature_c: 37.6, note: "Small rash on the cheeks" }),
   ev("feeding", now - 5 * 60 * MIN, now - 5 * 60 * MIN, { kind: "formula", amount_ml: 120 }),
   ev("diaper", now - 4 * 60 * MIN, now - 4 * 60 * MIN, { wet: true, dirty: false }),

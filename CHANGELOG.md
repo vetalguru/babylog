@@ -9,6 +9,10 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Vaccinations: a "vaccine" record (a moment) with the vaccine's name as on
+  the record card, the dose number if known (1 to 10) and a note. API
+  0.7.0; the app ("Vaccine" button and dialog), day report and wall panel.
+  No built-in national schedule yet.
 - Growth records: weight in grams, length and head circumference (typed
   in centimetres, stored in millimetres), at least one of them; a new
   record type "growth" (a moment, like diaper and health). Server rules,

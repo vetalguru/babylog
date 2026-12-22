@@ -32,6 +32,7 @@ class DayReportTest {
         ev("feeding", day + 7 * h, day + 7 * h, """{"kind":"formula","amount_ml":120}"""),
         ev("health", day + 8 * h, day + 8 * h, """{"kind":"rash","temperature_c":37.6,"note":"cheeks"}"""),
         ev("growth", day + 9 * h, day + 9 * h, """{"weight_g":3450,"length_mm":525,"head_mm":350}"""),
+        ev("vaccine", day + 9 * h + 30 * min, day + 9 * h + 30 * min, """{"name":"Hexaxim","dose":1}"""),
         ev("walk", day + 10 * h, null),
         ev("diaper", day + 6 * h, day + 6 * h, """{"wet":true,"dirty":false}""", deleted = true),
     )
@@ -64,6 +65,7 @@ class DayReportTest {
             07:00 Feeding: Bottle, formula, 120 ml
             08:00 Health: Rash, 37.6 °C, cheeks
             09:00 Growth: 3450 g, 52.5 cm, head 35.0 cm
+            09:30 Vaccine: Hexaxim, dose 1
             10:00–… Walk
             """.trimIndent(),
             report(),
@@ -78,5 +80,6 @@ class DayReportTest {
         assertEquals("Підгузків: 1 (мокрих 1, брудних 1)", r.lines()[5])
         assertEquals("04:00–04:20 Годування: Груди, ліва, 20 хв", r.lines()[13])
         assertEquals("09:00 Зріст і вага: 3450 г, 52.5 см, голова 35.0 см", r.lines()[17])
+        assertEquals("09:30 Щеплення: Hexaxim, доза 1", r.lines()[18])
     }
 }
