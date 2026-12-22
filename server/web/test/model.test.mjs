@@ -1,0 +1,183 @@
+// Run with TZ=Europe/Kyiv: node --test server/web/test/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf,
+} from "../static/js/model.js";
+
+const MIN = 60_000;
+const H = 60 * MIN;
+// 2026-12-23 00:00 in Kyiv (EET, UTC+2) = 2026-12-22T22:00:00Z
+const DAY = Date.UTC(2026, 11, 22, 22, 0, 0);
+const C = "11111111-1111-4111-8111-111111111111";
+const C2 = "22222222-2222-4222-8222-222222222222";
+
+let n = 0;
+function ev(type, start, end, payload = null, extra = {}) {
+  n++;
+  return {
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    child_id: C, type, started_at: start, ended_at: end, payload,
+    device_id: "d", updated_at: start, deleted: false, ...extra,
+  };
+}
+
+test("process runs in Kyiv time", () => {
+  assert.equal(process.env.TZ, "Europe/Kyiv");
+  assert.equal(new Date(DAY).getHours(), 0);
+});
+
+test("timeAgo matches the app: minutes, then hours and minutes", () => {
+  assert.deepEqual(timeAgo(-5 * MIN), { kind: "just_now" });
+  assert.deepEqual(timeAgo(59_999), { kind: "just_now" });
+  assert.deepEqual(timeAgo(60_000), { kind: "minutes", m: 1 });
+  assert.deepEqual(timeAgo(59 * MIN + 59_999), { kind: "minutes", m: 59 });
+  assert.deepEqual(timeAgo(60 * MIN), { kind: "hours", h: 1, m: 0 });
+  assert.deepEqual(timeAgo(2 * H + 5 * MIN + 30_000), { kind: "hours", h: 2, m: 5 });
+  assert.deepEqual(timeAgo(27 * H), { kind: "hours", h: 27, m: 0 });
+});
+
+test("latestOf picks the newest start, skips deleted and other children", () => {
+  const a = ev("feeding", DAY + 1 * H, DAY + 1 * H + 15 * MIN, { kind: "breast", side: "left" });
+  const b = ev("feeding", DAY + 3 * H, DAY + 3 * H + 10 * MIN, { kind: "breast", side: "right" });
+  const del = ev("feeding", DAY + 4 * H, DAY + 4 * H + 5 * MIN, { kind: "formula", amount_ml: 90 }, { deleted: true });
+  const other = ev("feeding", DAY + 5 * H, null, { kind: "breast", side: "left" }, { child_id: C2 });
+  const sleep = ev("sleep", DAY + 6 * H, null);
+  assert.equal(latestOf([a, b, del, other, sleep], C, "feeding"), b);
+  assert.equal(latestOf([a, b], C, "diaper"), null);
+  // Same start: the larger id wins, like the app.
+  const t1 = ev("diaper", DAY + H, DAY + H, { wet: true, dirty: false });
+  const t2 = ev("diaper", DAY + H, DAY + H, { wet: false, dirty: true });
+  assert.equal(latestOf([t2, t1], C, "diaper"), t2);
+});
+
+test("runningOf lists open timers, newest first", () => {
+  const s = ev("sleep", DAY + 1 * H, null);
+  const f = ev("feeding", DAY + 2 * H, null, { kind: "breast", side: "left" });
+  const done = ev("walk", DAY + 3 * H, DAY + 4 * H);
+  const diaper = ev("diaper", DAY + 5 * H, DAY + 5 * H, { wet: true, dirty: false });
+  const gone = ev("walk", DAY + 6 * H, null, null, { deleted: true });
+  assert.deepEqual(runningOf([s, f, done, diaper, gone], C), [f, s]);
+});
+
+test("sinceOf: running counts from the start, finished from the end", () => {
+  const now = DAY + 10 * H;
+  const run = ev("sleep", DAY + 8 * H, null);
+  assert.deepEqual(sinceOf([run], C, "sleep", now), { running: true, event: run, ago: { kind: "hours", h: 2, m: 0 } });
+  const fin = ev("feeding", DAY + 7 * H, DAY + 7 * H + 20 * MIN, { kind: "breast", side: "both" });
+  assert.deepEqual(sinceOf([fin], C, "feeding", now), { running: false, event: fin, ago: { kind: "hours", h: 2, m: 40 } });
+  assert.deepEqual(sinceOf([], C, "walk", now), { running: false, event: null, ago: null });
+});
+
+test("localDay follows the wall clock, also across summer time", () => {
+  assert.deepEqual(localDay(DAY + 23 * H + 59 * MIN), { start: DAY, end: DAY + 24 * H });
+  assert.deepEqual(localDay(DAY), { start: DAY, end: DAY + 24 * H });
+  // 2027-03-28 is 23 hours long in Kyiv: 00:00 EET (22:00Z the day before) to 00:00 EEST (21:00Z).
+  const d = localDay(Date.UTC(2027, 2, 28, 12, 0, 0));
+  assert.deepEqual(d, { start: Date.UTC(2027, 2, 27, 22, 0, 0), end: Date.UTC(2027, 2, 28, 21, 0, 0) });
+});
+
+test("summary of a day: counts, clipped durations, ml and diapers", () => {
+  const from = DAY, to = DAY + 24 * H, now = DAY + 20 * H;
+  const evs = [
+    // Sleep from 22:00 yesterday to 02:30: only 2h30 count today.
+    ev("sleep", DAY - 2 * H, DAY + 2 * H + 30 * MIN),
+    ev("feeding", DAY + 3 * H, DAY + 3 * H + 12 * MIN, { kind: "breast", side: "left" }),
+    ev("feeding", DAY + 6 * H, DAY + 6 * H + 5 * MIN, { kind: "formula", amount_ml: 120 }),
+    ev("feeding", DAY + 9 * H, DAY + 9 * H, { kind: "bottle_breastmilk", amount_ml: 90 }),
+    ev("feeding", DAY + 12 * H, DAY + 12 * H + 15 * MIN, { kind: "solid" }),
+    // Running breastfeeding: counts up to now (20:00).
+    ev("feeding", DAY + 19 * H + 40 * MIN, null, { kind: "breast", side: "right" }),
+    ev("sleep", DAY + 13 * H, DAY + 14 * H + 45 * MIN),
+    ev("walk", DAY + 15 * H, DAY + 16 * H + 10 * MIN),
+    ev("diaper", DAY + 4 * H, DAY + 4 * H, { wet: true, dirty: false }),
+    ev("diaper", DAY + 8 * H, DAY + 8 * H, { wet: true, dirty: true }),
+    ev("diaper", DAY + 11 * H, DAY + 11 * H, { wet: false, dirty: true, color: "yellow" }),
+    ev("health", DAY + 10 * H, DAY + 10 * H, { kind: "rash", note: "cheeks" }),
+    // Not counted: deleted, other child, yesterday, tomorrow.
+    ev("feeding", DAY + 5 * H, DAY + 5 * H, { kind: "formula", amount_ml: 60 }, { deleted: true }),
+    ev("diaper", DAY + 5 * H, DAY + 5 * H, { wet: true, dirty: false }, { child_id: C2 }),
+    ev("diaper", DAY - 1 * H, DAY - 1 * H, { wet: true, dirty: false }),
+    ev("diaper", to, to, { wet: true, dirty: false }),
+  ];
+  assert.deepEqual(summary(evs, C, from, to, now), {
+    feedings: 5,
+    breastMs: 12 * MIN + 20 * MIN,
+    breastMilkMl: 90,
+    formulaMl: 120,
+    sleepMs: 2 * H + 30 * MIN + 1 * H + 45 * MIN,
+    walkMs: 1 * H + 10 * MIN,
+    diapers: 3,
+    wet: 2,
+    dirty: 2,
+    health: 1,
+  });
+});
+
+test("timeline: the day's events, newest first, with yesterday's overlap", () => {
+  const from = DAY, to = DAY + 24 * H;
+  const a = ev("sleep", DAY - 2 * H, DAY + 1 * H);
+  const b = ev("diaper", DAY + 2 * H, DAY + 2 * H, { wet: true, dirty: false });
+  const c = ev("feeding", DAY + 5 * H, null, { kind: "breast", side: "left" });
+  const old = ev("walk", DAY - 5 * H, DAY - 4 * H);
+  const del = ev("walk", DAY + 6 * H, DAY + 7 * H, null, { deleted: true });
+  assert.deepEqual(timeline([old, a, c, del, b], C, from, to).map((e) => e.id), [c.id, b.id, a.id]);
+});
+
+test("segments place intervals on a 0..1 day bar, clipped", () => {
+  const from = DAY, to = DAY + 24 * H, now = DAY + 18 * H;
+  const evs = [
+    ev("sleep", DAY - 2 * H, DAY + 6 * H),
+    ev("feeding", DAY + 12 * H, DAY + 12 * H + 36 * MIN, { kind: "breast", side: "left" }),
+    ev("walk", DAY + 15 * H, null),
+    ev("diaper", DAY + 9 * H, DAY + 9 * H, { wet: true, dirty: false }),
+  ];
+  assert.deepEqual(segments(evs, C, from, to, now), [
+    { type: "sleep", left: 0, width: 0.25, running: false, point: false },
+    { type: "diaper", left: 0.375, width: 0, running: false, point: true },
+    { type: "feeding", left: 0.5, width: 0.025, running: false, point: false },
+    { type: "walk", left: 0.625, width: 0.125, running: true, point: false },
+  ]);
+});
+
+test("liveChildren keeps order by name and drops deleted", () => {
+  const kids = [
+    { id: C2, name: "Zoe", deleted: false },
+    { id: C, name: "Anna", deleted: false },
+    { id: "x", name: "Gone", deleted: true },
+  ];
+  assert.deepEqual(liveChildren(kids).map((c) => c.name), ["Anna", "Zoe"]);
+});
+
+test("mergeRecords keeps the newer version by updated_at, then device", () => {
+  const m = new Map();
+  const v1 = { id: "a", updated_at: 10, device_id: "b", deleted: false };
+  const v2 = { id: "a", updated_at: 11, device_id: "a", deleted: false };
+  const v3 = { id: "a", updated_at: 11, device_id: "c", deleted: true };
+  const old = { id: "a", updated_at: 9, device_id: "z", deleted: false };
+  mergeRecords(m, [v1, v2]);
+  assert.equal(m.get("a"), v2);
+  mergeRecords(m, [v3, old]);
+  assert.equal(m.get("a"), v3);
+});
+
+test("ageOf: months and days from the birth date, in local days", () => {
+  assert.deepEqual(ageOf("2026-12-01", DAY + 10 * H), { months: 0, days: 22 });
+  assert.deepEqual(ageOf("2026-10-23", DAY + 10 * H), { months: 2, days: 0 });
+  assert.deepEqual(ageOf("2026-01-31", DAY + 10 * H), { months: 10, days: 23 });
+  assert.equal(ageOf(undefined, DAY), null);
+  assert.equal(ageOf("2027-01-01", DAY), null);
+});
+
+test("resolveLook: twelve combinations, as the app", async () => {
+  const { resolveLook } = await import("../static/js/model.js");
+  const want = {
+    "system,false,false": "light", "system,false,true": "dark", "system,true,false": "light", "system,true,true": "red",
+    "light,false,false": "light", "light,false,true": "light", "light,true,false": "light", "light,true,true": "light",
+    "dark,false,false": "dark", "dark,false,true": "dark", "dark,true,false": "red", "dark,true,true": "red",
+  };
+  for (const [k, v] of Object.entries(want)) {
+    const [theme, red, sys] = k.split(",");
+    assert.equal(resolveLook(theme, red === "true", sys === "true"), v, k);
+  }
+});

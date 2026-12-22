@@ -11,9 +11,9 @@ test.
 
 - [x] As a parent, I back up the server's database while it runs, and keep
       the last copies.
-- [ ] I open the web dashboard in any browser, from a phone to a desktop,
+- [x] I open the web dashboard in any browser, from a phone to a desktop,
       and sign in with my login.
-- [ ] On an always-on iPad, the dashboard is a wall panel: large "time
+- [x] On an always-on iPad, the dashboard is a wall panel: large "time
       since the last feeding, sleep, diaper", running timers, live updates,
       no scrolling, light, dark and red night mode.
 - [ ] I see today's timeline and summary in the app and on the web.
@@ -47,18 +47,17 @@ test.
 
 1. Release 0.1.0, archive Sprint 1, this plan.
 2. Server: `babylog backup DIR` with `-keep N`.
-3. Server: serve the embedded web dashboard with security headers.
-4. Web: sign-in and the dashboard (time since, running timers, today's
-   timeline and summary), en/uk/ru, light, dark and red night mode, wall
-   panel layout, live updates.
-5. CI: layout checks of the dashboard at four window sizes.
-6. App: today's timeline; edit and delete a record.
-7. App: stop a timer started on the other phone (E2E).
-8. Contract, server and app: pediatricians' contacts with call, SMS and
+3. Web dashboard, served by the server (sign-in, time since, running
+   timers, today's timeline and summary, en/uk/ru, themes, wall panel,
+   live updates), with its layout checks in CI at four window sizes. One
+   pull request: the layout checks are how the page is reviewed.
+4. App: today's timeline; edit and delete a record.
+5. App: stop a timer started on the other phone (E2E).
+6. Contract, server and app: pediatricians' contacts with call, SMS and
    Telegram.
-9. App: share the day's summary.
-10. Contract, server and app: photos, problem flag, send via Telegram.
-11. Deploy: compose file and notes for Container Station, Tailscale and
+7. App: share the day's summary.
+8. Contract, server and app: photos, problem flag, send via Telegram.
+9. Deploy: compose file and notes for Container Station, Tailscale and
     the nightly backup.
 
 ## Waiting for the owner

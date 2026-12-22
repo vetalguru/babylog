@@ -1,0 +1,13 @@
+{
+  "name": "babylog-web-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Layout checks of the web dashboard in real browsers (CI only).",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

@@ -1,0 +1,382 @@
+// The web dashboard: sign in, pull records with the sync API, show "time
+// since", running timers, today's summary and timeline. Live: polls the
+// server every few seconds while the page is visible.
+
+import * as api from "./api.js";
+import {
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook,
+} from "./model.js";
+import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
+
+const TYPES = ["feeding", "sleep", "diaper", "walk"];
+const POLL_MS = 5_000;
+const RETRY_MAX_MS = 30_000;
+const KEY = "babylog.web";
+
+// ---- state ----------------------------------------------------------------
+
+const saved = load();
+const state = {
+  token: saved.token ?? null,
+  user: saved.user ?? null,
+  theme: saved.theme ?? "system", // system | light | dark
+  red: saved.red ?? false,
+  lang: saved.lang ?? "auto", // auto | en | uk | ru
+  panel: saved.panel ?? new URLSearchParams(location.search).has("panel"),
+  childId: saved.childId ?? null,
+  cursor: 0,
+  children: new Map(),
+  events: new Map(),
+  loaded: false,
+  online: true,
+  lastSync: null,
+  settingsOpen: false,
+  error: null,
+  busy: false,
+};
+
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function save() {
+  const { token, user, theme, red, lang, panel, childId } = state;
+  localStorage.setItem(KEY, JSON.stringify({ token, user, theme, red, lang, panel, childId }));
+}
+
+const lang = () => (state.lang === "auto" ? pickLang(navigator.languages ?? [navigator.language]) : state.lang);
+const L = (key, vars) => t(lang(), key, vars);
+const locale = () => ({ en: "en-GB", uk: "uk-UA", ru: "ru-RU" })[lang()];
+const hhmm = (ms) => new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(ms);
+
+// ---- DOM helpers ----------------------------------------------------------
+
+/** Builds an element. Text goes in as text, never as HTML. */
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null) el.append(kid);
+  return el;
+}
+
+// ---- look ----------------------------------------------------------------
+
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+
+function applyLook() {
+  const root = document.documentElement;
+  root.dataset.look = resolveLook(state.theme, state.red, darkQuery.matches);
+  root.dataset.panel = state.panel ? "1" : "0";
+  root.lang = lang();
+  const color = getComputedStyle(root).getPropertyValue("--bg").trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color || "#fef7ff");
+}
+darkQuery.addEventListener("change", () => render());
+
+// ---- wake lock for the wall panel ----------------------------------------
+
+let wakeLock = null;
+async function keepAwake() {
+  if (!state.panel || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  try {
+    wakeLock ??= await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch {
+    wakeLock = null; // not a secure context, or refused: the panel still works
+  }
+}
+function letSleep() {
+  wakeLock?.release();
+  wakeLock = null;
+}
+
+// ---- sync ----------------------------------------------------------------
+
+let timer = null;
+let failures = 0;
+
+async function syncNow() {
+  clearTimeout(timer);
+  if (!state.token) return;
+  try {
+    let more = true;
+    while (more) {
+      const r = await api.sync(state.token, state.cursor);
+      mergeRecords(state.children, r.children);
+      mergeRecords(state.events, r.events);
+      if (r.cursor > state.cursor) state.cursor = r.cursor;
+      more = r.more;
+    }
+    state.loaded = true;
+    state.online = true;
+    state.lastSync = Date.now();
+    failures = 0;
+  } catch (e) {
+    if (e instanceof api.ApiError && e.status === 401) {
+      signOut();
+      return;
+    }
+    state.online = false;
+    failures++;
+  }
+  render();
+  schedule();
+}
+
+function schedule() {
+  clearTimeout(timer);
+  if (!state.token || document.visibilityState !== "visible") return;
+  const wait = failures ? Math.min(POLL_MS * 2 ** failures, RETRY_MAX_MS) : POLL_MS;
+  timer = setTimeout(syncNow, wait);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    syncNow();
+    keepAwake();
+  } else {
+    clearTimeout(timer);
+  }
+});
+
+function signOut() {
+  clearTimeout(timer);
+  letSleep();
+  Object.assign(state, {
+    token: null, user: null, cursor: 0, loaded: false, settingsOpen: false,
+    children: new Map(), events: new Map(),
+  });
+  save();
+  render();
+}
+
+// ---- sign-in -------------------------------------------------------------
+
+// The form is built once and kept across renders, so a wrong password does
+// not clear what was typed.
+let signIn = null;
+
+function signInView() {
+  if (signIn && signIn.lang === lang()) {
+    signIn.err.textContent = state.error ?? "";
+    signIn.btn.disabled = state.busy;
+    return signIn.view;
+  }
+  const loginInput = h("input", { name: "login", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true });
+  const pwInput = h("input", { name: "password", type: "password", autocomplete: "current-password", required: true });
+  const err = h("p", { class: "error", role: "alert", text: state.error ?? "" });
+  const btn = h("button", { type: "submit", class: "primary", text: L("sign_in"), disabled: state.busy });
+  const form = h("form", {
+    class: "signin",
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      state.busy = true;
+      state.error = null;
+      render();
+      try {
+        const r = await api.login(loginInput.value.trim(), pwInput.value, "Web");
+        Object.assign(state, { token: r.token, user: r.user, busy: false, error: null });
+        signIn = null;
+        save();
+        render();
+        syncNow();
+        keepAwake();
+      } catch (e) {
+        state.busy = false;
+        state.error = !(e instanceof api.ApiError) ? L("unreachable")
+          : e.status === 401 ? L("wrong_login") : L("server_error");
+        render();
+        pwInput.select();
+      }
+    },
+  },
+  h("img", { src: "icon.svg", alt: "", class: "logo", width: 72, height: 72 }),
+  h("h1", { text: L("app_name") }),
+  h("label", {}, h("span", { text: L("login") }), loginInput),
+  h("label", {}, h("span", { text: L("password") }), pwInput),
+  err,
+  btn);
+  signIn = { lang: lang(), err, btn, view: h("main", { class: "center" }, form) };
+  return signIn.view;
+}
+
+// ---- dashboard -----------------------------------------------------------
+
+function describe(e) {
+  const p = e.payload ?? {};
+  switch (e.type) {
+    case "feeding": {
+      if (p.kind === "breast") return L(`breast_${p.side}`);
+      if (p.kind === "solid") return L("solid");
+      return `${L(p.kind)}, ${L("ml", { n: p.amount_ml })}`;
+    }
+    case "diaper":
+      return p.wet && p.dirty ? L("wet_dirty") : p.wet ? L("wet") : L("dirty");
+    case "health": {
+      const parts = [L(p.kind)];
+      if (p.temperature_c != null) parts.push(L("temp", { t: p.temperature_c.toFixed(1) }));
+      if (p.note) parts.push(p.note);
+      return parts.join(", ");
+    }
+    default:
+      return L(e.type);
+  }
+}
+
+function card(type, events, childId, now) {
+  const s = sinceOf(events, childId, type, now);
+  let big = L("never");
+  let detail = "";
+  if (s.running) {
+    big = durationText(lang(), now - s.event.started_at);
+    const since = L("since", { time: hhmm(s.event.started_at) });
+    detail = type === "feeding" ? `${describe(s.event)} · ${since}` : since;
+  } else if (s.event) {
+    big = agoText(lang(), s.ago);
+    const at = s.event.ended_at ?? s.event.started_at;
+    const dur = s.event.ended_at != null && s.event.ended_at > s.event.started_at
+      ? ` · ${durationText(lang(), s.event.ended_at - s.event.started_at)}` : "";
+    detail = `${type === "feeding" || type === "diaper" ? describe(s.event) + " · " : ""}${hhmm(at)}${dur}`;
+  }
+  return h("article", { class: `card t-${type}${s.running ? " running" : ""}`, "data-type": type },
+    h("h2", {}, h("span", { class: "dot", "aria-hidden": "true" }), L(type),
+      s.running ? h("span", { class: "badge", text: L("live") }) : null),
+    h("p", { class: "big", text: big }),
+    h("p", { class: "detail", text: detail }));
+}
+
+function dayBar(events, childId, day, now) {
+  const bar = h("div", { class: "bar", role: "img", "aria-label": L("today") });
+  for (const s of segments(events, childId, day.start, day.end, now)) {
+    const el = h("span", { class: `seg t-${s.type}${s.point ? " point" : ""}${s.running ? " running" : ""}` });
+    el.style.left = `${(s.left * 100).toFixed(3)}%`;
+    if (!s.point) el.style.width = `${Math.max(s.width * 100, 0.4).toFixed(3)}%`;
+    bar.append(el);
+  }
+  const mark = h("span", { class: "now" });
+  mark.style.left = `${(((now - day.start) / (day.end - day.start)) * 100).toFixed(3)}%`;
+  bar.append(mark);
+  const hours = h("div", { class: "hours", "aria-hidden": "true" });
+  for (const hr of [0, 6, 12, 18, 24]) hours.append(h("span", { text: String(hr).padStart(2, "0") }));
+  return h("div", { class: "daybar" }, bar, hours);
+}
+
+function tiles(events, childId, day, now) {
+  const s = summary(events, childId, day.start, day.end, now);
+  const tile = (label, value, sub) => h("div", { class: "tile" },
+    h("span", { class: "label", text: label }), h("span", { class: "value", text: value }),
+    sub ? h("span", { class: "sub", text: sub }) : null);
+  const list = [
+    tile(L("sum_feedings"), String(s.feedings)),
+    tile(L("sum_breast"), durationText(lang(), s.breastMs)),
+    tile(L("sum_sleep"), durationText(lang(), s.sleepMs)),
+    tile(L("sum_diapers"), String(s.diapers), L("sum_wet_dirty", { wet: s.wet, dirty: s.dirty })),
+  ];
+  // The wall panel keeps to the four main tiles, so it fits one screen.
+  if (state.panel) return h("div", { class: "tiles" }, list);
+  if (s.breastMilkMl) list.push(tile(L("sum_breast_milk"), L("ml", { n: s.breastMilkMl })));
+  if (s.formulaMl) list.push(tile(L("sum_formula"), L("ml", { n: s.formulaMl })));
+  if (s.walkMs) list.push(tile(L("sum_walks"), durationText(lang(), s.walkMs)));
+  if (s.health) list.push(tile(L("sum_health"), String(s.health)));
+  return h("div", { class: "tiles" }, list);
+}
+
+function eventList(events, childId, day) {
+  const items = timeline(events, childId, day.start, day.end);
+  if (!items.length) return h("p", { class: "empty", text: L("nothing_today") });
+  return h("ol", { class: "events" }, items.map((e) => {
+    const time = e.ended_at != null && e.ended_at !== e.started_at
+      ? `${hhmm(e.started_at)}–${hhmm(e.ended_at)}`
+      : e.ended_at == null ? `${hhmm(e.started_at)}–…` : hhmm(e.started_at);
+    const dur = e.ended_at != null && e.ended_at > e.started_at ? durationText(lang(), e.ended_at - e.started_at) : "";
+    return h("li", { class: `t-${e.type}` },
+      h("span", { class: "dot", "aria-hidden": "true" }),
+      h("time", { text: time }),
+      h("span", { class: "what" }, h("b", { text: L(e.type) }), ` ${e.type === "sleep" || e.type === "walk" ? "" : describe(e)}`),
+      h("span", { class: "dur", text: dur }));
+  }));
+}
+
+function settingsView() {
+  const select = (label, value, options, onchange) => h("label", { class: "row" },
+    h("span", { text: label }),
+    h("select", { onchange: (ev) => onchange(ev.target.value) },
+      options.map(([v, text]) => h("option", { value: v, selected: v === value, text }))));
+  const set = (patch) => { Object.assign(state, patch); save(); render(); };
+  return h("aside", { class: "settings", "aria-label": L("settings") },
+    select(L("theme"), state.theme, [["system", L("theme_system")], ["light", L("theme_light")], ["dark", L("theme_dark")]],
+      (v) => set({ theme: v })),
+    h("label", { class: "row check" },
+      h("input", { type: "checkbox", checked: state.red, onchange: (ev) => set({ red: ev.target.checked }) }),
+      h("span", { text: L("red_night") })),
+    select(L("language"), state.lang, [["auto", L("lang_auto")], ...LANGS.map((l) => [l, { en: "English", uk: "Українська", ru: "Русский" }[l]])],
+      (v) => set({ lang: v })),
+    h("div", { class: "row buttons" },
+      h("button", { type: "button", onclick: () => { set({ panel: !state.panel, settingsOpen: false }); state.panel ? keepAwake() : letSleep(); },
+        text: state.panel ? L("panel_exit") : L("panel") }),
+      h("button", { type: "button", class: "quiet", onclick: signOut, text: `${L("sign_out")} (${state.user?.login ?? ""})` })));
+}
+
+function dashboardView(now) {
+  const kids = liveChildren([...state.children.values()]);
+  const child = kids.find((c) => c.id === state.childId) ?? kids[0] ?? null;
+  const events = [...state.events.values()];
+  const day = localDay(now);
+
+  const status = h("span", { class: `status${state.online ? "" : " off"}`,
+    text: state.online ? (state.lastSync ? L("updated", { time: hhmm(state.lastSync) }) : "…") : L("offline") });
+  const age = child ? ageOf(child.birth_date, now) : null;
+  const who = child
+    ? (kids.length > 1
+      ? h("select", { class: "child", onchange: (ev) => { state.childId = ev.target.value; save(); render(); } },
+        kids.map((c) => h("option", { value: c.id, selected: c.id === child.id, text: c.name })))
+      : h("h1", { class: "child", text: child.name }))
+    : h("h1", { class: "child", text: L("app_name") });
+
+  const header = h("header", { class: "top" },
+    h("div", { class: "who" }, who, age ? h("span", { class: "age", text: ageText(lang(), age) }) : null),
+    h("time", { class: "clock", text: hhmm(now) }),
+    h("div", { class: "right" }, status,
+      h("button", { type: "button", class: "icon", "aria-label": L("settings"), "aria-expanded": String(state.settingsOpen),
+        onclick: () => { state.settingsOpen = !state.settingsOpen; render(); }, text: "⚙" })));
+
+  if (!state.loaded) return h("div", { class: "shell" }, header, state.settingsOpen ? settingsView() : null, h("main", { class: "center" }, h("p", { class: "muted", text: "…" })));
+  if (!child) return h("div", { class: "shell" }, header, state.settingsOpen ? settingsView() : null, h("main", { class: "center" }, h("p", { class: "muted", text: L("no_child") })));
+
+  return h("div", { class: "shell" }, header,
+    state.settingsOpen ? settingsView() : null,
+    h("main", { class: "dash" },
+      h("section", { class: "cards" }, TYPES.map((tp) => card(tp, events, child.id, now))),
+      h("section", { class: "day" },
+        h("h2", { text: `${L("today")}, ${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(now)}` }),
+        dayBar(events, child.id, day, now),
+        tiles(events, child.id, day, now)),
+      h("section", { class: "list" }, eventList(events, child.id, day))));
+}
+
+// ---- render loop ---------------------------------------------------------
+
+function render() {
+  applyLook();
+  const app = document.getElementById("app");
+  const view = state.token ? dashboardView(Date.now()) : signInView();
+  if (app.firstChild !== view) app.replaceChildren(view);
+}
+
+render();
+if (state.token) {
+  syncNow();
+  keepAwake();
+}
+// "Time since" moves by the minute; redraw often enough to stay on time.
+setInterval(() => { if (state.token && !state.settingsOpen) render(); }, 10_000);
