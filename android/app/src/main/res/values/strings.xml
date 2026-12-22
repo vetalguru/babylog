@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">babylog</string>
+    <string name="app_name" translatable="false">babylog</string>
     <string name="home_title">Coming soon: feeding, sleep and diapers</string>
     <string name="app_version">Version %1$s</string>
 </resources>
