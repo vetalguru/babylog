@@ -9,6 +9,10 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Web: photos on their records in the day's list (a red frame for a
+  problem photo); a tap opens it large with the note, Escape or a tap
+  closes it. Files are fetched with the sign-in token and kept as blob
+  URLs (the page's CSP now allows img-src blob:).
 - Web: a growth card with the latest weight, length and head size (each
   with its date) and a line of the weight over time; left out of the wall
   panel so the panel still fits one screen.
