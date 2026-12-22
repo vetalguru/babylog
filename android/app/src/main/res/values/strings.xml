@@ -145,4 +145,7 @@
     <string name="reminder_title">Time to feed?</string>
     <string name="reminder_text">Last feeding at %2$s, %1$s.</string>
     <string name="reminder_channel">Feeding reminders</string>
+
+    <!-- More than one child -->
+    <string name="child_add_another">Add another child</string>
 </resources>

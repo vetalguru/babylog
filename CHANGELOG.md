@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: more than one child. "Add another child" on the main screen, and
+  a chip per child at the top; each phone remembers the child it shows,
+  and the widget and the feeding reminder follow it.
 - App: a feeding reminder, off or 2 to 4 hours after the last feeding
   began, once per feeding; it follows the records of both phones.
 - App: a home screen widget with the last feeding, sleep and diaper (as

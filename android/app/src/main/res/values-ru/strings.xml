@@ -143,4 +143,7 @@
     <string name="reminder_title">Пора кормить?</string>
     <string name="reminder_text">Последнее кормление в %2$s, %1$s.</string>
     <string name="reminder_channel">Напоминания о кормлении</string>
+
+    <!-- More than one child -->
+    <string name="child_add_another">Добавить ещё ребёнка</string>
 </resources>

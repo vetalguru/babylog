@@ -31,7 +31,7 @@ import org.vetalguru.babylog.sync.SyncWorker
  */
 class BabyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        background { render(context, manager, ids, WidgetModel.load(store(context))) }
+        background { render(context, manager, ids, WidgetModel.load(store(context), Settings(context).currentChildId)) }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -70,7 +70,7 @@ class BabyWidget : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BabyWidget::class.java))
             if (ids.isEmpty()) return
-            scope.launch { render(context, manager, ids, WidgetModel.load(store(context))) }
+            scope.launch { render(context, manager, ids, WidgetModel.load(store(context), Settings(context).currentChildId)) }
         }
 
         fun render(context: Context, manager: AppWidgetManager, ids: IntArray, model: WidgetModel) {
@@ -134,8 +134,9 @@ class BabyWidget : AppWidgetProvider() {
             store: LocalStore = store(context),
             now: () -> Long = { System.currentTimeMillis() },
         ) {
-            val child = store.children().firstOrNull() ?: return
-            val recorder = Recorder(store, Settings(context).deviceId, now)
+            val settings = Settings(context)
+            val child = store.currentChild(settings.currentChildId) ?: return
+            val recorder = Recorder(store, settings.deviceId, now)
             when (action) {
                 ACTION_WET -> recorder.diaper(child.id, wet = true, dirty = false)
 
