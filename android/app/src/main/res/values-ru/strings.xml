@@ -160,4 +160,5 @@
     <string name="growth_label_weight">Вес</string>
     <string name="growth_label_length">Рост</string>
     <string name="growth_label_head">Окружность головы</string>
+    <string name="vaccines_title">Прививки</string>
 </resources>

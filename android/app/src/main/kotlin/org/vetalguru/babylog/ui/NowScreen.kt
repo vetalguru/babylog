@@ -78,6 +78,7 @@ data class NowState(
     val contacts: List<Contact> = emptyList(),
     val children: List<Child> = listOfNotNull(child),
     val growth: LatestGrowth = LatestGrowth(),
+    val vaccines: List<Event> = emptyList(),
 )
 
 suspend fun loadNow(
@@ -100,6 +101,7 @@ suspend fun loadNow(
         store.contacts(),
         store.children(),
         Growth.latest(store.ofType(child.id, "growth")),
+        store.ofType(child.id, "vaccine").asReversed(),
     )
 }
 
@@ -222,6 +224,7 @@ fun NowScreen(
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
+            if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)

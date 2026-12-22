@@ -160,4 +160,5 @@
     <string name="growth_label_weight">Вага</string>
     <string name="growth_label_length">Зріст</string>
     <string name="growth_label_head">Обвід голови</string>
+    <string name="vaccines_title">Щеплення</string>
 </resources>

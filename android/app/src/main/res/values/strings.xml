@@ -161,4 +161,5 @@
     <string name="growth_label_weight">Weight</string>
     <string name="growth_label_length">Length</string>
     <string name="growth_label_head">Head</string>
+    <string name="vaccines_title">Vaccinations</string>
 </resources>

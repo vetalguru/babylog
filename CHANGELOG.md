@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Vaccination history: a card in the app and a section on the dashboard
+  with every vaccination given, newest first (a tap in the app opens the
+  record).
 - App: a growth card on the main screen with the latest weight, length
   and head size, each with the day it was measured.
 - Web: photos on their records in the day's list (a red frame for a

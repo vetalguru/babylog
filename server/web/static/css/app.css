@@ -192,7 +192,12 @@ button.icon:hover { background: var(--surface-high); }
   padding: clamp(14px, 2vw, 22px);
   display: flex; flex-direction: column; gap: var(--gap);
 }
-.growth h2 { font-size: 1.1rem; font-weight: 600; }
+.growth h2, .vaccines h2 { font-size: 1.1rem; font-weight: 600; }
+.vaccines {
+  background: var(--surface); border-radius: var(--radius);
+  padding: clamp(14px, 2vw, 22px);
+  display: flex; flex-direction: column; gap: calc(var(--gap) * .5);
+}
 .spark { width: 100%; height: 3.5rem; display: block; }
 .spark polyline {
   fill: none; stroke: var(--accent); stroke-width: 2;

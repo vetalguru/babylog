@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -226,4 +226,13 @@ test("photosOf: the event's uploaded photos, oldest first", () => {
   ]);
   assert.deepEqual(photosOf(photos, "e1").map((x) => x.id), ["a", "b", "f"]);
   assert.deepEqual(photosOf(photos, "nope"), []);
+});
+
+test("vaccinesOf: the child's vaccinations, newest first, without deleted ones", () => {
+  const a = ev("vaccine", DAY - 50 * 24 * H, DAY - 50 * 24 * H, { name: "BCG" });
+  const b = ev("vaccine", DAY + H, DAY + H, { name: "Hexaxim", dose: 1 });
+  const gone = ev("vaccine", DAY + 2 * H, DAY + 2 * H, { name: "X" }, { deleted: true });
+  const other = ev("vaccine", DAY, DAY, { name: "Y" }, { child_id: C2 });
+  const health = ev("health", DAY, DAY, { kind: "rash" });
+  assert.deepEqual(vaccinesOf([a, b, gone, other, health], C).map((e) => e.payload.name), ["Hexaxim", "BCG"]);
 });

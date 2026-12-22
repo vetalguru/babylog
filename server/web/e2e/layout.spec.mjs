@@ -106,9 +106,16 @@ test("a problem photo shows on its record and opens large", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test("the wall panel leaves growth out", async ({ page }) => {
+test("the wall panel leaves growth and vaccinations out", async ({ page }) => {
   await open(page, { theme: "light", lang: "en", panel: true });
   await expect(page.locator(".growth")).toHaveCount(0);
+  await expect(page.locator(".vaccines")).toHaveCount(0);
+});
+
+test("vaccinations list every one given", async ({ page }) => {
+  await open(page, { theme: "light", lang: "en" });
+  await expect(page.locator(".vaccines h2")).toHaveText("Vaccinations");
+  await expect(page.locator(".vaccines .what")).toHaveText(["Hexaxim, dose 1"]);
 });
 
 test("cards read the seeded day exactly", async ({ page }) => {
@@ -130,7 +137,7 @@ test("cards read the seeded day exactly", async ({ page }) => {
   const today = seed.events.filter((e) => e.started_at < day.end &&
     (e.ended_at == null || e.ended_at > day.start || (e.ended_at === e.started_at && e.started_at >= day.start)));
   expect(today.length).toBeGreaterThan(0);
-  await expect(page.locator(".events li")).toHaveCount(today.length);
+  await expect(page.locator(".list .events li")).toHaveCount(today.length);
 });
 
 for (const [lang, text] of [["uk", "2 год 50 хв тому"], ["ru", "2 ч 50 мин назад"]]) {
