@@ -110,7 +110,6 @@ class ApiClient(private val baseUrl: String, private val token: () -> String? = 
             if (body != null) {
                 conn.doOutput = true
                 contentType?.let { conn.setRequestProperty("Content-Type", it) }
-                conn.setFixedLengthStreamingMode(body.size)
                 conn.outputStream.use { it.write(body) }
             }
             val status = conn.responseCode
