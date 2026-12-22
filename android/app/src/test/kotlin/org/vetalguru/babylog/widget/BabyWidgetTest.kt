@@ -134,7 +134,8 @@ class BabyWidgetTest {
         BabyWidget.act(context, BabyWidget.ACTION_SLEEP, store) { clock }
         assertEquals(emptyList(), store.running(kid))
         assertEquals(clock, store.latest(kid, "sleep")?.endedAt)
-        assertEquals(3, store.pendingEvents().size)
+        // The diaper, and the one sleep (started, then ended).
+        assertEquals(2, store.pendingEvents().size)
     }
 
     @Test
