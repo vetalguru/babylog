@@ -122,4 +122,15 @@
     <string name="photo_problem">Проблема: показать врачу</string>
     <string name="photo_note">Заметка</string>
     <string name="photo_share">Отправить в Telegram</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Последнее кормление, сон и подгузник и две кнопки</string>
+    <string name="widget_no_child">Откройте babylog, чтобы добавить ребёнка</string>
+    <string name="widget_feeding">Кормление: %1$s</string>
+    <string name="widget_sleep">Пробуждение: %1$s</string>
+    <string name="widget_diaper">Подгузник: %1$s</string>
+    <string name="widget_sleeping">Спит: %s</string>
+    <string name="widget_wet">Мокрый подгузник</string>
+    <string name="widget_sleep_start">Начать сон</string>
+    <string name="widget_wake">Конец сна</string>
 </resources>

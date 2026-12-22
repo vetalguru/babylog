@@ -9,6 +9,10 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: a home screen widget with the last feeding, sleep and diaper (as
+  times of day, so it is never out of date), a running sleep that counts
+  up, and two buttons: a wet diaper, and start or end sleep. Updated after
+  every change and every sync; light and dark.
 - App: photos of a record (a rash, a diaper) from the camera or the
   gallery, stored at 2048 px without EXIF data; a photo can be marked as a
   problem with a note and sent in Telegram. Both phones get the photo: the

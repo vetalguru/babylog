@@ -123,4 +123,15 @@
     <string name="photo_problem">Problem: show the doctor</string>
     <string name="photo_note">Note</string>
     <string name="photo_share">Send in Telegram</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Last feeding, sleep and diaper, and two buttons</string>
+    <string name="widget_no_child">Open babylog to add the child</string>
+    <string name="widget_feeding">Feeding: %1$s</string>
+    <string name="widget_sleep">Woke up: %1$s</string>
+    <string name="widget_diaper">Diaper: %1$s</string>
+    <string name="widget_sleeping">Sleeping: %s</string>
+    <string name="widget_wet">Wet diaper</string>
+    <string name="widget_sleep_start">Start sleep</string>
+    <string name="widget_wake">End sleep</string>
 </resources>

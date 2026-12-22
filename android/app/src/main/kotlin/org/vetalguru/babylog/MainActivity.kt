@@ -20,6 +20,7 @@ import org.vetalguru.babylog.sync.SyncWorker
 import org.vetalguru.babylog.ui.BabylogTheme
 import org.vetalguru.babylog.ui.NowScreen
 import org.vetalguru.babylog.ui.SignInScreen
+import org.vetalguru.babylog.widget.BabyWidget
 
 class MainActivity : ComponentActivity() {
     private val db by lazy { BabyDatabase.get(applicationContext) }
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
         // Sync in the background: soon after each change, at start and after
         // sign-in, and every 15 minutes; WorkManager waits for a network.
         fun syncNow() {
+            BabyWidget.refresh(applicationContext)
             if (settings.session == null) return
             SyncWorker.schedulePeriodic(applicationContext)
             SyncWorker.syncSoon(applicationContext)
