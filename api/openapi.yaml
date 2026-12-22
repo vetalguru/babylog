@@ -1,0 +1,59 @@
+openapi: 3.1.0
+info:
+  title: babylog API
+  version: 0.1.0
+  description: |
+    The contract between the babylog Android app and the babylog server.
+    The server and the app are both tested against this file.
+
+    Versioning: endpoints live under /api/v1. A change that breaks older
+    apps goes into /api/v2, and the server keeps /api/v1 while apps use it.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: http://localhost:8080
+    description: Local development
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      operationId: healthz
+      responses:
+        "200":
+          description: The server is up.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "ok\n"
+  /api/version:
+    get:
+      summary: Server version
+      description: The app reads it to show the server version and to check compatibility.
+      operationId: getVersion
+      responses:
+        "200":
+          description: Build information of the server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionInfo"
+components:
+  schemas:
+    VersionInfo:
+      type: object
+      required: [version, commit, api]
+      properties:
+        version:
+          type: string
+          description: Release version (SemVer), or "dev" for local builds.
+          example: 0.1.0
+        commit:
+          type: string
+          description: Git commit the server was built from.
+          example: 6c1846e
+        api:
+          type: string
+          description: Major version of the REST API.
+          enum: [v1]
