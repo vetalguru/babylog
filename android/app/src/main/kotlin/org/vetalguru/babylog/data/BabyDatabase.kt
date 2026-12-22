@@ -16,7 +16,13 @@ abstract class BabyDatabase : RoomDatabase() {
     abstract fun records(): RecordsDao
 
     companion object {
-        fun open(context: Context): BabyDatabase =
-            Room.databaseBuilder(context, BabyDatabase::class.java, "babylog.db").build()
+        @Volatile private var instance: BabyDatabase? = null
+
+        /** The app's one database, shared by the screens and the sync worker. */
+        fun get(context: Context): BabyDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(context.applicationContext, BabyDatabase::class.java, "babylog.db")
+                    .build().also { instance = it }
+            }
     }
 }

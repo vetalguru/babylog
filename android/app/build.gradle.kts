@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.room.runtime)
+    implementation(libs.work.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
@@ -73,6 +74,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.work.testing)
 
     // Instrumented tests on emulators (CI job "E2E"), against a real server.
     androidTestImplementation(libs.junit)
