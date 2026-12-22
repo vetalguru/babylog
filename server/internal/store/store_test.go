@@ -123,8 +123,13 @@ func TestEventChecks(t *testing.T) {
 	if err := insert("sleep", 200, 100, 4); err == nil {
 		t.Fatal("event ending before it starts was accepted")
 	}
-	if err := insert("bath", 100, 200, 5); err == nil {
-		t.Fatal("unknown event type was accepted")
+	// The list of types is the rules' job (events.Validate); the table only
+	// refuses an empty or overlong type.
+	if err := insert("", 100, 200, 5); err == nil {
+		t.Fatal("empty event type was accepted")
+	}
+	if err := insert(strings.Repeat("x", 33), 100, 200, 6); err == nil {
+		t.Fatal("overlong event type was accepted")
 	}
 	if err := insert("walk", 100, 100, 3); err == nil {
 		t.Fatal("duplicate server_seq was accepted")
