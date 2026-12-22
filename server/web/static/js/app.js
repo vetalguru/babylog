@@ -74,11 +74,11 @@ function h(tag, attrs = {}, ...kids) {
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 function applyLook() {
-  const look = resolveLook(state.theme, state.red, darkQuery.matches);
-  document.body.dataset.look = look;
-  document.body.dataset.panel = state.panel ? "1" : "0";
-  document.documentElement.lang = lang();
-  const color = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+  const root = document.documentElement;
+  root.dataset.look = resolveLook(state.theme, state.red, darkQuery.matches);
+  root.dataset.panel = state.panel ? "1" : "0";
+  root.lang = lang();
+  const color = getComputedStyle(root).getPropertyValue("--bg").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color || "#fef7ff");
 }
 darkQuery.addEventListener("change", () => render());
@@ -162,7 +162,16 @@ function signOut() {
 
 // ---- sign-in -------------------------------------------------------------
 
+// The form is built once and kept across renders, so a wrong password does
+// not clear what was typed.
+let signIn = null;
+
 function signInView() {
+  if (signIn && signIn.lang === lang()) {
+    signIn.err.textContent = state.error ?? "";
+    signIn.btn.disabled = state.busy;
+    return signIn.view;
+  }
   const loginInput = h("input", { name: "login", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true });
   const pwInput = h("input", { name: "password", type: "password", autocomplete: "current-password", required: true });
   const err = h("p", { class: "error", role: "alert", text: state.error ?? "" });
@@ -177,6 +186,7 @@ function signInView() {
       try {
         const r = await api.login(loginInput.value.trim(), pwInput.value, "Web");
         Object.assign(state, { token: r.token, user: r.user, busy: false, error: null });
+        signIn = null;
         save();
         render();
         syncNow();
@@ -186,6 +196,7 @@ function signInView() {
         state.error = !(e instanceof api.ApiError) ? L("unreachable")
           : e.status === 401 ? L("wrong_login") : L("server_error");
         render();
+        pwInput.select();
       }
     },
   },
@@ -195,7 +206,8 @@ function signInView() {
   h("label", {}, h("span", { text: L("password") }), pwInput),
   err,
   btn);
-  return h("main", { class: "center" }, form);
+  signIn = { lang: lang(), err, btn, view: h("main", { class: "center" }, form) };
+  return signIn.view;
 }
 
 // ---- dashboard -----------------------------------------------------------
@@ -356,9 +368,9 @@ function dashboardView(now) {
 
 function render() {
   applyLook();
-  const root = document.getElementById("app");
+  const app = document.getElementById("app");
   const view = state.token ? dashboardView(Date.now()) : signInView();
-  root.replaceChildren(view);
+  if (app.firstChild !== view) app.replaceChildren(view);
 }
 
 render();

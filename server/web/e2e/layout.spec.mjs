@@ -44,7 +44,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await page.goto("/");
       await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
       expect((await overflow(page)).x).toBeLessThanOrEqual(0);
-      await page.screenshot({ path: shot(`${info.project.name}-${size}-signin`) });
+      await page.screenshot({ path: shot(`${info.project.name}-${size}-signin`), caret: "initial" });
     });
 
     for (const look of [
@@ -54,15 +54,15 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     ]) {
       test(`dashboard, ${look.name}`, async ({ page }, info) => {
         const errors = await open(page, { theme: look.theme, red: look.red });
-        expect(await page.locator("body").getAttribute("data-look")).toBe(look.name);
+        expect(await page.locator("html").getAttribute("data-look")).toBe(look.name);
         expect((await overflow(page)).x).toBeLessThanOrEqual(0);
         for (const card of await page.locator(".card").all()) {
           const box = await card.boundingBox();
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
         }
-        await page.screenshot({ path: shot(`${info.project.name}-${size}-${look.name}`), fullPage: true });
         expect(errors).toEqual([]);
+        await page.screenshot({ path: shot(`${info.project.name}-${size}-${look.name}`), fullPage: true, caret: "initial" });
       });
     }
 
@@ -80,8 +80,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
         }
       }
       await expect(page.locator(".list")).toBeHidden();
-      await page.screenshot({ path: shot(`${info.project.name}-${size}-panel`) });
       expect(errors).toEqual([]);
+      await page.screenshot({ path: shot(`${info.project.name}-${size}-panel`), caret: "initial" });
     });
   });
 }
@@ -98,15 +98,20 @@ test("cards read the seeded day exactly", async ({ page }) => {
   await expect(page.locator(".events li")).toHaveCount(7);
 });
 
-test("Ukrainian and Russian", async ({ page }) => {
-  await open(page, { lang: "uk" });
-  await expect(page.locator('.card[data-type="feeding"] .big')).toHaveText("2 год 50 хв тому");
-  await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("babylog.web"));
-    localStorage.setItem("babylog.web", JSON.stringify({ ...s, lang: "ru" }));
+for (const [lang, text] of [["uk", "2 год 50 хв тому"], ["ru", "2 ч 50 мин назад"]]) {
+  test(`in ${lang}`, async ({ page }) => {
+    await open(page, { lang });
+    await expect(page.locator('.card[data-type="feeding"] .big')).toHaveText(text);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
   });
-  await page.reload();
-  await expect(page.locator('.card[data-type="feeding"] .big')).toHaveText("2 ч 50 мин назад");
+}
+
+test("the look is set before the app runs: no light flash at night", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("babylog.web", JSON.stringify({ theme: "dark", red: true })));
+  await page.route("**/js/app.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" })); // only look.js runs
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-look", "red");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
 });
 
 test("red night mode keeps every colour red", async ({ page }) => {
@@ -115,11 +120,12 @@ test("red night mode keeps every colour red", async ({ page }) => {
     const out = [];
     for (const el of document.querySelectorAll("body, body *")) {
       const cs = getComputedStyle(el);
-      for (const c of [cs.color, cs.backgroundColor, cs.borderTopColor]) out.push(c);
+      for (const c of [cs.color, cs.backgroundColor, cs.borderTopColor]) out.push(`${el.tagName}.${el.className} ${c}`);
     }
     return out;
   });
-  const bad = [...new Set(colours)].filter((c) => {
+  const bad = [...new Set(colours)].filter((entry) => {
+    const c = entry.slice(entry.indexOf(" ") + 1);
     const m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(c);
     if (!m || m[4] === "0") return false;
     const [r, g, b] = [+m[1], +m[2], +m[3]];
