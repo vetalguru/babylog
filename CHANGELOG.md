@@ -18,6 +18,8 @@ Conventional Commits messages of each release.
 - App: today's totals and records on the "now" screen; a tap opens a
   record to move its times, change its details or delete it, including
   records made on the other phone.
+- E2E: a timer started on one phone is stopped on the other, and the
+  first phone sees it stopped.
 
 ## [0.1.0] - 2026-12-22
 
