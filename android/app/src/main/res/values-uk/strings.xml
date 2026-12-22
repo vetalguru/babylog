@@ -153,4 +153,8 @@
     <string name="desc_growth_weight">%1$d г</string>
     <string name="desc_growth_length">%1$s см</string>
     <string name="desc_growth_head">голова %1$s см</string>
+    <string name="now_vaccine">Щеплення</string>
+    <string name="vaccine_name">Вакцина, як у картці</string>
+    <string name="vaccine_dose">Доза</string>
+    <string name="desc_vaccine_dose">доза %1$d</string>
 </resources>

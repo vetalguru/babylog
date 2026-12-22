@@ -93,6 +93,23 @@ class RecorderTest {
         assertEquals("""{"weight_g":3450,"length_mm":525,"head_mm":350}""", g.payload.toString())
         assertEquals(g.startedAt, g.endedAt)
         assertEquals("""{"head_mm":350}""", rec.growth(kid, null, null, 350).payload.toString())
+        assertEquals(
+            """{"name":"Гексаксим","dose":1,"note":"ліве стегно"}""",
+            rec.vaccine(kid, " Гексаксим ", 1, " ліве стегно ").payload.toString(),
+        )
+        assertEquals("""{"name":"BCG"}""", rec.vaccine(kid, "BCG", null, "  ").payload.toString())
+    }
+
+    @Test
+    fun aVaccineNeedsAName() = runTest {
+        assertEquals(
+            FieldError("payload.name", "must be 1 to 64 characters, without spaces at the ends"),
+            assertFailsWith<InvalidRecordException> { rec.vaccine(kid, "   ", 1, null) }.error,
+        )
+        assertEquals(
+            FieldError("payload.dose", "must be 1 to 10"),
+            assertFailsWith<InvalidRecordException> { rec.vaccine(kid, "BCG", 11, null) }.error,
+        )
     }
 
     @Test

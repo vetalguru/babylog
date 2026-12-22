@@ -153,6 +153,17 @@ class Recorder(
         },
     )
 
+    /** A vaccination given: the vaccine's name, the dose number if known, a note. */
+    suspend fun vaccine(childId: String, name: String, dose: Int?, note: String?): Event = moment(
+        childId,
+        "vaccine",
+        buildJsonObject {
+            put("name", JsonPrimitive(name.trim()))
+            dose?.let { put("dose", JsonPrimitive(it)) }
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
+        },
+    )
+
     /**
      * Changes a record's times and details, made on this phone or the other
      * one. The server's rules apply (end not before start, a moment has its
