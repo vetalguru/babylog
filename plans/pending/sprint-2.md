@@ -58,7 +58,7 @@ test.
 7. App: share the day's summary.
 8. Contract, server and app: photos, problem flag, send via Telegram.
 9. Deploy: compose file and notes for Container Station, Tailscale and
-    the nightly backup.
+    the nightly backup (the install itself waits for the owner).
 
 ## Waiting for the owner
 

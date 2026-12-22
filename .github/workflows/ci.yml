@@ -200,6 +200,23 @@ jobs:
           print("backup ok:", sys.argv[1])
           PY
           docker rm -f bl
+      - name: Run it with deploy/compose.yaml (read-only, no capabilities)
+        run: |
+          sudo mkdir -p /tmp/compose-data && sudo chown 65532:65532 /tmp/compose-data
+          export BABYLOG_VERSION=ci BABYLOG_DATA_DIR=/tmp/compose-data
+          docker compose -f deploy/compose.yaml up -d
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' babylog)" = healthy ] && break; sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' babylog | grep -qx healthy
+          curl -fsS localhost:8080/healthz
+          out=$(printf 'compose-pass-1\n' | docker compose -f deploy/compose.yaml exec -T babylog /babylog adduser compose)
+          test "$out" = 'added user "compose" (id 1) to new household 1 "Home"'
+          out=$(docker compose -f deploy/compose.yaml exec -T babylog /babylog backup)
+          echo "$out"
+          case "$out" in "backup written: /data/backups/"*) ;; *) exit 1 ;; esac
+          sudo ls -l /tmp/compose-data /tmp/compose-data/backups
+          docker compose -f deploy/compose.yaml down
       - name: Vulnerability scan (Trivy)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
