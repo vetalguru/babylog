@@ -18,6 +18,9 @@ Conventional Commits messages of each release.
   and diaper, running timers, today's timeline and totals; en/uk/ru;
   light, dark and red night themes; a wall panel mode for an always-on
   tablet; checked in Chromium and WebKit at phone, iPad and desktop sizes.
+- App: today's totals and records on the "now" screen; a tap opens a
+  record to move its times, change its details or delete it, including
+  records made on the other phone.
 
 ## [0.1.0] - 2026-12-22
 

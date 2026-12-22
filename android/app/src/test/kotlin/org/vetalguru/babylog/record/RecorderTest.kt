@@ -107,6 +107,48 @@ class RecorderTest {
     }
 
     @Test
+    fun editChangesTimesAndDetailsAsANewVersion() = runTest {
+        // A timer started on the other phone (device "dev-b"), already synced.
+        val other = Event(
+            id = "00000000-0000-4000-8000-000000000099", childId = kid, type = "feeding",
+            startedAt = clock - 30 * 60_000, endedAt = clock - 10 * 60_000,
+            payload = WireJson.parseToJsonElement("""{"kind":"breast","side":"left"}"""),
+            deviceId = "dev-b", updatedAt = clock - 10 * 60_000,
+        )
+        store.applyFromServer(emptyList(), listOf(other.copy(serverSeq = 7, authorUserId = 2)), 7)
+        clock += 60_000
+        val edited = rec.edit(
+            store.latest(kid, "feeding")!!,
+            startedAt = other.startedAt - 5 * 60_000,
+            endedAt = other.endedAt,
+            payload = WireJson.parseToJsonElement("""{"kind":"breast","side":"right"}"""),
+        )
+        assertEquals(
+            """{"id":"00000000-0000-4000-8000-000000000099","child_id":"$kid","type":"feeding","started_at":1797967500000,""" +
+                """"ended_at":1797969000000,"payload":{"kind":"breast","side":"right"},"device_id":"dev-a",""" +
+                """"updated_at":1797969660000,"deleted":false,"author_user_id":2,"server_seq":7}""",
+            json(edited),
+        )
+        assertEquals(listOf(edited), store.pendingEvents())
+    }
+
+    @Test
+    fun editKeepsTheRules() = runTest {
+        val d = rec.diaper(kid, wet = true, dirty = false)
+        assertEquals(
+            FieldError("ended_at", "must equal started_at"),
+            assertFailsWith<InvalidRecordException> { rec.edit(d, d.startedAt - 60_000, d.endedAt, d.payload) }.error,
+        )
+        val s = rec.startSleep(kid)
+        assertEquals(
+            FieldError("ended_at", "must not be before started_at"),
+            assertFailsWith<InvalidRecordException> { rec.edit(s, s.startedAt, s.startedAt - 1, s.payload) }.error,
+        )
+        // Nothing changed: the stored versions are the ones first saved.
+        assertEquals(listOf(d, s), store.pendingEvents())
+    }
+
+    @Test
     fun addChild() = runTest {
         val c = rec.addChild("  Малыш ", "2026-11-30")
         assertEquals(listOf(c), store.pendingChildren())

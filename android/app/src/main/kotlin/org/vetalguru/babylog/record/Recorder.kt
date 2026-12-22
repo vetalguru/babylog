@@ -1,6 +1,7 @@
 package org.vetalguru.babylog.record
 
 import java.util.UUID
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -61,6 +62,17 @@ class Recorder(
                 note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
             },
         )
+
+    /**
+     * Changes a record's times and details, made on this phone or the other
+     * one. The server's rules apply (end not before start, a moment has its
+     * end equal to its start, valid details); nothing is stored if they fail.
+     */
+    suspend fun edit(e: Event, startedAt: Long, endedAt: Long?, payload: JsonElement): Event {
+        val changed = e.copy(startedAt = startedAt, endedAt = endedAt, payload = payload, deviceId = deviceId, updatedAt = now())
+        store.saveEvent(changed)
+        return changed
+    }
 
     /** Deletes a record: a change like any other, so it syncs. */
     suspend fun delete(e: Event): Event {

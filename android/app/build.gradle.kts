@@ -75,6 +75,9 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.work.testing)
+    testImplementation(libs.compose.ui.test.junit4)
+    // The empty activity that Compose UI tests host their content in.
+    debugImplementation(libs.compose.ui.test.manifest)
 
     // Instrumented tests on emulators (CI job "E2E"), against a real server.
     androidTestImplementation(libs.junit)

@@ -1,0 +1,91 @@
+package org.vetalguru.babylog.record
+
+import java.time.ZoneId
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+import org.junit.Test
+import org.vetalguru.babylog.model.Event
+
+/** The same cases and numbers as server/web/test/model.test.mjs. */
+class DayTest {
+    private val kyiv = ZoneId.of("Europe/Kyiv")
+    private val min = 60_000L
+    private val h = 60 * min
+    private val day = 1_797_976_800_000L // 2026-12-23T00:00 Kyiv = 2026-12-22T22:00:00Z
+    private var n = 0
+
+    private fun ev(type: String, start: Long, end: Long?, payload: String = "{}", deleted: Boolean = false) = Event(
+        id = "00000000-0000-4000-8000-%012d".format(++n), childId = "c", type = type, startedAt = start, endedAt = end,
+        payload = Json.parseToJsonElement(payload), deviceId = "d", updatedAt = start, deleted = deleted,
+    )
+
+    @Test
+    fun dayStartIsKyivMidnight() {
+        assertEquals(1_797_976_800_000L, java.time.Instant.parse("2026-12-22T22:00:00Z").toEpochMilli())
+        assertEquals(DayRange(day, day + 24 * h), Day.of(day + 23 * h + 59 * min, kyiv))
+        assertEquals(DayRange(day, day + 24 * h), Day.of(day, kyiv))
+    }
+
+    @Test
+    fun summerTimeDayHas23Hours() {
+        val noon = java.time.Instant.parse("2027-03-28T12:00:00Z").toEpochMilli()
+        assertEquals(
+            DayRange(
+                java.time.Instant.parse("2027-03-27T22:00:00Z").toEpochMilli(),
+                java.time.Instant.parse("2027-03-28T21:00:00Z").toEpochMilli(),
+            ),
+            Day.of(noon, kyiv),
+        )
+    }
+
+    @Test
+    fun summaryOfADay() {
+        val from = day
+        val to = day + 24 * h
+        val now = day + 20 * h
+        val evs = listOf(
+            ev("sleep", day - 2 * h, day + 2 * h + 30 * min),
+            ev("feeding", day + 3 * h, day + 3 * h + 12 * min, """{"kind":"breast","side":"left"}"""),
+            ev("feeding", day + 6 * h, day + 6 * h + 5 * min, """{"kind":"formula","amount_ml":120}"""),
+            ev("feeding", day + 9 * h, day + 9 * h, """{"kind":"bottle_breastmilk","amount_ml":90}"""),
+            ev("feeding", day + 12 * h, day + 12 * h + 15 * min, """{"kind":"solid"}"""),
+            ev("feeding", day + 19 * h + 40 * min, null, """{"kind":"breast","side":"right"}"""),
+            ev("sleep", day + 13 * h, day + 14 * h + 45 * min),
+            ev("walk", day + 15 * h, day + 16 * h + 10 * min),
+            ev("diaper", day + 4 * h, day + 4 * h, """{"wet":true,"dirty":false}"""),
+            ev("diaper", day + 8 * h, day + 8 * h, """{"wet":true,"dirty":true}"""),
+            ev("diaper", day + 11 * h, day + 11 * h, """{"wet":false,"dirty":true,"color":"yellow"}"""),
+            ev("health", day + 10 * h, day + 10 * h, """{"kind":"rash","note":"cheeks"}"""),
+            ev("feeding", day + 5 * h, day + 5 * h, """{"kind":"formula","amount_ml":60}""", deleted = true),
+            ev("diaper", day - 1 * h, day - 1 * h, """{"wet":true,"dirty":false}"""),
+            ev("diaper", to, to, """{"wet":true,"dirty":false}"""),
+        )
+        assertEquals(
+            DaySummary(
+                feedings = 5,
+                breastMs = 12 * min + 20 * min,
+                breastMilkMl = 90,
+                formulaMl = 120,
+                sleepMs = 2 * h + 30 * min + 1 * h + 45 * min,
+                walkMs = 1 * h + 10 * min,
+                diapers = 3,
+                wet = 2,
+                dirty = 2,
+                health = 1,
+            ),
+            Day.summary(evs, from, to, now),
+        )
+    }
+
+    @Test
+    fun whatTouchesTheDay() {
+        val from = day
+        val to = day + 24 * h
+        assertEquals(true, Day.touches(ev("sleep", day - 2 * h, day + 1 * h), from, to))
+        assertEquals(false, Day.touches(ev("sleep", day - 2 * h, day), from, to))
+        assertEquals(true, Day.touches(ev("diaper", day, day, """{"wet":true,"dirty":false}"""), from, to))
+        assertEquals(false, Day.touches(ev("diaper", to, to, """{"wet":true,"dirty":false}"""), from, to))
+        assertEquals(true, Day.touches(ev("walk", day - 5 * h, null), from, to))
+        assertEquals(false, Day.touches(ev("walk", to, null), from, to))
+    }
+}

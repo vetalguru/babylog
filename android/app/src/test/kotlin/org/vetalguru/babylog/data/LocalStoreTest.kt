@@ -168,6 +168,20 @@ class LocalStoreTest {
     }
 
     @Test
+    fun dayListsWhatTouchesTheRangeNewestFirst() = runTest {
+        val h = 3_600_000L
+        val from = now - 4 * h
+        store.saveEvent(sleep(1, now - 5 * h, now, end = now - 3 * h)) // ends inside: in
+        store.saveEvent(sleep(2, now - 6 * h, now, end = from)) // ends exactly at the start: out
+        store.saveEvent(diaper(3, from)) // a moment at the start: in
+        store.saveEvent(diaper(4, from - 1)) // a moment before: out
+        store.saveEvent(sleep(5, now - 10 * h, now)) // still running: in
+        store.saveEvent(diaper(6, now)) // at the end: out
+        store.saveEvent(diaper(7, now - h, deleted = true)) // deleted: out
+        assertEquals(listOf(id(3), id(1), id(5)), store.day(kid, from, now).map { it.id })
+    }
+
+    @Test
     fun olderThanMatchesTheServersOrder() {
         assertEquals(true, LocalStore.olderThan(1, "b", 2, "a"))
         assertEquals(false, LocalStore.olderThan(2, "a", 1, "b"))
