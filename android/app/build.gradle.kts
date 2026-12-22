@@ -83,6 +83,10 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric downloads its Android jars at test time; take them from
+    // Google's mirror of Maven Central too (see settings.gradle.kts: 429s).
+    systemProperty("robolectric.dependency.repo.id", "MavenCentralMirror")
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
     testLogging {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         events("failed")
