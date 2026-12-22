@@ -9,6 +9,10 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- CI: test levels in their own jobs (unit, integration, system, E2E);
+  coverage gates (Go 75% of statements, Kotlin 60% of lines, with
+  reports); golangci-lint, ktlint and detekt. The code is formatted and
+  passes them.
 - A tag `vX.Y.Z` makes a GitHub release with the server for the NAS, its
   container image and the app.
 - Server: photos attached to records. The record syncs like the others,

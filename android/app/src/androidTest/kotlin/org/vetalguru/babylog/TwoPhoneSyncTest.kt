@@ -40,23 +40,37 @@ class TwoPhoneSyncTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private val t0 = 1_796_000_000_000L // a fixed past time, so every phase knows the exact records
-    private val kid = Child(id = "11111111-1111-4111-8111-111111111111", name = "Малыш", birthDate = "2026-11-30", deviceId = "e2e-a", updatedAt = t0)
+    private val kid =
+        Child(id = "11111111-1111-4111-8111-111111111111", name = "Малыш", birthDate = "2026-11-30", deviceId = "e2e-a", updatedAt = t0)
     private val sleep = Event(
-        id = "22222222-2222-4222-8222-222222222222", childId = kid.id, type = "sleep",
-        startedAt = t0 - 3_600_000, endedAt = t0 - 600_000, payload = Json.parseToJsonElement("{}"),
-        deviceId = "e2e-a", updatedAt = t0,
+        id = "22222222-2222-4222-8222-222222222222",
+        childId = kid.id,
+        type = "sleep",
+        startedAt = t0 - 3_600_000,
+        endedAt = t0 - 600_000,
+        payload = Json.parseToJsonElement("{}"),
+        deviceId = "e2e-a",
+        updatedAt = t0,
     )
     private val bottle = Event(
-        id = "33333333-3333-4333-8333-333333333333", childId = kid.id, type = "feeding",
-        startedAt = t0 - 300_000, endedAt = t0 - 300_000,
+        id = "33333333-3333-4333-8333-333333333333",
+        childId = kid.id,
+        type = "feeding",
+        startedAt = t0 - 300_000,
+        endedAt = t0 - 300_000,
         payload = Json.parseToJsonElement("""{"kind":"formula","amount_ml":120}"""),
-        deviceId = "e2e-a", updatedAt = t0,
+        deviceId = "e2e-a",
+        updatedAt = t0,
     )
     private val diaper = Event(
-        id = "44444444-4444-4444-8444-444444444444", childId = kid.id, type = "diaper",
-        startedAt = t0 + 60_000, endedAt = t0 + 60_000,
+        id = "44444444-4444-4444-8444-444444444444",
+        childId = kid.id,
+        type = "diaper",
+        startedAt = t0 + 60_000,
+        endedAt = t0 + 60_000,
         payload = Json.parseToJsonElement("""{"wet":true,"dirty":false,"color":"yellow"}"""),
-        deviceId = "e2e-b", updatedAt = t0 + 60_000,
+        deviceId = "e2e-b",
+        updatedAt = t0 + 60_000,
     )
 
     private fun phase(n: Int) = assumeTrue("run with -e phase $n", args.getString("phase") == n.toString())
@@ -117,8 +131,13 @@ class TwoPhoneSyncTest {
 
     private val walkId = "55555555-5555-4555-8555-555555555555"
     private val walk = Event(
-        id = walkId, childId = kid.id, type = "walk", startedAt = t0 + 120_000,
-        payload = Json.parseToJsonElement("{}"), deviceId = "e2e-a", updatedAt = t0 + 120_000,
+        id = walkId,
+        childId = kid.id,
+        type = "walk",
+        startedAt = t0 + 120_000,
+        payload = Json.parseToJsonElement("{}"),
+        deviceId = "e2e-a",
+        updatedAt = t0 + 120_000,
     )
     private val walkStopped = walk.copy(endedAt = t0 + 600_000, deviceId = "e2e-b", updatedAt = t0 + 600_000)
 

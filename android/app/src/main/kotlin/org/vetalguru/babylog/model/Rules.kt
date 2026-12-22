@@ -10,8 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** A wrong field, named by its JSON path, such as payload.amount_ml. */
 data class FieldError(val field: String, val message: String) {
-    fun prefix(path: String): FieldError =
-        FieldError(if (field.isEmpty()) path else "$path.$field", message)
+    fun prefix(path: String): FieldError = FieldError(if (field.isEmpty()) path else "$path.$field", message)
 }
 
 /**
@@ -24,6 +23,12 @@ object Rules {
     const val MIN_TIME = 946_684_800_000L
     const val DAY = 24L * 3600 * 1000
     const val MAX_ML = 500
+
+    /** Names and device ids, in characters. */
+    const val MAX_TEXT = 64
+
+    /** Contact notes, in characters. */
+    const val MAX_NOTE = 500
     const val MAX_NOTE = 2000
     const val MIN_TEMP_C = 34.0
     const val MAX_TEMP_C = 43.0
@@ -56,7 +61,7 @@ object Rules {
                 end - e.startedAt > DAY -> return fail("ended_at", "must be at most 24 hours after started_at")
             }
         }
-        if (chars(e.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (chars(e.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
         if (e.updatedAt < MIN_TIME || e.updatedAt > limit) {
             return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
         }
@@ -67,7 +72,7 @@ object Rules {
     fun validateChild(c: Child, nowMs: Long): FieldError? {
         val limit = nowMs + DAY
         if (!uuid.matches(c.id)) return fail("id", "must be a lower-case UUID")
-        if (chars(c.name.trim()) < 1 || chars(c.name) > 64) return fail("name", "must be 1 to 64 characters")
+        if (chars(c.name.trim()) < 1 || chars(c.name) > MAX_TEXT) return fail("name", "must be 1 to 64 characters")
         c.birthDate?.let { s ->
             val d = try {
                 LocalDate.parse(s, DateTimeFormatter.ISO_LOCAL_DATE)
@@ -78,7 +83,7 @@ object Rules {
             if (d.isAfter(tomorrow)) return fail("birth_date", "must not be in the future")
         }
         if (c.sex != null && c.sex != "female" && c.sex != "male") return fail("sex", "must be female or male")
-        if (chars(c.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (chars(c.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
         if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
             return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
         }
@@ -92,7 +97,7 @@ object Rules {
     fun validateContact(c: Contact, nowMs: Long): FieldError? {
         val limit = nowMs + DAY
         if (!uuid.matches(c.id)) return fail("id", "must be a lower-case UUID")
-        if (chars(c.name.trim()) < 1 || chars(c.name) > 64) return fail("name", "must be 1 to 64 characters")
+        if (chars(c.name.trim()) < 1 || chars(c.name) > MAX_TEXT) return fail("name", "must be 1 to 64 characters")
         if (c.role !in setOf("pediatrician", "doctor", "nurse", "other")) {
             return fail("role", "must be one of pediatrician, doctor, nurse, other")
         }
@@ -100,8 +105,8 @@ object Rules {
         if (c.telegram != null && !telegramRe.matches(c.telegram)) {
             return fail("telegram", "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first")
         }
-        if (c.note != null && chars(c.note) > 500) return fail("note", "must be at most 500 characters")
-        if (chars(c.deviceId) !in 1..64) return fail("device_id", "must be 1 to 64 characters")
+        if (c.note != null && chars(c.note) > MAX_NOTE) return fail("note", "must be at most 500 characters")
+        if (chars(c.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
         if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
             return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
         }
@@ -185,12 +190,18 @@ object Rules {
         val bottle = kind == "bottle_breastmilk" || kind == "formula"
         return when {
             kind == "breast" && side is Read.Absent -> fail("side", "is required for breast")
+
             kind == "breast" && (side as Read.Present).value !in setOf("left", "right", "both") ->
                 fail("side", "must be one of left, right, both")
+
             kind != "breast" && side is Read.Present -> fail("side", "is only for breast")
+
             bottle && ml is Read.Absent -> fail("amount_ml", "is required for bottle_breastmilk and formula")
+
             bottle && (ml as Read.Present).value !in 1L..MAX_ML -> fail("amount_ml", "must be 1 to 500")
+
             !bottle && ml is Read.Present -> fail("amount_ml", "is only for bottle_breastmilk and formula")
+
             else -> null
         }
     }
@@ -209,10 +220,15 @@ object Rules {
         if (!wet && !dirty) return fail("", "at least one of wet and dirty must be true")
         return when (val c = str(o, "color")) {
             is Read.Wrong -> c.error
+
             Read.Absent -> null
+
             is Read.Present ->
-                if (c.value in setOf("yellow", "green", "brown", "black", "red", "white", "gray", "orange")) null
-                else fail("color", "must be one of yellow, green, brown, black, red, white, gray, orange")
+                if (c.value in setOf("yellow", "green", "brown", "black", "red", "white", "gray", "orange")) {
+                    null
+                } else {
+                    fail("color", "must be one of yellow, green, brown, black, red, white, gray, orange")
+                }
         }
     }
 

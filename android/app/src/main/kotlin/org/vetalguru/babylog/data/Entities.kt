@@ -59,7 +59,4 @@ data class ContactEntity(
 
 /** One row: the cursor of the last sync. */
 @Entity(tableName = "sync_state")
-data class SyncState(
-    @PrimaryKey val id: Int = 1,
-    val cursor: Long,
-)
+data class SyncState(@PrimaryKey val id: Int = 1, val cursor: Long)

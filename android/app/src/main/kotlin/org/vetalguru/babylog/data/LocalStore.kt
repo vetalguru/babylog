@@ -91,8 +91,7 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
 
     companion object {
         /** True when version A is older than version B (same order as the server). */
-        fun olderThan(updA: Long, devA: String, updB: Long, devB: String): Boolean =
-            updA < updB || (updA == updB && devA < devB)
+        fun olderThan(updA: Long, devA: String, updB: Long, devB: String): Boolean = updA < updB || (updA == updB && devA < devB)
     }
 }
 
@@ -102,8 +101,14 @@ internal fun Child.toEntity(pending: Boolean) = ChildEntity(
 )
 
 internal fun ChildEntity.toModel() = Child(
-    id = id, name = name, birthDate = birthDate, sex = sex, deviceId = deviceId,
-    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq,
+    id = id,
+    name = name,
+    birthDate = birthDate,
+    sex = sex,
+    deviceId = deviceId,
+    updatedAt = updatedAt,
+    deleted = deleted,
+    serverSeq = serverSeq,
 )
 
 internal fun Contact.toEntity(pending: Boolean) = ContactEntity(

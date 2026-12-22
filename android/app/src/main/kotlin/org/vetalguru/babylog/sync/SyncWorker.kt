@@ -13,6 +13,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.util.concurrent.TimeUnit
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
@@ -38,7 +39,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             Result.success()
         } catch (e: ApiException) {
             Log.w(TAG, "sync refused: ${e.message}")
-            if (e.status >= 500) Result.retry() else Result.failure()
+            if (e.status >= HttpURLConnection.HTTP_INTERNAL_ERROR) Result.retry() else Result.failure()
         } catch (e: IOException) {
             Log.i(TAG, "sync later: ${e.message}")
             Result.retry()
@@ -47,6 +48,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val TAG = "babylog.sync"
+        private const val PERIOD_MINUTES = 15L
+        private const val BACKOFF_SECONDS = 30L
         const val PERIODIC = "sync-periodic"
         const val SOON = "sync-soon"
 
@@ -54,7 +57,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         /** Every 15 minutes (Android's minimum), while online. */
         fun schedulePeriodic(context: Context) {
-            val req = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+            val req = PeriodicWorkRequestBuilder<SyncWorker>(PERIOD_MINUTES, TimeUnit.MINUTES)
                 .setConstraints(online)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
@@ -64,7 +67,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         fun syncSoon(context: Context) {
             val req = OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(online)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(SOON, ExistingWorkPolicy.REPLACE, req)
         }

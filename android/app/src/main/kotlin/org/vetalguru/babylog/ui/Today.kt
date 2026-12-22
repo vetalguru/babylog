@@ -57,8 +57,11 @@ private fun JsonObject.bool(k: String) = this[k]?.jsonPrimitive?.booleanOrNull =
 /** "25 min", "2 h 05 min", as on the web dashboard. */
 fun durationText(res: Resources, ms: Long): String {
     val m = maxOf(0L, ms) / MIN
-    return if (m < 60) res.getString(R.string.dur_minutes, m.toInt())
-    else res.getString(R.string.dur_hours, (m / 60).toInt(), (m % 60).toInt())
+    return if (m < 60) {
+        res.getString(R.string.dur_minutes, m.toInt())
+    } else {
+        res.getString(R.string.dur_hours, (m / 60).toInt(), (m % 60).toInt())
+    }
 }
 
 /** One line about a record: "Breast, left", "Bottle, formula, 120 ml", "Wet and dirty". */
@@ -67,12 +70,20 @@ fun describe(res: Resources, e: Event): String {
     return when (e.type) {
         "feeding" -> when (p.str("kind")) {
             "breast" -> res.getString(
-                when (p.str("side")) { "right" -> R.string.desc_breast_right; "both" -> R.string.desc_breast_both; else -> R.string.desc_breast_left },
+                when (p.str("side")) {
+                    "right" -> R.string.desc_breast_right
+                    "both" -> R.string.desc_breast_both
+                    else -> R.string.desc_breast_left
+                },
             )
+
             "bottle_breastmilk" -> res.getString(R.string.desc_bottle_breastmilk, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0)
+
             "formula" -> res.getString(R.string.desc_formula, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0)
+
             else -> res.getString(R.string.desc_solid)
         }
+
         "diaper" -> res.getString(
             when {
                 p.bool("wet") && p.bool("dirty") -> R.string.desc_wet_dirty
@@ -80,18 +91,23 @@ fun describe(res: Resources, e: Event): String {
                 else -> R.string.desc_dirty
             },
         )
+
         "health" -> buildList {
             add(res.getString(healthKinds.firstOrNull { it.first == p.str("kind") }?.second ?: R.string.health_other))
             p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { add(String.format(Locale.ROOT, "%.1f °C", it)) }
             p.str("note")?.let { add(it) }
         }.joinToString(", ")
+
         else -> res.getString(typeTitle(e.type))
     }
 }
 
 val healthKinds = listOf(
-    "rash" to R.string.health_rash, "fever" to R.string.health_fever, "vomiting" to R.string.health_vomiting,
-    "cough" to R.string.health_cough, "other" to R.string.health_other,
+    "rash" to R.string.health_rash,
+    "fever" to R.string.health_fever,
+    "vomiting" to R.string.health_vomiting,
+    "cough" to R.string.health_cough,
+    "other" to R.string.health_other,
 )
 
 fun typeTitle(type: String): Int = when (type) {
@@ -199,7 +215,9 @@ fun EditEventDialog(
     var wet by remember { mutableStateOf(p.bool("wet")) }
     var dirty by remember { mutableStateOf(p.bool("dirty")) }
     var healthKind by remember { mutableStateOf(p.str("kind") ?: "other") }
-    var temp by remember { mutableStateOf(p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
+    var temp by remember {
+        mutableStateOf(p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "")
+    }
     var note by remember { mutableStateOf(p.str("note") ?: "") }
     var confirmDelete by remember { mutableStateOf(false) }
     val feedingKind = p.str("kind")
@@ -207,22 +225,32 @@ fun EditEventDialog(
     fun payload(): JsonElement = when (event.type) {
         "feeding" -> buildJsonObject {
             when (feedingKind) {
-                "breast" -> { put("kind", JsonPrimitive("breast")); put("side", JsonPrimitive(side)) }
-                "bottle_breastmilk", "formula" -> {
-                    put("kind", JsonPrimitive(bottleKind)); put("amount_ml", JsonPrimitive(ml.toIntOrNull() ?: 0))
+                "breast" -> {
+                    put("kind", JsonPrimitive("breast"))
+                    put("side", JsonPrimitive(side))
                 }
+
+                "bottle_breastmilk", "formula" -> {
+                    put("kind", JsonPrimitive(bottleKind))
+                    put("amount_ml", JsonPrimitive(ml.toIntOrNull() ?: 0))
+                }
+
                 else -> put("kind", JsonPrimitive(feedingKind ?: "solid"))
             }
         }
+
         "diaper" -> buildJsonObject {
-            put("wet", JsonPrimitive(wet)); put("dirty", JsonPrimitive(dirty))
+            put("wet", JsonPrimitive(wet))
+            put("dirty", JsonPrimitive(dirty))
             p.str("color")?.let { put("color", JsonPrimitive(it)) }
         }
+
         "health" -> buildJsonObject {
             put("kind", JsonPrimitive(healthKind))
             temp.toDoubleOrNull()?.let { put("temperature_c", JsonPrimitive(it)) }
             note.trim().takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
         }
+
         else -> event.payload
     }
 
@@ -232,42 +260,76 @@ fun EditEventDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (moment) {
-                    TimeStepper(R.string.edit_at, start, zone, "edit_start") { start = it; end = it }
+                    TimeStepper(R.string.edit_at, start, zone, "edit_start") {
+                        start = it
+                        end = it
+                    }
                 } else {
                     TimeStepper(R.string.edit_start, start, zone, "edit_start") { start = it }
                     end?.let { e -> TimeStepper(R.string.edit_end, e, zone, "edit_end") { end = it } }
                 }
                 when {
                     event.type == "feeding" && feedingKind == "breast" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((s, label) in listOf("left" to R.string.side_left, "right" to R.string.side_right, "both" to R.string.side_both)) {
-                            FilterChip(side == s, { side = s }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("edit_side_$s"))
+                        for ((s, label) in listOf(
+                            "left" to R.string.side_left,
+                            "right" to R.string.side_right,
+                            "both" to R.string.side_both,
+                        )) {
+                            FilterChip(side == s, {
+                                side = s
+                            }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("edit_side_$s"))
                         }
                     }
+
                     event.type == "feeding" && (feedingKind == "bottle_breastmilk" || feedingKind == "formula") -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(bottleKind == "bottle_breastmilk", { bottleKind = "bottle_breastmilk" },
-                                label = { Text(stringResource(R.string.bottle_breast_milk)) })
-                            FilterChip(bottleKind == "formula", { bottleKind = "formula" },
-                                label = { Text(stringResource(R.string.bottle_formula)) })
+                            FilterChip(
+                                bottleKind == "bottle_breastmilk",
+                                { bottleKind = "bottle_breastmilk" },
+                                label = { Text(stringResource(R.string.bottle_breast_milk)) },
+                            )
+                            FilterChip(
+                                bottleKind == "formula",
+                                { bottleKind = "formula" },
+                                label = { Text(stringResource(R.string.bottle_formula)) },
+                            )
                         }
-                        OutlinedTextField(ml, { v -> ml = v.filter { it.isDigit() }.take(3) }, singleLine = true,
+                        OutlinedTextField(
+                            ml,
+                            { v -> ml = v.filter { it.isDigit() }.take(3) },
+                            singleLine = true,
                             label = { Text(stringResource(R.string.bottle_ml)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.testTag("edit_ml"))
+                            modifier = Modifier.testTag("edit_ml"),
+                        )
                     }
+
                     event.type == "diaper" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(wet, { wet = !wet }, label = { Text(stringResource(R.string.now_wet)) }, modifier = Modifier.testTag("edit_wet"))
-                        FilterChip(dirty, { dirty = !dirty }, label = { Text(stringResource(R.string.now_dirty)) }, modifier = Modifier.testTag("edit_dirty"))
+                        FilterChip(wet, {
+                            wet = !wet
+                        }, label = { Text(stringResource(R.string.now_wet)) }, modifier = Modifier.testTag("edit_wet"))
+                        FilterChip(dirty, {
+                            dirty = !dirty
+                        }, label = { Text(stringResource(R.string.now_dirty)) }, modifier = Modifier.testTag("edit_dirty"))
                     }
+
                     event.type == "health" -> {
                         for (row in healthKinds.chunked(3)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for ((k, label) in row) FilterChip(healthKind == k, { healthKind = k }, label = { Text(stringResource(label)) })
+                                for ((k, label) in row) {
+                                    FilterChip(healthKind == k, {
+                                        healthKind = k
+                                    }, label = { Text(stringResource(label)) })
+                                }
                             }
                         }
-                        OutlinedTextField(temp, { v -> temp = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
-                            singleLine = true, label = { Text(stringResource(R.string.health_temperature)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        OutlinedTextField(
+                            temp,
+                            { v -> temp = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(4) },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.health_temperature)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
                         OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
                     }
                 }

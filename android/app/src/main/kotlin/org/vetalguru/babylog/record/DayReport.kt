@@ -15,7 +15,15 @@ import org.vetalguru.babylog.ui.durationText
  * totals first, then health notes, then every record in time order.
  */
 object DayReport {
-    fun text(res: Resources, childName: String, day: DayRange, events: List<Event>, summary: DaySummary, zone: ZoneId, locale: Locale): String {
+    fun text(
+        res: Resources,
+        childName: String,
+        day: DayRange,
+        events: List<Event>,
+        summary: DaySummary,
+        zone: ZoneId,
+        locale: Locale,
+    ): String {
         val date = DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(Instant.ofEpochMilli(day.start).atZone(zone))
         val hhmm = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
         val lines = mutableListOf("$childName, $date")

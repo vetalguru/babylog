@@ -66,20 +66,26 @@ fun SignInScreen(signIn: SignIn, initialServer: String, onSignedIn: (User) -> Un
         ) {
             val field = Modifier.fillMaxWidth().widthIn(max = 480.dp)
             OutlinedTextField(
-                value = server, onValueChange = { server = it }, singleLine = true,
+                value = server,
+                onValueChange = { server = it },
+                singleLine = true,
                 label = { Text(stringResource(R.string.signin_server)) },
                 supportingText = { Text(stringResource(R.string.signin_server_hint)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 modifier = field.testTag("signin_server"),
             )
             OutlinedTextField(
-                value = login, onValueChange = { login = it }, singleLine = true,
+                value = login,
+                onValueChange = { login = it },
+                singleLine = true,
                 label = { Text(stringResource(R.string.signin_login)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                 modifier = field.testTag("signin_login"),
             )
             OutlinedTextField(
-                value = password, onValueChange = { password = it }, singleLine = true,
+                value = password,
+                onValueChange = { password = it },
+                singleLine = true,
                 label = { Text(stringResource(R.string.signin_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -87,7 +93,8 @@ fun SignInScreen(signIn: SignIn, initialServer: String, onSignedIn: (User) -> Un
             )
             problem?.let {
                 Text(
-                    stringResource(it.message()), color = MaterialTheme.colorScheme.error,
+                    stringResource(it.message()),
+                    color = MaterialTheme.colorScheme.error,
                     modifier = field.testTag("signin_problem"),
                 )
             }

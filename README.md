@@ -121,6 +121,36 @@ release notes from CHANGELOG, the static server for `linux/arm/v7` and
 as a debug-signed APK until a release key exists, and `SHA256SUMS`. For a
 tag that already exists: Actions → Release → Run workflow, with the tag.
 
+## Tests and checks
+
+CI runs every check in its own job, on each pull request:
+
+| Level | Server (Go) | App (Kotlin) |
+|---|---|---|
+| Unit | `go-test-level.sh unit`: validation, auth, config, web files | `-PtestLevel=unit`: rules, wire format, days, links |
+| Integration | `go-test-level.sh integration`: SQLite, files, HTTP API | `-PtestLevel=integration`: Room, HTTP, WorkManager, Compose UI (Robolectric) |
+| System | the container image on amd64, with backups and the compose file | |
+| E2E | two emulators (Android 9, 12, 15) against the server container | |
+
+Coverage: Go adds unit and integration up and fails under **75%** of
+statements; Kotlin (Kover) fails under **60%** of lines
+(`minLineCoverage` in `android/app/build.gradle.kts`). The reports are
+artifacts of each run.
+
+Linters: golangci-lint (`server/.golangci.yml`: vet, staticcheck, gosec,
+errcheck, revive, and more) with gofmt and goimports; ktlint
+(`.editorconfig`) and detekt (`android/detekt.yml`); Android lint; Redocly
+for `api/openapi.yaml`; gitleaks.
+
+Locally:
+
+```bash
+cd server && ../.github/scripts/go-test-level.sh unit unit.out
+golangci-lint run ./...          # v2.16.0
+cd android && ./gradlew testDebugUnitTest koverLogDebug
+java -jar ktlint.jar --format "**/*.kt" "**/*.kts"   # 1.8.0
+```
+
 ## Contributing
 
 One feature, one commit, written as

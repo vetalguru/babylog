@@ -14,6 +14,8 @@ ksp = "2.3.16"
 android-compileSdk = "37"
 android-minSdk = "28"
 android-targetSdk = "36"
+# Coverage of the host tests (Gradle Plugin Portal and Maven Central: 0.9.11).
+kover = "0.9.11"
 # Android host tests (Robolectric on the JVM)
 robolectric = "4.17"
 junit = "4.13.2"
@@ -47,6 +49,7 @@ compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", v
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidx-compose-ui-test-manifest" }
 
 [plugins]
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

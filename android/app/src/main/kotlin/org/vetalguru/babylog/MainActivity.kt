@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
@@ -31,7 +32,11 @@ class MainActivity : ComponentActivity() {
         val store = LocalStore(db, clock)
         val recorder = Recorder(store, settings.deviceId, clock)
         // Plain HTTP only in debug builds (the emulator's test server).
-        val signIn = SignIn(settings, allowHttp = BuildConfig.DEBUG, deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".take(64))
+        val signIn = SignIn(
+            settings,
+            allowHttp = BuildConfig.DEBUG,
+            deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".take(Rules.MAX_TEXT),
+        )
 
         // Sync in the background: soon after each change, at start and after
         // sign-in, and every 15 minutes; WorkManager waits for a network.

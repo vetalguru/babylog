@@ -27,8 +27,14 @@ class LocalStoreTest {
     private fun id(n: Int) = "00000000-0000-4000-8000-%012d".format(n)
 
     private fun sleep(n: Int, start: Long, updated: Long, device: String = "s26", end: Long? = null) = Event(
-        id = id(n), childId = kid, type = "sleep", startedAt = start, endedAt = end,
-        payload = Json.parseToJsonElement("{}"), deviceId = device, updatedAt = updated,
+        id = id(n),
+        childId = kid,
+        type = "sleep",
+        startedAt = start,
+        endedAt = end,
+        payload = Json.parseToJsonElement("{}"),
+        deviceId = device,
+        updatedAt = updated,
     )
 
     private fun diaper(n: Int, at: Long, deleted: Boolean = false) = Event(
@@ -51,9 +57,13 @@ class LocalStoreTest {
     @Test
     fun savesAValidEventAsPending() = runTest {
         val e = Event(
-            id = id(1), childId = kid, type = "feeding", startedAt = now - 600_000,
+            id = id(1),
+            childId = kid,
+            type = "feeding",
+            startedAt = now - 600_000,
             payload = Json.parseToJsonElement("""{ "kind": "formula", "amount_ml": 120 }"""),
-            deviceId = "s26", updatedAt = now,
+            deviceId = "s26",
+            updatedAt = now,
         )
         store.saveEvent(e)
         assertEquals(
@@ -70,9 +80,13 @@ class LocalStoreTest {
     @Test
     fun refusesAnInvalidEventAndStoresNothing() = runTest {
         val bad = Event(
-            id = id(1), childId = kid, type = "feeding", startedAt = now,
+            id = id(1),
+            childId = kid,
+            type = "feeding",
+            startedAt = now,
             payload = Json.parseToJsonElement("""{"kind":"formula","amount_ml":900}"""),
-            deviceId = "s26", updatedAt = now,
+            deviceId = "s26",
+            updatedAt = now,
         )
         val ex = assertFailsWith<InvalidRecordException> { store.saveEvent(bad) }
         assertEquals(FieldError("payload.amount_ml", "must be 1 to 500"), ex.error)
@@ -185,8 +199,12 @@ class LocalStoreTest {
     @Test
     fun contactsAreCheckedAndMergedTheSameWay() = runTest {
         val c = Contact(
-            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Др. Олена", role = "pediatrician",
-            phone = "+380441234567", deviceId = "s26", updatedAt = now,
+            id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+            name = "Др. Олена",
+            role = "pediatrician",
+            phone = "+380441234567",
+            deviceId = "s26",
+            updatedAt = now,
         )
         store.saveContact(c)
         assertEquals(listOf(c), store.pendingContacts())

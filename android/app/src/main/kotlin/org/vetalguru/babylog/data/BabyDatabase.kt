@@ -33,11 +33,10 @@ abstract class BabyDatabase : RoomDatabase() {
         @Volatile private var instance: BabyDatabase? = null
 
         /** The app's one database, shared by the screens and the sync worker. */
-        fun get(context: Context): BabyDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(context.applicationContext, BabyDatabase::class.java, "babylog.db")
-                    .addMigrations(MIGRATION_1_2)
-                    .build().also { instance = it }
-            }
+        fun get(context: Context): BabyDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, BabyDatabase::class.java, "babylog.db")
+                .addMigrations(MIGRATION_1_2)
+                .build().also { instance = it }
+        }
     }
 }

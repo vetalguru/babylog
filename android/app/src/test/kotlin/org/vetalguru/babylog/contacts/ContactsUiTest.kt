@@ -23,8 +23,14 @@ class ContactsUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val olena = Contact(
-        id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Dr. Olena", role = "pediatrician",
-        phone = "+380441234567", telegram = "dr_olena", note = "Mon to Fri", deviceId = "s26", updatedAt = 1L,
+        id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
+        name = "Dr. Olena",
+        role = "pediatrician",
+        phone = "+380441234567",
+        telegram = "dr_olena",
+        note = "Mon to Fri",
+        deviceId = "s26",
+        updatedAt = 1L,
     )
     private val nurse = Contact(id = "8c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d", name = "Nurse", role = "nurse", deviceId = "s26", updatedAt = 1L)
 

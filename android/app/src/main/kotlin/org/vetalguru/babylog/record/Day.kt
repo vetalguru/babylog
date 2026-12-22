@@ -67,13 +67,17 @@ object Day {
                         if (kind == "formula") s = s.copy(formulaMl = s.formulaMl + ml)
                     }
                 }
+
                 "sleep" -> s = s.copy(sleepMs = s.sleepMs + overlap(e, from, to, now))
+
                 "walk" -> s = s.copy(walkMs = s.walkMs + overlap(e, from, to, now))
+
                 "diaper" -> if (inDay) {
                     val wet = p["wet"]?.jsonPrimitive?.booleanOrNull == true
                     val dirty = p["dirty"]?.jsonPrimitive?.booleanOrNull == true
                     s = s.copy(diapers = s.diapers + 1, wet = s.wet + if (wet) 1 else 0, dirty = s.dirty + if (dirty) 1 else 0)
                 }
+
                 "health" -> if (inDay) s = s.copy(health = s.health + 1)
             }
         }

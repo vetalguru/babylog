@@ -26,11 +26,7 @@ data class User(
 )
 
 @Serializable
-data class LoginRequest(
-    val login: String,
-    val password: String,
-    @SerialName("device_name") val deviceName: String,
-)
+data class LoginRequest(val login: String, val password: String, @SerialName("device_name") val deviceName: String)
 
 @Serializable
 data class LoginResponse(val token: String, val user: User)
@@ -62,19 +58,16 @@ class ApiException(val status: Int, val body: ApiErrorBody?) :
  * The babylog server's API over HttpURLConnection: no extra library, and
  * the same JSON as the server's contract.
  */
-class ApiClient(
-    private val baseUrl: String,
-    private val token: () -> String? = { null },
-    private val timeoutMs: Int = 15_000,
-) {
+class ApiClient(private val baseUrl: String, private val token: () -> String? = { null }, private val timeoutMs: Int = 15_000) {
     suspend fun version(): VersionInfo = call("GET", "/api/version", null, VersionInfo.serializer(), auth = false)
 
-    suspend fun login(login: String, password: String, deviceName: String): LoginResponse =
-        call(
-            "POST", "/api/v1/auth/login",
-            WireJson.encodeToString(LoginRequest.serializer(), LoginRequest(login, password, deviceName)),
-            LoginResponse.serializer(), auth = false,
-        )
+    suspend fun login(login: String, password: String, deviceName: String): LoginResponse = call(
+        "POST",
+        "/api/v1/auth/login",
+        WireJson.encodeToString(LoginRequest.serializer(), LoginRequest(login, password, deviceName)),
+        LoginResponse.serializer(),
+        auth = false,
+    )
 
     suspend fun sync(req: SyncRequest): SyncResponse =
         call("POST", "/api/v1/sync", WireJson.encodeToString(SyncRequest.serializer(), req), SyncResponse.serializer(), auth = true)
@@ -95,7 +88,7 @@ class ApiClient(
                     conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                 }
                 val status = conn.responseCode
-                if (status !in 200..299) {
+                if (status !in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE) {
                     val text = conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }
                     val err = text?.let { runCatching { lenient.decodeFromString(ApiErrorBody.serializer(), it) }.getOrNull() }
                     throw ApiException(status, err)

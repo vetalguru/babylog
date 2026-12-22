@@ -14,9 +14,9 @@ import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.InvalidRecordException
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Contact
+import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
 import org.vetalguru.babylog.model.WireJson
-import org.vetalguru.babylog.model.Event
 
 @RunWith(AndroidJUnit4::class)
 class RecorderTest {
@@ -111,10 +111,14 @@ class RecorderTest {
     fun editChangesTimesAndDetailsAsANewVersion() = runTest {
         // A timer started on the other phone (device "dev-b"), already synced.
         val other = Event(
-            id = "00000000-0000-4000-8000-000000000099", childId = kid, type = "feeding",
-            startedAt = clock - 30 * 60_000, endedAt = clock - 10 * 60_000,
+            id = "00000000-0000-4000-8000-000000000099",
+            childId = kid,
+            type = "feeding",
+            startedAt = clock - 30 * 60_000,
+            endedAt = clock - 10 * 60_000,
             payload = WireJson.parseToJsonElement("""{"kind":"breast","side":"left"}"""),
-            deviceId = "dev-b", updatedAt = clock - 10 * 60_000,
+            deviceId = "dev-b",
+            updatedAt = clock - 10 * 60_000,
         )
         store.applyFromServer(emptyList(), listOf(other.copy(serverSeq = 7, authorUserId = 2)), 7)
         clock += 60_000

@@ -35,6 +35,10 @@ const (
 	MaxPasswordLen = 256
 )
 
+// maxKeyLen bounds the key length read from a stored hash; this package
+// writes 32 bytes.
+const maxKeyLen = 1024
+
 // ErrMalformedHash means a stored hash is not one this package wrote.
 var ErrMalformedHash = errors.New("malformed password hash")
 
@@ -90,10 +94,11 @@ func VerifyPassword(pw, encoded string) (bool, error) {
 		return false, ErrMalformedHash
 	}
 	want, err := base64.RawStdEncoding.DecodeString(parts[5])
-	if err != nil || len(want) == 0 {
+	if err != nil || len(want) == 0 || len(want) > maxKeyLen {
 		return false, ErrMalformedHash
 	}
-	got := argon2.IDKey([]byte(pw), salt, p.Time, p.Memory, p.Threads, uint32(len(want)))
+	got := argon2.IDKey([]byte(pw), salt, p.Time, p.Memory, p.Threads, uint32(len(want))) //nolint:gosec // 1..maxKeyLen, checked above
+
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 

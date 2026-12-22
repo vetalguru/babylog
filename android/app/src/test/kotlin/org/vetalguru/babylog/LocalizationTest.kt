@@ -2,9 +2,9 @@ package org.vetalguru.babylog
 
 import android.content.Context
 import android.content.res.Configuration
-import java.util.Locale
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.Locale
 import kotlin.test.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

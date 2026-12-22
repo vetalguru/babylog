@@ -17,8 +17,11 @@ class FakeServer : AutoCloseable {
             val body = ex.requestBody.readBytes().toString(Charsets.UTF_8)
             synchronized(requests) {
                 requests += Request(
-                    ex.requestMethod, ex.requestURI.path,
-                    ex.requestHeaders.getFirst("Authorization"), ex.requestHeaders.getFirst("Content-Type"), body,
+                    ex.requestMethod,
+                    ex.requestURI.path,
+                    ex.requestHeaders.getFirst("Authorization"),
+                    ex.requestHeaders.getFirst("Content-Type"),
+                    body,
                 )
             }
             val a = synchronized(answers) { answers.removeFirstOrNull() } ?: Answer(500, "{\"error\":\"internal\"}")
@@ -32,7 +35,9 @@ class FakeServer : AutoCloseable {
 
     val url: String get() = "http://127.0.0.1:${server.address.port}"
 
-    fun answer(status: Int, body: String) { answers.addLast(Answer(status, body)) }
+    fun answer(status: Int, body: String) {
+        answers.addLast(Answer(status, body))
+    }
 
     override fun close() = server.stop(0)
 }

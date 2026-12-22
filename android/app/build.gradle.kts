@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -87,7 +88,51 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 
+// Test levels (CI runs each in its own job): -PtestLevel=unit runs the
+// tests of plain logic, without Android, a database or a network;
+// -PtestLevel=integration runs the rest (Room, HTTP against a fake server,
+// WorkManager, Compose UI on Robolectric). Without it, all of them run.
+val unitTests = listOf(
+    "org.vetalguru.babylog.AppInfoTest",
+    "org.vetalguru.babylog.model.*",
+    "org.vetalguru.babylog.net.ServerUrlTest",
+    "org.vetalguru.babylog.ui.ThemeTest",
+    "org.vetalguru.babylog.contacts.ContactLinksTest",
+    "org.vetalguru.babylog.record.DayTest",
+)
+val testLevel = providers.gradleProperty("testLevel").orNull
+
+// Coverage of the host tests: koverLogDebug prints it, koverVerifyDebug
+// fails under minLineCoverage (per cent of lines), koverHtmlReportDebug and
+// koverXmlReportDebug write the reports.
+val minLineCoverage = 60
+
+kover {
+    reports {
+        filters {
+            excludes {
+                androidGeneratedClasses()
+                // Room's generated code and Compose's generated singletons.
+                classes("*_Impl", "*_Impl\$*", "*ComposableSingletons*")
+            }
+        }
+        variant("debug") {
+            verify {
+                rule("Line coverage of the host tests") {
+                    minBound(minLineCoverage)
+                }
+            }
+        }
+    }
+}
+
 tasks.withType<Test>().configureEach {
+    when (testLevel) {
+        null -> Unit
+        "unit" -> filter { unitTests.forEach { includeTestsMatching(it) } }
+        "integration" -> filter { unitTests.forEach { excludeTestsMatching(it) } }
+        else -> throw GradleException("testLevel must be unit or integration, got '$testLevel'")
+    }
     // Robolectric downloads its Android jars at test time; take them from
     // Google's mirror of Maven Central too (see settings.gradle.kts: 429s).
     systemProperty("robolectric.dependency.repo.id", "MavenCentralMirror")
