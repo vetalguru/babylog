@@ -9,6 +9,12 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Growth records: weight in grams, length and head circumference (typed
+  in centimetres, stored in millimetres), at least one of them; a new
+  record type "growth" (a moment, like diaper and health). Server rules,
+  API 0.6.0, the app ("Growth" button and dialog, in the day report) and
+  the wall panel. Database schema 4: the events table is rebuilt and its
+  list of types is left to the rules, so later types need no migration. No percentile charts yet.
 - App: more than one child. "Add another child" on the main screen, and
   a chip per child at the top; each phone remembers the child it shows,
   and the widget and the feeding reminder follow it.

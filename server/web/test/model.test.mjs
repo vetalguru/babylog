@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -180,4 +180,11 @@ test("resolveLook: twelve combinations, as the app", async () => {
     const [theme, red, sys] = k.split(",");
     assert.equal(resolveLook(theme, red === "true", sys === "true"), v, k);
   }
+});
+
+test("cm shows millimetres as centimetres with one decimal", () => {
+  assert.equal(cm(525), "52.5");
+  assert.equal(cm(350), "35.0");
+  assert.equal(cm(1300), "130.0");
+  assert.equal(cm(301), "30.1");
 });

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -330,7 +330,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         child_id: {type: string, format: uuid}
-        type: {type: string, enum: [feeding, sleep, diaper, walk, health]}
+        type: {type: string, enum: [feeding, sleep, diaper, walk, health, growth]}
         started_at:
           type: integer
           description: |
@@ -340,7 +340,7 @@ components:
           type: [integer, "null"]
           description: |
             Empty while a timer runs (feeding, sleep, walk); equal to started_at
-            for a moment (diaper, health). Never before started_at, at most
+            for a moment (diaper, health, growth). Never before started_at, at most
             24 hours after it, and at most 24 hours ahead of the server's clock.
         payload:
           description: Depends on type.
@@ -348,6 +348,7 @@ components:
             - $ref: "#/components/schemas/FeedingPayload"
             - $ref: "#/components/schemas/DiaperPayload"
             - $ref: "#/components/schemas/HealthPayload"
+            - $ref: "#/components/schemas/GrowthPayload"
             - $ref: "#/components/schemas/EmptyPayload"
         author_user_id: {type: integer, readOnly: true}
         device_id: {type: string, minLength: 1, maxLength: 64}
@@ -379,6 +380,15 @@ components:
         kind: {type: string, enum: [rash, fever, vomiting, cough, other]}
         temperature_c: {type: number, minimum: 34.0, maximum: 43.0}
         note: {type: string, maxLength: 2000}
+    GrowthPayload:
+      type: object
+      description: A measurement (a moment, like diaper and health); at least one value.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        weight_g: {type: integer, minimum: 300, maximum: 30000, description: "Weight in grams."}
+        length_mm: {type: integer, minimum: 300, maximum: 1300, description: "Length or height in millimetres."}
+        head_mm: {type: integer, minimum: 200, maximum: 600, description: "Head circumference in millimetres."}
     EmptyPayload:
       type: object
       additionalProperties: false

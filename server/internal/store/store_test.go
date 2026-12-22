@@ -45,8 +45,8 @@ func TestOpenCreatesLatestSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v != 3 || LatestSchemaVersion() != 3 {
-		t.Fatalf("schema version %d, latest %d, want 3 and 3", v, LatestSchemaVersion())
+	if v != 4 || LatestSchemaVersion() != 4 {
+		t.Fatalf("schema version %d, latest %d, want 4 and 4", v, LatestSchemaVersion())
 	}
 	got := strings.Join(tables(t, s.DB), ",")
 	want := "children,contacts,events,households,photos,schema_version,seq,tokens,users"
@@ -74,8 +74,8 @@ func TestReopenKeepsDataAndVersion(t *testing.T) {
 	if name != "Home" {
 		t.Fatalf("household %q after reopen, want Home", name)
 	}
-	if v, _ := s2.SchemaVersion(context.Background()); v != 3 {
-		t.Fatalf("schema version %d after reopen, want 3", v)
+	if v, _ := s2.SchemaVersion(context.Background()); v != 4 {
+		t.Fatalf("schema version %d after reopen, want 4", v)
 	}
 }
 
@@ -123,8 +123,13 @@ func TestEventChecks(t *testing.T) {
 	if err := insert("sleep", 200, 100, 4); err == nil {
 		t.Fatal("event ending before it starts was accepted")
 	}
-	if err := insert("bath", 100, 200, 5); err == nil {
-		t.Fatal("unknown event type was accepted")
+	// The list of types is the rules' job (events.Validate); the table only
+	// refuses an empty or overlong type.
+	if err := insert("", 100, 200, 5); err == nil {
+		t.Fatal("empty event type was accepted")
+	}
+	if err := insert(strings.Repeat("x", 33), 100, 200, 6); err == nil {
+		t.Fatal("overlong event type was accepted")
 	}
 	if err := insert("walk", 100, 100, 3); err == nil {
 		t.Fatal("duplicate server_seq was accepted")
@@ -205,8 +210,8 @@ func TestUpgradeFromSchema1(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if v, _ := s.SchemaVersion(ctx); v != 3 {
-		t.Fatalf("schema version %d, want 3", v)
+	if v, _ := s.SchemaVersion(ctx); v != len(migrations) {
+		t.Fatalf("schema version %d, want %d", v, len(migrations))
 	}
 	var name string
 	var seq int64
@@ -215,5 +220,63 @@ func TestUpgradeFromSchema1(t *testing.T) {
 	}
 	if name != "Home" || seq != 41 {
 		t.Fatalf("after upgrade: household %q, seq %d; want Home, 41", name, seq)
+	}
+}
+
+// Schema 4 rebuilds the events table so that new types need no migration:
+// the records, their cursor and the indexes stay.
+func TestUpgradeFromSchema3KeepsEvents(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "babylog.db")
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(ctx, db, migrations[:3]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
+		INSERT INTO households (id, name, created_at) VALUES (1, 'Home', 1);
+		INSERT INTO users (id, household_id, login, display_name, password_hash, created_at)
+			VALUES (1, 1, 'mom', 'Mom', 'x', 1);
+		INSERT INTO children (id, household_id, name, updated_at, device_id, server_seq)
+			VALUES ('c', 1, 'Kid', 1, 'd', 1);
+		INSERT INTO events (id, household_id, child_id, type, started_at, ended_at, payload,
+				author_user_id, device_id, updated_at, deleted, server_seq)
+			VALUES ('e', 1, 'c', 'sleep', 10, 20, '{}', 1, 'd', 30, 1, 2);
+		UPDATE seq SET value = 2 WHERE id = 1;`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	s, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var typ, payload string
+	var started, ended, updated, deleted, seq int64
+	if err := s.DB.QueryRow(`SELECT type, started_at, ended_at, payload, updated_at, deleted, server_seq
+		FROM events WHERE id = 'e'`).Scan(&typ, &started, &ended, &payload, &updated, &deleted, &seq); err != nil {
+		t.Fatal(err)
+	}
+	if typ != "sleep" || started != 10 || ended != 20 || payload != "{}" || updated != 30 || deleted != 1 || seq != 2 {
+		t.Fatalf("after upgrade: %s %d %d %s %d %d %d", typ, started, ended, payload, updated, deleted, seq)
+	}
+	insert := `INSERT INTO events (id, household_id, child_id, type, started_at, ended_at, payload,
+		author_user_id, device_id, updated_at, server_seq) VALUES (?, 1, 'c', ?, 5, 5, '{}', 1, 'd', 5, ?)`
+	if _, err := s.DB.Exec(insert, "g", "growth", 3); err != nil {
+		t.Fatalf("growth after upgrade: %v", err)
+	}
+	if _, err := s.DB.Exec(insert, "x", "", 4); err == nil {
+		t.Fatal("an empty type was accepted")
+	}
+	var indexes int
+	if err := s.DB.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type = 'index'
+		AND name IN ('events_household_seq', 'events_child_started')`).Scan(&indexes); err != nil {
+		t.Fatal(err)
+	}
+	if indexes != 2 {
+		t.Fatalf("%d of the 2 events indexes after upgrade", indexes)
 	}
 }

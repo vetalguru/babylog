@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -162,5 +165,68 @@ func TestSyncRefused(t *testing.T) {
 	_ = st.DB.QueryRow(`SELECT (SELECT count(*) FROM children) + (SELECT count(*) FROM events) + (SELECT count(*) FROM contacts)`).Scan(&n)
 	if n != 0 {
 		t.Fatalf("%d records stored after refused syncs", n)
+	}
+}
+
+// Every valid event of the shared vectors is stored and comes back as sent:
+// the database accepts all that the rules accept (types, moments, payloads).
+func TestSyncStoresEveryValidVector(t *testing.T) {
+	raw, err := os.ReadFile("../../../api/testdata/validation.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Events struct {
+			Valid []map[string]any `json:"valid"`
+		} `json:"events"`
+	}
+	if err := json.Unmarshal(raw, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	valid := vectors.Events.Valid
+	sent := make([]string, 0, len(valid))
+	types := map[string]bool{}
+	for i, e := range valid {
+		e["id"] = fmt.Sprintf("00000000-0000-4000-8000-%012d", i+1)
+		types[e["type"].(string)] = true
+		b, err := json.Marshal(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sent = append(sent, string(b))
+	}
+	if len(types) != 6 {
+		t.Fatalf("the vectors cover %d types, want all 6", len(types))
+	}
+
+	srv, st := newServerDeps(t)
+	tok := tokenFor(t, st, seedUser(t, st))
+	code, body := syncCall(t, srv.URL, tok, `{"since":0,"children":[`+kidJSON+`],"events":[`+strings.Join(sent, ",")+`]}`)
+	if code != 200 {
+		t.Fatalf("push: %d %s", code, body)
+	}
+	var got struct {
+		Events []map[string]any `json:"events"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Events) != len(valid) {
+		t.Fatalf("%d events back, want %d", len(got.Events), len(valid))
+	}
+	byID := map[string]map[string]any{}
+	for _, e := range got.Events {
+		byID[e["id"].(string)] = e
+	}
+	for _, want := range valid {
+		e := byID[want["id"].(string)]
+		if e == nil {
+			t.Fatalf("event %v not stored", want["id"])
+		}
+		for _, k := range []string{"type", "started_at", "ended_at", "payload", "deleted"} {
+			if fmt.Sprint(e[k]) != fmt.Sprint(want[k]) {
+				t.Errorf("%v %s: got %v, want %v", want["id"], k, e[k], want[k])
+			}
+		}
 	}
 }

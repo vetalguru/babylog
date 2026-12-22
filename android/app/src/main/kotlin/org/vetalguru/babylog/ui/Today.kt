@@ -98,6 +98,12 @@ fun describe(res: Resources, e: Event): String {
             p.str("note")?.let { add(it) }
         }.joinToString(", ")
 
+        "growth" -> buildList {
+            p["weight_g"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_growth_weight, it)) }
+            p["length_mm"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_growth_length, GrowthText.mmToCm(it))) }
+            p["head_mm"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_growth_head, GrowthText.mmToCm(it))) }
+        }.joinToString(", ")
+
         else -> res.getString(typeTitle(e.type))
     }
 }
@@ -115,6 +121,7 @@ fun typeTitle(type: String): Int = when (type) {
     "sleep" -> R.string.now_sleep
     "diaper" -> R.string.now_diaper
     "health" -> R.string.desc_health
+    "growth" -> R.string.now_growth
     else -> R.string.now_walk
 }
 

@@ -30,6 +30,7 @@ const ev = (type, start, end = null, payload = {}) => ({
   device_id: device, updated_at: now, deleted: false,
 });
 const events = [
+  ev("growth", now - 7 * 60 * MIN, now - 7 * 60 * MIN, { weight_g: 3450, length_mm: 525, head_mm: 350 }),
   ev("health", now - 6 * 60 * MIN, now - 6 * 60 * MIN, { kind: "rash", temperature_c: 37.6, note: "Small rash on the cheeks" }),
   ev("feeding", now - 5 * 60 * MIN, now - 5 * 60 * MIN, { kind: "formula", amount_ml: 120 }),
   ev("diaper", now - 4 * 60 * MIN, now - 4 * 60 * MIN, { wet: true, dirty: false }),
