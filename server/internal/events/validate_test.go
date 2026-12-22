@@ -31,9 +31,9 @@ func TestNowConstant(t *testing.T) {
 	}
 }
 
-func TestValidEvents(t *testing.T) {
+func validEvents() []Event {
 	s := nowMs - 2*hour
-	cases := []Event{
+	return []Event{
 		ev("feeding", s, nil, `{"kind":"breast","side":"left"}`),
 		ev("feeding", s, p(s+20*60_000), `{"kind":"breast","side":"both"}`),
 		ev("feeding", s, p(s), `{"kind":"bottle_breastmilk","amount_ml":1}`),
@@ -53,7 +53,11 @@ func TestValidEvents(t *testing.T) {
 		// Up to 24 hours in the future: a phone clock can run ahead.
 		ev("diaper", nowMs+24*hour, p(nowMs+24*hour), `{"wet":true,"dirty":true}`),
 	}
-	for i, e := range cases {
+}
+
+func TestValidEvents(t *testing.T) {
+	s := nowMs - 2*hour
+	for i, e := range validEvents() {
 		if err := Validate(e, now); err != nil {
 			t.Errorf("case %d (%s %s): %v", i, e.Type, e.Payload, err)
 		}
@@ -66,20 +70,22 @@ func TestValidEvents(t *testing.T) {
 	}
 }
 
-func TestInvalidEvents(t *testing.T) {
+type invalidEvent struct {
+	name  string
+	e     Event
+	field string
+	msg   string
+}
+
+func invalidEvents() []invalidEvent {
 	s := nowMs - 2*hour
-	type tc struct {
-		name  string
-		e     Event
-		field string
-		msg   string
-	}
+	type tc = invalidEvent
 	mod := func(f func(*Event)) Event {
 		e := ev("sleep", s, nil, `{}`)
 		f(&e)
 		return e
 	}
-	cases := []tc{
+	return []tc{
 		{"upper-case id", mod(func(e *Event) { e.ID = strings.ToUpper(id1) }), "id", "must be a lower-case UUID"},
 		{"short id", mod(func(e *Event) { e.ID = "0b8a4c52" }), "id", "must be a lower-case UUID"},
 		{"bad child", mod(func(e *Event) { e.ChildID = "" }), "child_id", "must be a lower-case UUID"},
@@ -131,7 +137,10 @@ func TestInvalidEvents(t *testing.T) {
 		{"temp string", ev("health", s, p(s), `{"kind":"fever","temperature_c":"38"}`), "payload.temperature_c", "must be a number"},
 		{"note long", ev("health", s, p(s), `{"kind":"other","note":"`+strings.Repeat("я", 2001)+`"}`), "payload.note", "must be at most 2000 characters"},
 	}
-	for _, c := range cases {
+}
+
+func TestInvalidEvents(t *testing.T) {
+	for _, c := range invalidEvents() {
 		t.Run(c.name, func(t *testing.T) {
 			err := Validate(c.e, now)
 			if err == nil {
