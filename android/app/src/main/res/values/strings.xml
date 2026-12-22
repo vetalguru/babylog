@@ -103,4 +103,14 @@
     <string name="contact_edit">Edit</string>
     <string name="contact_new_title">New contact</string>
     <string name="contact_edit_title">Edit contact</string>
+    <string name="report_feedings">Feedings: %1$d</string>
+    <string name="report_breast">Breast: %1$s</string>
+    <string name="report_breast_milk">Breast milk from a bottle: %1$d ml</string>
+    <string name="report_formula">Formula: %1$d ml</string>
+    <string name="report_sleep">Sleep: %1$s</string>
+    <string name="report_diapers">Diapers: %1$d (wet %2$d, dirty %3$d)</string>
+    <string name="report_walks">Walks: %1$s</string>
+    <string name="report_health">Health:</string>
+    <string name="report_records">Records:</string>
+    <string name="today_share">Share the day</string>
 </resources>

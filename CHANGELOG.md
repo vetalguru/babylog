@@ -27,6 +27,8 @@ Conventional Commits messages of each release.
   and synced like the records; one tap to call (the dialer opens with the
   number), send an SMS or open the chat in Telegram. API 0.4.0: `contacts`
   in sync (optional in requests, so older apps keep working).
+- App: share the day as text (totals, health notes, every record) to the
+  doctor from any messenger.
 
 ## [0.1.0] - 2026-12-22
 

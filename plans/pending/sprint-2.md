@@ -21,7 +21,7 @@ test.
 - [x] I stop a timer started on the other phone.
 - [x] I keep the pediatricians' contacts and call, text or open Telegram
       with one tap; both phones see the same contacts.
-- [ ] I share the day's summary with the doctor.
+- [x] I share the day's summary with the doctor.
 - [ ] I attach photos to a record, mark a photo as a problem and send
       problem photos to the doctor via Telegram.
 - [ ] The server runs on the NAS, reachable over Tailscale, with a nightly
