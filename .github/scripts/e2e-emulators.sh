@@ -37,7 +37,7 @@ fi
 # Both phones must be awake and unlocked, or an activity stops at STARTED
 # instead of RESUMED. The runner only does this for the first phone.
 prepare() {
-  local serial="$1"
+  local serial="$1" power
   adb -s "$serial" shell settings put global window_animation_scale 0
   adb -s "$serial" shell settings put global transition_animation_scale 0
   adb -s "$serial" shell settings put global animator_duration_scale 0
@@ -46,8 +46,10 @@ prepare() {
   adb -s "$serial" shell wm dismiss-keyguard
   adb -s "$serial" shell input keyevent 82
   for _ in $(seq 1 30); do
-    # Android 9: mWakefulness=Awake; Android 12+: mWakefulnessRaw=Awake.
-    if adb -s "$serial" shell dumpsys power | tr -d '\r' | grep -qE 'mWakefulness(Raw)?=Awake'; then
+    # Read the whole dump first: with pipefail, grep -q closing the pipe
+    # early would fail adb with SIGPIPE on the long dumps of newer Androids.
+    power=$(adb -s "$serial" shell dumpsys power | tr -d '\r')
+    if grep -qE '^ *mWakefulness(Raw)?=Awake' <<<"$power"; then
       return 0
     fi
     sleep 1
