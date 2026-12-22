@@ -28,7 +28,9 @@ object Rules {
     const val MAX_TEXT = 64
 
     /** Contact notes, in characters. */
-    const val MAX_NOTE = 500
+    const val MAX_CONTACT_NOTE = 500
+
+    /** Health notes, in characters. */
     const val MAX_NOTE = 2000
     const val MIN_TEMP_C = 34.0
     const val MAX_TEMP_C = 43.0
@@ -105,7 +107,7 @@ object Rules {
         if (c.telegram != null && !telegramRe.matches(c.telegram)) {
             return fail("telegram", "must be a Telegram username without @: 5 to 32 letters, digits or _, a letter first")
         }
-        if (c.note != null && chars(c.note) > MAX_NOTE) return fail("note", "must be at most 500 characters")
+        if (c.note != null && chars(c.note) > MAX_CONTACT_NOTE) return fail("note", "must be at most 500 characters")
         if (chars(c.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
         if (c.updatedAt < MIN_TIME || c.updatedAt > limit) {
             return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
