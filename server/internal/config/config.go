@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+
+	"github.com/vetalguru/babylog/server/internal/backup"
 )
 
 // Config is the server configuration.
@@ -13,6 +16,14 @@ type Config struct {
 	Addr string
 	// DataDir holds the database, BABYLOG_DATA, default "./data".
 	DataDir string
+	// BackupDir receives the nightly copies, BABYLOG_BACKUP_DIR, default
+	// DataDir/backups.
+	BackupDir string
+	// BackupKeep is how many copies to keep, BABYLOG_BACKUP_KEEP, default 14.
+	BackupKeep int
+	// BackupAt is when the nightly copy is made, in the zone set by TZ,
+	// BABYLOG_BACKUP_TIME (HH:MM or "off"), default 03:30. Nil means off.
+	BackupAt *backup.Clock
 }
 
 // FromEnv reads the configuration from environment variables.
@@ -26,6 +37,30 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	}
 	if c.DataDir == "" {
 		c.DataDir = "./data"
+	}
+
+	c.BackupDir = getenv("BABYLOG_BACKUP_DIR")
+	if c.BackupDir == "" {
+		c.BackupDir = filepath.Join(c.DataDir, "backups")
+	}
+	c.BackupKeep = 14
+	if v := getenv("BABYLOG_BACKUP_KEEP"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return Config{}, fmt.Errorf("BABYLOG_BACKUP_KEEP=%q: want a whole number, 1 or more", v)
+		}
+		c.BackupKeep = n
+	}
+	switch v := getenv("BABYLOG_BACKUP_TIME"); v {
+	case "off":
+	case "":
+		c.BackupAt = &backup.Clock{Hour: 3, Minute: 30}
+	default:
+		at, err := backup.ParseClock(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("BABYLOG_BACKUP_TIME: %w", err)
+		}
+		c.BackupAt = &at
 	}
 	return c, nil
 }

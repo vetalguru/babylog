@@ -66,6 +66,31 @@ lower-cased: `a-z`, `0-9`, dot, dash, underscore. Passwords: 8 to 256
 characters, stored as argon2id hashes. Each phone gets its own token; the
 server keeps only its SHA-256.
 
+## Backups
+
+The server copies its database every night at 03:30 into
+`/data/backups` and keeps the newest 14 copies. The copy is consistent
+while the server keeps working (SQLite `VACUUM INTO`). Copy that folder off
+the NAS too, for example with Hybrid Backup Sync.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BABYLOG_BACKUP_TIME` | `03:30` | local time of the nightly copy, or `off` |
+| `BABYLOG_BACKUP_KEEP` | `14` | how many copies to keep |
+| `BABYLOG_BACKUP_DIR` | `$BABYLOG_DATA/backups` | where the copies go |
+| `TZ` | `UTC` | time zone for the nightly time, e.g. `Europe/Kyiv` |
+
+A copy on demand, safe while the server runs:
+
+```bash
+docker exec babylog /babylog backup            # into BABYLOG_BACKUP_DIR
+docker exec babylog /babylog backup -keep 30 /data/manual
+```
+
+To restore, stop the container, replace `/data/babylog.db` with a copy
+and remove `babylog.db-wal` and `babylog.db-shm` next to it, then start
+the container.
+
 ## Versions
 
 One version for the whole repository, in [`VERSION`](VERSION)

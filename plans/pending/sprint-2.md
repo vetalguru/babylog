@@ -9,7 +9,7 @@ test.
 
 ## User stories
 
-- [ ] As a parent, I back up the server's database while it runs, and keep
+- [x] As a parent, I back up the server's database while it runs, and keep
       the last copies.
 - [ ] I open the web dashboard in any browser, from a phone to a desktop,
       and sign in with my login.
