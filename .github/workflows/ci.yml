@@ -62,6 +62,16 @@ jobs:
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
             git /repo --redact --verbose
 
+  api-lint:
+    name: "API: OpenAPI lint"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redocly lint
+        env:
+          REDOCLY_TELEMETRY: "off"
+        run: npx -y @redocly/cli@2.98.0 lint api/openapi.yaml
+
   # --- Server (Go) -----------------------------------------------------------
 
   go-test:
