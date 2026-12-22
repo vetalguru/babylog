@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -320,6 +320,36 @@ function eventList(events, childId, day) {
   }));
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+
+/** The latest weight, length and head size, with a weight line when there are two or more. */
+function growthView(events, childId) {
+  const last = latestGrowth(events, childId);
+  if (!Object.keys(last).length) return null;
+  const date = (t) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(t);
+  const tile = (label, p, text) => h("div", { class: "tile" },
+    h("span", { class: "label", text: label }), h("span", { class: "value", text }),
+    h("span", { class: "sub", text: date(p.t) }));
+  const tiles = [];
+  if (last.weight_g) tiles.push(tile(L("growth_weight"), last.weight_g, L("grams", { n: last.weight_g.v })));
+  if (last.length_mm) tiles.push(tile(L("growth_length"), last.length_mm, L("cm", { n: cm(last.length_mm.v) })));
+  if (last.head_mm) tiles.push(tile(L("growth_head"), last.head_mm, L("cm", { n: cm(last.head_mm.v) })));
+  const points = sparkline(growthSeries(events, childId, "weight_g"), 100, 30);
+  let line = null;
+  if (points) {
+    line = document.createElementNS(SVG, "svg");
+    line.setAttribute("class", "spark t-growth");
+    line.setAttribute("viewBox", "-2 -2 104 34");
+    line.setAttribute("preserveAspectRatio", "none");
+    line.setAttribute("role", "img");
+    line.setAttribute("aria-label", L("growth_weight"));
+    const pl = document.createElementNS(SVG, "polyline");
+    pl.setAttribute("points", points);
+    line.append(pl);
+  }
+  return h("section", { class: "growth" }, h("h2", { text: L("growth") }), h("div", { class: "tiles" }, tiles), line);
+}
+
 function settingsView() {
   const select = (label, value, options, onchange) => h("label", { class: "row" },
     h("span", { text: label }),
@@ -374,6 +404,7 @@ function dashboardView(now) {
         h("h2", { text: `${L("today")}, ${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(now)}` }),
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
+      state.panel ? null : growthView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));
 }
 

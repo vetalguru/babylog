@@ -172,3 +172,36 @@ export function resolveLook(theme, redNight, systemDark) {
 export function cm(mm) {
   return `${Math.trunc(mm / 10)}.${mm % 10}`;
 }
+
+export const GROWTH_KEYS = ["weight_g", "length_mm", "head_mm"];
+
+/** One growth value over time, oldest first: [{t, v}]. Later records win a tie. */
+export function growthSeries(events, childId, key) {
+  return live(events, childId)
+    .filter((e) => e.type === "growth" && e.payload && e.payload[key] != null)
+    .sort((a, b) => a.started_at - b.started_at || (a.id < b.id ? -1 : 1))
+    .map((e) => ({ t: e.started_at, v: e.payload[key] }));
+}
+
+/** The latest value of each growth key that has one: {weight_g: {t, v}, ...}. */
+export function latestGrowth(events, childId) {
+  const out = {};
+  for (const key of GROWTH_KEYS) {
+    const s = growthSeries(events, childId, key);
+    if (s.length) out[key] = s[s.length - 1];
+  }
+  return out;
+}
+
+/** A polyline for a series in a width x height box, time across, value up. */
+export function sparkline(series, width, height) {
+  if (series.length < 2) return "";
+  const t0 = series[0].t;
+  const t1 = series[series.length - 1].t;
+  const vs = series.map((p) => p.v);
+  const lo = Math.min(...vs);
+  const hi = Math.max(...vs);
+  const x = (t) => (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * width);
+  const y = (v) => (hi === lo ? height / 2 : height - ((v - lo) / (hi - lo)) * height);
+  return series.map((p) => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+}

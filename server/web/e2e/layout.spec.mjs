@@ -86,6 +86,19 @@ for (const [size, viewport] of Object.entries(SIZES)) {
   });
 }
 
+test("growth shows the latest measurement and a weight line", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  const values = page.locator(".growth .tile .value");
+  await expect(values).toHaveText(["3450 g", "52.5 cm", "35.0 cm"]);
+  await expect(page.locator(".growth .spark polyline")).toHaveAttribute("points", /^0\.0,30\.0 100\.0,0\.0$/);
+  expect(errors).toEqual([]);
+});
+
+test("the wall panel leaves growth out", async ({ page }) => {
+  await open(page, { theme: "light", lang: "en", panel: true });
+  await expect(page.locator(".growth")).toHaveCount(0);
+});
+
 test("cards read the seeded day exactly", async ({ page }) => {
   await open(page, { theme: "light", lang: "en" });
   const card = (t) => page.locator(`.card[data-type="${t}"]`);

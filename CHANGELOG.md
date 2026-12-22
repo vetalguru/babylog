@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Web: a growth card with the latest weight, length and head size (each
+  with its date) and a line of the weight over time; left out of the wall
+  panel so the panel still fits one screen.
 - Vaccinations: a "vaccine" record (a moment) with the vaccine's name as on
   the record card, the dose number if known (1 to 10) and a note. API
   0.7.0; the app ("Vaccine" button and dialog), day report and wall panel.
