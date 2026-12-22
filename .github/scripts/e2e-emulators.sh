@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Runs inside reactivecircus/android-emulator-runner, after it booted the
+# first emulator (emulator-5554): boots a second one on port 5556 from the
+# same system image, then runs the instrumented tests on both phones
+# against the server container on the host (10.0.2.2 from the emulators).
+#
+# Usage: e2e-emulators.sh <api-level> <target> <arch>
+set -euo pipefail
+
+api="$1"; target="$2"; arch="$3"
+sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd --force \
+  -n second -k "system-images;android-$api;$target;$arch" -d pixel_6
+
+"$sdk/emulator/emulator" -avd second -port 5556 -no-window -no-audio \
+  -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /tmp/emulator-2.log 2>&1 &
+
+adb -s emulator-5556 wait-for-device
+for _ in $(seq 1 120); do
+  if [ "$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+    break
+  fi
+  sleep 5
+done
+adb -s emulator-5556 shell getprop sys.boot_completed | grep -q 1 || { tail -50 /tmp/emulator-2.log; exit 1; }
+adb -s emulator-5556 shell settings put global window_animation_scale 0
+adb -s emulator-5556 shell settings put global transition_animation_scale 0
+adb -s emulator-5556 shell settings put global animator_duration_scale 0
+
+echo "Devices:"
+adb devices
+serials=$(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+count=$(echo "$serials" | grep -c . || true)
+if [ "$count" -ne 2 ]; then
+  echo "::error::Expected 2 emulators, found $count"
+  exit 1
+fi
+
+# Install and run the instrumented tests on each phone separately, so a
+# failure names the phone and no device is silently left out.
+app_apk=$(ls android/app/build/outputs/apk/debug/*-debug.apk)
+test_apk=$(ls android/app/build/outputs/apk/androidTest/debug/*-debug-androidTest.apk)
+status=0
+for serial in $serials; do
+  echo "::group::Instrumented tests on $serial"
+  adb -s "$serial" install -r -t "$app_apk"
+  adb -s "$serial" install -r -t "$test_apk"
+  out=$(adb -s "$serial" shell am instrument -w -r \
+    -e serverUrl http://10.0.2.2:8080 \
+    org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
+  echo "$out" | grep -E "INSTRUMENTATION_STATUS: (class|test)=|^OK|FAILURES|Tests run" || true
+  echo "::endgroup::"
+  if echo "$out" | tr -d '\r' | grep -qE '^OK \([1-9][0-9]* tests?\)'; then
+    echo "$serial: $(echo "$out" | tr -d '\r' | grep -E '^OK')"
+  else
+    echo "::error::Instrumented tests failed on $serial"
+    echo "$out" | tail -40
+    status=1
+  fi
+done
+exit $status
