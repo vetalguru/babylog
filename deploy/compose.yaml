@@ -1,0 +1,38 @@
+# babylog on a NAS with Docker (QNAP Container Station, Synology, any host).
+#
+#   docker compose -f compose.yaml up -d
+#   docker compose exec babylog /babylog adduser -name "Parent 1" parent1
+#
+# The image is built from server/Dockerfile (see deploy/README.md); it is a
+# single static binary on an empty base, linux/arm/v7 and linux/amd64.
+
+services:
+  babylog:
+    image: babylog-server:${BABYLOG_VERSION:-0.1.0}
+    container_name: babylog
+    restart: unless-stopped
+    ports:
+      # Plain HTTP on the LAN; reach it from outside only over Tailscale.
+      - "8080:8080"
+    environment:
+      TZ: Europe/Kyiv            # nightly backup time and log times
+      BABYLOG_BACKUP_TIME: "03:30"
+      BABYLOG_BACKUP_KEEP: "14"
+    volumes:
+      # Database and nightly backups. The folder must be writable by the
+      # container's user, uid 65532: chown -R 65532:65532 on the NAS once.
+      - ${BABYLOG_DATA_DIR:-/share/Container/babylog}:/data
+    healthcheck:
+      test: ["CMD", "/babylog", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    # The TS-431P has 1 GB of RAM; the server needs a few tens of MB.
+    mem_limit: 256m
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

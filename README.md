@@ -20,6 +20,7 @@ Status: Sprint 0, the skeleton. Plan and backlog: [`plans/`](plans/).
 | `server/` | Go server: REST API, sync, web UI, SQLite |
 | `android/` | the Android app: Kotlin, Jetpack Compose, Material 3 |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
+| `deploy/` | `compose.yaml` and notes for running on the NAS |
 | `plans/` | roadmap and feature plans (`pending/`, `archive/`) |
 | `.github/` | CI: tests, lint, container image, APK |
 

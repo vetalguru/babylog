@@ -22,6 +22,9 @@ Conventional Commits messages of each release.
   records made on the other phone.
 - E2E: a timer started on one phone is stopped on the other, and the
   first phone sees it stopped.
+- `deploy/compose.yaml` and notes for the NAS: read-only container
+  without capabilities, 256 MB limit, nightly backups, Tailscale options;
+  CI starts it with the compose file and checks it.
 
 ## [0.1.0] - 2026-12-22
 
