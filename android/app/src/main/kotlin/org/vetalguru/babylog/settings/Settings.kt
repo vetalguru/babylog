@@ -68,6 +68,20 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(KEY_RED_NIGHT, v).commit()
         }
 
+    /** Minutes after the start of the last feeding to remind of the next; 0 is off. */
+    var feedingReminderMinutes: Int
+        get() = prefs.getInt(KEY_FEED_REMIND, 0)
+        set(v) {
+            prefs.edit().putInt(KEY_FEED_REMIND, v).commit()
+        }
+
+    /** The feeding (its start) the last reminder was about, so it comes once. */
+    var remindedForFeeding: Long
+        get() = prefs.getLong(KEY_REMINDED_FOR, 0L)
+        set(v) {
+            prefs.edit().putLong(KEY_REMINDED_FOR, v).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -83,5 +97,7 @@ class Settings(context: Context) {
         const val KEY_HOUSEHOLD = "household_id"
         const val KEY_THEME = "theme_mode"
         const val KEY_RED_NIGHT = "red_night"
+        const val KEY_FEED_REMIND = "feeding_reminder_minutes"
+        const val KEY_REMINDED_FOR = "reminded_for_feeding"
     }
 }

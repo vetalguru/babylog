@@ -14,6 +14,7 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
 import org.vetalguru.babylog.sync.SyncWorker
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
         // sign-in, and every 15 minutes; WorkManager waits for a network.
         fun syncNow() {
             BabyWidget.refresh(applicationContext)
+            FeedingReminder.reschedule(applicationContext)
             if (settings.session == null) return
             SyncWorker.schedulePeriodic(applicationContext)
             SyncWorker.syncSoon(applicationContext)
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeMode by remember { mutableStateOf(settings.themeMode) }
             var redNight by remember { mutableStateOf(settings.redNight) }
+            var reminder by remember { mutableStateOf(settings.feedingReminderMinutes) }
             BabylogTheme(themeMode, redNight) {
                 var session by remember { mutableStateOf(settings.session) }
                 val s = session
@@ -74,6 +77,12 @@ class MainActivity : ComponentActivity() {
                         onChanged = { syncNow() },
                         themeMode = themeMode,
                         redNight = redNight,
+                        feedingReminder = reminder,
+                        onFeedingReminder = { minutes ->
+                            settings.feedingReminderMinutes = minutes
+                            reminder = minutes
+                            FeedingReminder.reschedule(applicationContext)
+                        },
                         onTheme = { m, r ->
                             settings.themeMode = m
                             settings.redNight = r
