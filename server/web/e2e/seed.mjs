@@ -43,14 +43,15 @@ const events = [
   ev("diaper", now - 40 * MIN, now - 40 * MIN, { wet: true, dirty: true }),
   ev("walk", now - 25 * MIN),
 ];
-// An 8x8 JPEG of the rash, marked as a problem, on the health record.
+// An 8x8 JPEG, marked as a problem, on the running walk: a running record
+// is always in today's list, whatever time CI runs.
 const jpeg = Buffer.from(
   "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCGiiiuY9w//9k=",
   "base64");
-const health = events.find((e) => e.type === "health");
+const walk = events.find((e) => e.type === "walk");
 const photo = {
-  id: "99999999-9999-4999-8999-999999999999", event_id: health.id, taken_at: health.started_at,
-  problem: true, note: "Small rash", sha256: createHash("sha256").update(jpeg).digest("hex"), size: jpeg.length,
+  id: "99999999-9999-4999-8999-999999999999", event_id: walk.id, taken_at: walk.started_at,
+  problem: true, note: "Red cheeks", sha256: createHash("sha256").update(jpeg).digest("hex"), size: jpeg.length,
   device_id: device, updated_at: now, deleted: false,
 };
 const r = await post("/api/v1/sync", { since: 0, children: [child], events, photos: [photo] }, token);
