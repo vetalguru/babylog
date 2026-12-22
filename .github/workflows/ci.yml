@@ -188,6 +188,17 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"login":"ci","password":"wrong-password","device_name":"ci"}')
           test "$code" = 401
+          # A backup made while the server runs holds that user.
+          docker exec bl /babylog backup | tee /dev/stderr \
+            | grep -Eqx 'backup written: /data/backups/babylog-[0-9]{8}T[0-9]{6}Z\.db \([0-9]+ bytes\)'
+          docker cp bl:/data/backups /tmp/backups
+          python3 - /tmp/backups/babylog-*.db <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect(sys.argv[1])
+          assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+          assert db.execute("SELECT login FROM users").fetchall() == [("ci",)]
+          print("backup ok:", sys.argv[1])
+          PY
           docker rm -f bl
       - name: Vulnerability scan (Trivy)
         run: |

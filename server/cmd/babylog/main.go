@@ -8,6 +8,11 @@
 //	                     (the container's HEALTHCHECK: the image has no shell)
 //	babylog adduser ...  add a user (see "babylog adduser" for the flags);
 //	                     the password is read from stdin
+//	babylog backup [-keep N] [DIR]
+//	                     copy the database into DIR (safe while the server
+//	                     runs) and keep the newest N copies
+//
+// The server also makes a copy every night at BABYLOG_BACKUP_TIME.
 package main
 
 import (
@@ -58,6 +63,8 @@ func run(args []string) int {
 				return 1
 			}
 			return addUser(context.Background(), args[1:], os.Stdin, os.Stdout, os.Stderr, cfg.DBPath(), time.Now().UTC())
+		case "backup":
+			return backupCmd(context.Background(), args[1:], os.Stdout, os.Stderr, cfg.DBPath(), cfg.BackupDir, cfg.BackupKeep, time.Now())
 		default:
 			fmt.Fprintf(os.Stderr, "unknown command %q\n", args[0])
 			return 2
@@ -88,6 +95,12 @@ func run(args []string) int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if cfg.BackupAt != nil {
+		go nightly(ctx, log, st, cfg.BackupDir, cfg.BackupKeep, *cfg.BackupAt, time.Now, time.After)
+	} else {
+		log.Info("nightly backup off")
+	}
 
 	errc := make(chan error, 1)
 	go func() {
