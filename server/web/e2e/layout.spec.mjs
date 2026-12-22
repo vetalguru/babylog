@@ -100,7 +100,7 @@ test("a problem photo shows on its record and opens large", async ({ page }) => 
   await expect(thumb).toHaveCount(1);
   await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBe(8);
   await page.locator(".events .photo.problem").click();
-  await expect(page.locator(".viewer p")).toHaveText("Problem: Small rash");
+  await expect(page.locator(".viewer p")).toHaveText("Problem: Red cheeks");
   await page.keyboard.press("Escape");
   await expect(page.locator(".viewer")).toHaveCount(0);
   expect(errors).toEqual([]);
