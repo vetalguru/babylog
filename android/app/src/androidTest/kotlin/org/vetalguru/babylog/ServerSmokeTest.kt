@@ -8,6 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,6 +25,9 @@ class ServerSmokeTest {
     fun appStarts() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            scenario.onActivity { activity ->
+                assertEquals("org.vetalguru.babylog", activity.packageName)
+            }
         }
     }
 
@@ -34,8 +38,13 @@ class ServerSmokeTest {
         conn.readTimeout = 10_000
         try {
             assertEquals(200, conn.responseCode)
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            assertTrue(body.contains("\"api\":\"v1\""), "unexpected body: $body")
+            assertEquals("application/json", conn.contentType)
+            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            // The server and the app are built from the same VERSION file.
+            assertEquals(BuildConfig.VERSION_NAME, json.getString("version"))
+            assertEquals("v1", json.getString("api"))
+            assertTrue(Regex("[0-9a-f]{7}").matches(json.getString("commit")), "commit: ${json.getString("commit")}")
+            assertEquals(setOf("version", "commit", "api"), json.keys().asSequence().toSet())
         } finally {
             conn.disconnect()
         }
