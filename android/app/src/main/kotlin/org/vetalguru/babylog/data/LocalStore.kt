@@ -1,0 +1,95 @@
+package org.vetalguru.babylog.data
+
+import androidx.room.withTransaction
+import kotlinx.serialization.json.Json
+import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.FieldError
+import org.vetalguru.babylog.model.Rules
+
+/** A record the rules refused; nothing was stored. */
+class InvalidRecordException(val error: FieldError) : IllegalArgumentException("${error.field}: ${error.message}")
+
+/**
+ * The phone's records. Every change made here is checked with the server's
+ * rules, stored at once (offline first) and marked pending until the server
+ * accepts it. Changes from the server are merged with the same rule as on the
+ * server: the later updated_at wins, on a tie the larger device id.
+ */
+class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
+    private val dao = db.records()
+
+    /** Saves a child made or changed on this phone. */
+    suspend fun saveChild(c: Child) {
+        Rules.validateChild(c, now())?.let { throw InvalidRecordException(it) }
+        dao.upsertChild(c.toEntity(pending = true))
+    }
+
+    /** Saves an event made or changed on this phone. */
+    suspend fun saveEvent(e: Event) {
+        Rules.validate(e, now())?.let { throw InvalidRecordException(it) }
+        dao.upsertEvent(e.toEntity(pending = true))
+    }
+
+    suspend fun pendingChildren(limit: Int = 1000): List<Child> = dao.pendingChildren(limit).map { it.toModel() }
+    suspend fun pendingEvents(limit: Int = 1000): List<Event> = dao.pendingEvents(limit).map { it.toModel() }
+
+    suspend fun cursor(): Long = dao.cursor() ?: 0L
+
+    /**
+     * Merges what the server sent and moves the cursor, in one transaction.
+     * A server version that equals the local pending one means the server
+     * accepted it; a newer one replaces it; an older one (the phone changed
+     * the record again meanwhile) leaves the local change pending.
+     */
+    suspend fun applyFromServer(children: List<Child>, events: List<Event>, cursor: Long) {
+        db.withTransaction {
+            for (c in children) {
+                val local = dao.child(c.id)
+                if (local == null || !local.pending || !olderThan(c.updatedAt, c.deviceId, local.updatedAt, local.deviceId)) {
+                    dao.upsertChild(c.toEntity(pending = false))
+                }
+            }
+            for (e in events) {
+                val local = dao.event(e.id)
+                if (local == null || !local.pending || !olderThan(e.updatedAt, e.deviceId, local.updatedAt, local.deviceId)) {
+                    dao.upsertEvent(e.toEntity(pending = false))
+                }
+            }
+            if (cursor > (dao.cursor() ?: 0L)) dao.setSyncState(SyncState(cursor = cursor))
+        }
+    }
+
+    /** The latest event of [type] for a child, for "how long ago". */
+    suspend fun latest(childId: String, type: String): Event? = dao.latest(childId, type)?.toModel()
+
+    suspend fun running(childId: String): List<Event> = dao.running(childId).map { it.toModel() }
+
+    companion object {
+        /** True when version A is older than version B (same order as the server). */
+        fun olderThan(updA: Long, devA: String, updB: Long, devB: String): Boolean =
+            updA < updB || (updA == updB && devA < devB)
+    }
+}
+
+internal fun Child.toEntity(pending: Boolean) = ChildEntity(
+    id = id, name = name, birthDate = birthDate, sex = sex, deviceId = deviceId,
+    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq, pending = pending,
+)
+
+internal fun ChildEntity.toModel() = Child(
+    id = id, name = name, birthDate = birthDate, sex = sex, deviceId = deviceId,
+    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq,
+)
+
+internal fun Event.toEntity(pending: Boolean) = EventEntity(
+    id = id, childId = childId, type = type, startedAt = startedAt, endedAt = endedAt,
+    payload = payload.toString(), deviceId = deviceId, updatedAt = updatedAt, deleted = deleted,
+    authorUserId = authorUserId, serverSeq = serverSeq, pending = pending,
+)
+
+internal fun EventEntity.toModel() = Event(
+    id = id, childId = childId, type = type, startedAt = startedAt, endedAt = endedAt,
+    payload = Json.parseToJsonElement(payload), deviceId = deviceId, updatedAt = updatedAt,
+    deleted = deleted, authorUserId = authorUserId, serverSeq = serverSeq,
+)
