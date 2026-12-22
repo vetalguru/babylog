@@ -7,6 +7,11 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
+The MVP core (Sprint 1): two phones record and see each other's records
+through the server, offline too.
+
 ### Added
 
 - Repository skeleton: server, Android app, API contract, CI.
@@ -18,3 +23,23 @@ Conventional Commits messages of each release.
 - Server: `POST /api/v1/sync` pushes a phone's changes and pulls the
   household's newer records; later change wins, ties by device, deletes
   sync as changes, households never see each other's data.
+- Server and app share one set of validation test vectors
+  (`api/testdata/validation.json`), so both accept and reject the same
+  records.
+- App: records are kept on the phone (Room) first and sent later, so
+  recording works without a network.
+- App: sign-in with the server address, login and password; the address
+  is set by the user, release builds accept HTTPS only.
+- App: the "now" screen: start and stop breastfeeding (with the side),
+  sleep and walks with one tap; record a bottle (breast milk or formula,
+  in ml), a diaper and a health note; see how long ago the last feeding,
+  sleep and diaper were.
+- App: theme setting (system, light, dark) and a red night mode inside the
+  dark theme.
+- App: background sync every 15 minutes on a network, and right after a
+  record is made.
+- E2E: two emulators record offline and each sees the other's records,
+  on Android 9, 12 and 15.
+
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/vetalguru/babylog/releases/tag/v0.1.0
