@@ -82,6 +82,14 @@ jobs:
           echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           mkdir -p dist
           "$GITHUB_WORKSPACE/tools/.github/scripts/release-notes.sh" "$v" > dist/notes.md
+          cat >> dist/notes.md <<'NOTE'
+
+          ### Install
+
+          - Server on the NAS: `docker load -i babylog-server-*-image-linux-arm-v7.tar`, then `deploy/` in the repository.
+          - App: the APK is signed with a debug key, not a release key. When releases move to the release key, the app has to be uninstalled once and installed again; sync brings the records back from the server.
+          NOTE
+          sed -i 's/^          //' dist/notes.md
           cat dist/notes.md
 
       - uses: actions/setup-go@v5
