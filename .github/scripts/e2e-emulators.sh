@@ -24,9 +24,6 @@ for _ in $(seq 1 120); do
   sleep 5
 done
 adb -s emulator-5556 shell getprop sys.boot_completed | grep -q 1 || { tail -50 /tmp/emulator-2.log; exit 1; }
-adb -s emulator-5556 shell settings put global window_animation_scale 0
-adb -s emulator-5556 shell settings put global transition_animation_scale 0
-adb -s emulator-5556 shell settings put global animator_duration_scale 0
 
 echo "Devices:"
 adb devices
@@ -36,6 +33,30 @@ if [ "$count" -ne 2 ]; then
   echo "::error::Expected 2 emulators, found $count"
   exit 1
 fi
+
+# Both phones must be awake and unlocked, or an activity stops at STARTED
+# instead of RESUMED. The runner only does this for the first phone.
+prepare() {
+  local serial="$1"
+  adb -s "$serial" shell settings put global window_animation_scale 0
+  adb -s "$serial" shell settings put global transition_animation_scale 0
+  adb -s "$serial" shell settings put global animator_duration_scale 0
+  adb -s "$serial" shell svc power stayon true
+  adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
+  adb -s "$serial" shell wm dismiss-keyguard
+  adb -s "$serial" shell input keyevent 82
+  for _ in $(seq 1 30); do
+    if adb -s "$serial" shell dumpsys power | tr -d '\r' | grep -q 'mWakefulness=Awake'; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "::error::$serial did not wake up"
+  return 1
+}
+for serial in $serials; do
+  prepare "$serial"
+done
 
 # Install and run the instrumented tests on each phone separately, so a
 # failure names the phone and no device is silently left out.
