@@ -206,10 +206,17 @@ components:
         id: {type: string, format: uuid}
         child_id: {type: string, format: uuid}
         type: {type: string, enum: [feeding, sleep, diaper, walk, health]}
-        started_at: {type: integer, description: "Milliseconds since the Unix epoch."}
+        started_at:
+          type: integer
+          description: |
+            Milliseconds since the Unix epoch, from 2000-01-01 to 24 hours ahead
+            of the server's clock (a phone clock may run ahead).
         ended_at:
           type: [integer, "null"]
-          description: Empty while a timer runs; equal to started_at for a moment (diaper, health).
+          description: |
+            Empty while a timer runs (feeding, sleep, walk); equal to started_at
+            for a moment (diaper, health). Never before started_at, at most
+            24 hours after it, and at most 24 hours ahead of the server's clock.
         payload:
           description: Depends on type.
           oneOf:

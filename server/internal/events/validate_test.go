@@ -1,0 +1,159 @@
+package events
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+)
+
+var now = time.Date(2026, 12, 22, 20, 0, 0, 0, time.UTC)
+
+const (
+	nowMs = int64(1797969600000) // now in unix ms
+	hour  = int64(3600_000)
+	id1   = "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f"
+	kid   = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f"
+)
+
+func ev(typ string, start int64, end *int64, payload string) Event {
+	return Event{
+		ID: id1, ChildID: kid, Type: typ, StartedAt: start, EndedAt: end,
+		Payload: json.RawMessage(payload), DeviceID: "s26", UpdatedAt: nowMs,
+	}
+}
+
+func p(v int64) *int64 { return &v }
+
+func TestNowConstant(t *testing.T) {
+	if now.UnixMilli() != nowMs {
+		t.Fatalf("nowMs is %d, want %d", nowMs, now.UnixMilli())
+	}
+}
+
+func TestValidEvents(t *testing.T) {
+	s := nowMs - 2*hour
+	cases := []Event{
+		ev("feeding", s, nil, `{"kind":"breast","side":"left"}`),
+		ev("feeding", s, p(s+20*60_000), `{"kind":"breast","side":"both"}`),
+		ev("feeding", s, p(s), `{"kind":"bottle_breastmilk","amount_ml":1}`),
+		ev("feeding", s, p(s), `{"kind":"formula","amount_ml":500}`),
+		ev("feeding", s, p(s+600_000), `{"kind":"solid"}`),
+		ev("sleep", s, nil, `{}`),
+		ev("sleep", s, p(s+24*hour), `{}`),
+		ev("walk", s, p(s+hour), `{}`),
+		ev("diaper", s, p(s), `{"wet":true,"dirty":false}`),
+		ev("diaper", s, p(s), `{"wet":false,"dirty":true,"color":"yellow"}`),
+		ev("health", s, p(s), `{"kind":"rash"}`),
+		ev("health", s, p(s), `{"kind":"fever","temperature_c":38.4,"note":"после прививки"}`),
+		ev("health", s, p(s), `{"kind":"other","temperature_c":34.0,"note":"`+strings.Repeat("я", 2000)+`"}`),
+		ev("health", s, p(s), `{"kind":"fever","temperature_c":43}`),
+		// The earliest accepted time.
+		ev("sleep", 946684800000, nil, `{}`),
+		// Up to 24 hours in the future: a phone clock can run ahead.
+		ev("diaper", nowMs+24*hour, p(nowMs+24*hour), `{"wet":true,"dirty":true}`),
+	}
+	for i, e := range cases {
+		if err := Validate(e, now); err != nil {
+			t.Errorf("case %d (%s %s): %v", i, e.Type, e.Payload, err)
+		}
+	}
+	// A deleted event is checked like any other.
+	d := ev("sleep", s, nil, `{}`)
+	d.Deleted = true
+	if err := Validate(d, now); err != nil {
+		t.Errorf("deleted: %v", err)
+	}
+}
+
+func TestInvalidEvents(t *testing.T) {
+	s := nowMs - 2*hour
+	type tc struct {
+		name  string
+		e     Event
+		field string
+		msg   string
+	}
+	mod := func(f func(*Event)) Event {
+		e := ev("sleep", s, nil, `{}`)
+		f(&e)
+		return e
+	}
+	cases := []tc{
+		{"upper-case id", mod(func(e *Event) { e.ID = strings.ToUpper(id1) }), "id", "must be a lower-case UUID"},
+		{"short id", mod(func(e *Event) { e.ID = "0b8a4c52" }), "id", "must be a lower-case UUID"},
+		{"bad child", mod(func(e *Event) { e.ChildID = "" }), "child_id", "must be a lower-case UUID"},
+		{"type", mod(func(e *Event) { e.Type = "bath" }), "type", "must be one of feeding, sleep, diaper, walk, health"},
+		{"start too old", mod(func(e *Event) { e.StartedAt = 946684799999 }), "started_at", "must be between 2000-01-01 and 24 hours from now"},
+		{"start future", mod(func(e *Event) { e.StartedAt = nowMs + 24*hour + 1 }), "started_at", "must be between 2000-01-01 and 24 hours from now"},
+		{"end before start", mod(func(e *Event) { e.EndedAt = p(s - 1) }), "ended_at", "must not be before started_at"},
+		{"longer than a day", mod(func(e *Event) { e.EndedAt = p(s + 24*hour + 1) }), "ended_at", "must be at most 24 hours after started_at"},
+		{"end future", mod(func(e *Event) { e.StartedAt = nowMs; e.EndedAt = p(nowMs + 24*hour + 1) }), "ended_at", "must not be more than 24 hours from now"},
+		{"no device", mod(func(e *Event) { e.DeviceID = "" }), "device_id", "must be 1 to 64 characters"},
+		{"long device", mod(func(e *Event) { e.DeviceID = strings.Repeat("я", 65) }), "device_id", "must be 1 to 64 characters"},
+		{"updated old", mod(func(e *Event) { e.UpdatedAt = 0 }), "updated_at", "must be between 2000-01-01 and 24 hours from now"},
+		{"updated future", mod(func(e *Event) { e.UpdatedAt = nowMs + 24*hour + 1 }), "updated_at", "must be between 2000-01-01 and 24 hours from now"},
+
+		{"payload null", ev("sleep", s, nil, `null`), "payload", "must be a JSON object"},
+		{"payload array", ev("sleep", s, nil, `[]`), "payload", "must be a JSON object"},
+		{"payload missing", ev("sleep", s, nil, ``), "payload", "must be a JSON object"},
+		{"sleep with key", ev("sleep", s, nil, `{"kind":"nap"}`), "payload.kind", "unknown field"},
+		{"walk with key", ev("walk", s, nil, `{"stroller":true}`), "payload.stroller", "unknown field"},
+
+		{"feeding no kind", ev("feeding", s, nil, `{}`), "payload.kind", "must be one of breast, bottle_breastmilk, formula, solid"},
+		{"feeding bad kind", ev("feeding", s, nil, `{"kind":"juice"}`), "payload.kind", "must be one of breast, bottle_breastmilk, formula, solid"},
+		{"feeding kind number", ev("feeding", s, nil, `{"kind":1}`), "payload.kind", "must be a string"},
+		{"breast no side", ev("feeding", s, nil, `{"kind":"breast"}`), "payload.side", "is required for breast"},
+		{"breast bad side", ev("feeding", s, nil, `{"kind":"breast","side":"middle"}`), "payload.side", "must be one of left, right, both"},
+		{"breast with ml", ev("feeding", s, nil, `{"kind":"breast","side":"left","amount_ml":60}`), "payload.amount_ml", "is only for bottle_breastmilk and formula"},
+		{"bottle no ml", ev("feeding", s, p(s), `{"kind":"formula"}`), "payload.amount_ml", "is required for bottle_breastmilk and formula"},
+		{"bottle 0 ml", ev("feeding", s, p(s), `{"kind":"formula","amount_ml":0}`), "payload.amount_ml", "must be 1 to 500"},
+		{"bottle 501 ml", ev("feeding", s, p(s), `{"kind":"bottle_breastmilk","amount_ml":501}`), "payload.amount_ml", "must be 1 to 500"},
+		{"bottle fractional ml", ev("feeding", s, p(s), `{"kind":"formula","amount_ml":60.5}`), "payload.amount_ml", "must be an integer"},
+		{"bottle ml string", ev("feeding", s, p(s), `{"kind":"formula","amount_ml":"60"}`), "payload.amount_ml", "must be an integer"},
+		{"bottle with side", ev("feeding", s, p(s), `{"kind":"formula","amount_ml":60,"side":"left"}`), "payload.side", "is only for breast"},
+		{"solid with ml", ev("feeding", s, p(s), `{"kind":"solid","amount_ml":60}`), "payload.amount_ml", "is only for bottle_breastmilk and formula"},
+		{"feeding unknown", ev("feeding", s, nil, `{"kind":"breast","side":"left","x":1}`), "payload.x", "unknown field"},
+
+		{"diaper running", ev("diaper", s, nil, `{"wet":true,"dirty":false}`), "ended_at", "must equal started_at"},
+		{"diaper span", ev("diaper", s, p(s+1), `{"wet":true,"dirty":false}`), "ended_at", "must equal started_at"},
+		{"diaper none", ev("diaper", s, p(s), `{"wet":false,"dirty":false}`), "payload", "at least one of wet and dirty must be true"},
+		{"diaper no wet", ev("diaper", s, p(s), `{"dirty":true}`), "payload.wet", "is required"},
+		{"diaper no dirty", ev("diaper", s, p(s), `{"wet":true}`), "payload.dirty", "is required"},
+		{"diaper wet string", ev("diaper", s, p(s), `{"wet":"yes","dirty":true}`), "payload.wet", "must be a boolean"},
+		{"diaper color", ev("diaper", s, p(s), `{"wet":true,"dirty":true,"color":"blue"}`), "payload.color", "must be one of yellow, green, brown, black, red, white, gray, orange"},
+
+		{"health running", ev("health", s, nil, `{"kind":"rash"}`), "ended_at", "must equal started_at"},
+		{"health kind", ev("health", s, p(s), `{"kind":"headache"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, other"},
+		{"health no kind", ev("health", s, p(s), `{"note":"x"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, other"},
+		{"temp low", ev("health", s, p(s), `{"kind":"fever","temperature_c":33.9}`), "payload.temperature_c", "must be 34.0 to 43.0"},
+		{"temp high", ev("health", s, p(s), `{"kind":"fever","temperature_c":43.1}`), "payload.temperature_c", "must be 34.0 to 43.0"},
+		{"temp string", ev("health", s, p(s), `{"kind":"fever","temperature_c":"38"}`), "payload.temperature_c", "must be a number"},
+		{"note long", ev("health", s, p(s), `{"kind":"other","note":"`+strings.Repeat("я", 2001)+`"}`), "payload.note", "must be at most 2000 characters"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := Validate(c.e, now)
+			if err == nil {
+				t.Fatalf("no error, want %s: %s", c.field, c.msg)
+			}
+			if err.Field != c.field || err.Message != c.msg {
+				t.Fatalf("got %s: %s\nwant %s: %s", err.Field, err.Message, c.field, c.msg)
+			}
+		})
+	}
+}
+
+func TestFieldErrorString(t *testing.T) {
+	e := &FieldError{Field: "payload.amount_ml", Message: "must be 1 to 500"}
+	if e.Error() != "payload.amount_ml: must be 1 to 500" {
+		t.Fatalf("got %q", e.Error())
+	}
+	if got := e.Prefix("events[3]"); got.Field != "events[3].payload.amount_ml" || got.Message != e.Message {
+		t.Fatalf("Prefix = %+v", got)
+	}
+	whole := &FieldError{Message: "must be a JSON object"}
+	if got := whole.Prefix("payload"); got.Field != "payload" {
+		t.Fatalf("Prefix of an empty field = %q, want payload", got.Field)
+	}
+}
