@@ -1,0 +1,119 @@
+// Command babylog is the babylog server.
+//
+// Usage:
+//
+//	babylog              run the server
+//	babylog version      print the version
+//	babylog healthcheck  exit 0 if the local server answers /healthz
+//	                     (the container's HEALTHCHECK: the image has no shell)
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	// Time zone data inside the binary: the image has no /usr/share/zoneinfo.
+	_ "time/tzdata"
+
+	"github.com/vetalguru/babylog/server/internal/buildinfo"
+	"github.com/vetalguru/babylog/server/internal/config"
+	"github.com/vetalguru/babylog/server/internal/httpapi"
+)
+
+func main() {
+	os.Exit(run(os.Args[1:]))
+}
+
+func run(args []string) int {
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+
+	cfg, err := config.FromEnv(os.Getenv)
+	if err != nil {
+		log.Error("config", "err", err)
+		return 1
+	}
+
+	if len(args) > 0 {
+		switch args[0] {
+		case "version":
+			info := buildinfo.Current()
+			fmt.Printf("babylog %s (%s), API %s\n", info.Version, info.Commit, info.APIVersion)
+			return 0
+		case "healthcheck":
+			return healthcheck(cfg.Addr)
+		default:
+			fmt.Fprintf(os.Stderr, "unknown command %q\n", args[0])
+			return 2
+		}
+	}
+
+	if err := cfg.EnsureDataDir(); err != nil {
+		log.Error("data dir", "err", err)
+		return 1
+	}
+
+	srv := &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           httpapi.NewHandler(buildinfo.Current(), log),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    16 << 10,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	errc := make(chan error, 1)
+	go func() {
+		log.Info("listening", "addr", cfg.Addr, "version", buildinfo.Version, "data", cfg.DataDir)
+		errc <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errc:
+		if !errors.Is(err, http.ErrServerClosed) {
+			log.Error("serve", "err", err)
+			return 1
+		}
+	case <-ctx.Done():
+		log.Info("shutting down")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			log.Error("shutdown", "err", err)
+			return 1
+		}
+	}
+	return 0
+}
+
+// healthcheck asks the server on this machine for /healthz.
+func healthcheck(addr string) int {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintln(os.Stderr, "status", resp.StatusCode)
+		return 1
+	}
+	return 0
+}
