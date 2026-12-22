@@ -91,4 +91,15 @@ class SignInTest {
         assertEquals(first, Settings(ApplicationProvider.getApplicationContext()).deviceId)
         assertNotEquals("", first)
     }
+
+    @Test
+    fun themeSettingsDefaultAndPersist() {
+        assertEquals(ThemeMode.SYSTEM, settings.themeMode)
+        assertEquals(false, settings.redNight)
+        settings.themeMode = ThemeMode.DARK
+        settings.redNight = true
+        val again = Settings(ApplicationProvider.getApplicationContext())
+        assertEquals(ThemeMode.DARK, again.themeMode)
+        assertEquals(true, again.redNight)
+    }
 }

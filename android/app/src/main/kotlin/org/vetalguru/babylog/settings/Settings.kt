@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import java.util.UUID
 import org.vetalguru.babylog.net.User
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 /** Who is signed in on this phone, and where. */
 data class Session(val serverUrl: String, val token: String, val user: User)
 
@@ -52,6 +54,16 @@ class Settings(context: Context) {
             .commit()
     }
 
+    /** Light, dark, or follow the system. */
+    var themeMode: ThemeMode
+        get() = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM)
+        set(v) { prefs.edit().putString(KEY_THEME, v.name).commit() }
+
+    /** Red, dim colours for night feedings; applies only while the theme is dark. */
+    var redNight: Boolean
+        get() = prefs.getBoolean(KEY_RED_NIGHT, false)
+        set(v) { prefs.edit().putBoolean(KEY_RED_NIGHT, v).commit() }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -65,5 +77,7 @@ class Settings(context: Context) {
         const val KEY_LOGIN = "login"
         const val KEY_NAME = "display_name"
         const val KEY_HOUSEHOLD = "household_id"
+        const val KEY_THEME = "theme_mode"
+        const val KEY_RED_NIGHT = "red_night"
     }
 }

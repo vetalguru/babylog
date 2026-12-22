@@ -60,7 +60,9 @@ class MainActivity : ComponentActivity() {
         syncNow()
 
         setContent {
-            BabylogTheme {
+            var themeMode by remember { mutableStateOf(settings.themeMode) }
+            var redNight by remember { mutableStateOf(settings.redNight) }
+            BabylogTheme(themeMode, redNight) {
                 var session by remember { mutableStateOf(settings.session) }
                 val s = session
                 if (s == null) {
@@ -77,6 +79,14 @@ class MainActivity : ComponentActivity() {
                             session = null
                         },
                         onChanged = { syncNow() },
+                        themeMode = themeMode,
+                        redNight = redNight,
+                        onTheme = { m, r ->
+                            settings.themeMode = m
+                            settings.redNight = r
+                            themeMode = m
+                            redNight = r
+                        },
                     )
                 }
             }

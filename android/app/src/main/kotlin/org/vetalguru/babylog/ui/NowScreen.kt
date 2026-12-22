@@ -20,6 +20,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -47,6 +48,7 @@ import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.settings.ThemeMode
 
 /** What the "now" screen shows; read from the phone's database. */
 data class NowState(
@@ -72,6 +74,9 @@ fun NowScreen(
     version: String,
     onSignOut: () -> Unit,
     onChanged: () -> Unit = {},
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    redNight: Boolean = false,
+    onTheme: (ThemeMode, Boolean) -> Unit = { _, _ -> },
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -154,6 +159,7 @@ fun NowScreen(
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
             }
+            ThemeSettings(wide, themeMode, redNight, onTheme)
             Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.app_version, version), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("app_version"))
             TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
@@ -167,6 +173,32 @@ fun NowScreen(
                     dialog = null
                     act { recorder.health(child.id, kind, temp, note) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSettings(modifier: Modifier, mode: ThemeMode, redNight: Boolean, onTheme: (ThemeMode, Boolean) -> Unit) {
+    Card(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((m, label) in listOf(
+                    ThemeMode.SYSTEM to R.string.theme_system,
+                    ThemeMode.LIGHT to R.string.theme_light,
+                    ThemeMode.DARK to R.string.theme_dark,
+                )) {
+                    FilterChip(mode == m, { onTheme(m, redNight) }, label = { Text(stringResource(label)) },
+                        modifier = Modifier.testTag("theme_${m.name.lowercase()}"))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.theme_red_night))
+                    Text(stringResource(R.string.theme_red_night_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = redNight, onCheckedChange = { onTheme(mode, it) }, modifier = Modifier.testTag("red_night"))
             }
         }
     }
