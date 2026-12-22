@@ -22,7 +22,7 @@ test.
 - [x] I keep the pediatricians' contacts and call, text or open Telegram
       with one tap; both phones see the same contacts.
 - [x] I share the day's summary with the doctor.
-- [ ] I attach photos to a record, mark a photo as a problem and send
+- [x] I attach photos to a record, mark a photo as a problem and send
       problem photos to the doctor via Telegram.
 - [ ] The server runs on the NAS, reachable over Tailscale, with a nightly
       backup (needs the owner's go-ahead for the install).

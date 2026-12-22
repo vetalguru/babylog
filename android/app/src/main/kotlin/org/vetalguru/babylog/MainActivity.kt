@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Rules
+import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
@@ -30,7 +31,8 @@ class MainActivity : ComponentActivity() {
         val settings = Settings(applicationContext)
         val clock = { System.currentTimeMillis() }
         val store = LocalStore(db, clock)
-        val recorder = Recorder(store, settings.deviceId, clock)
+        val photoFiles = PhotoFiles.of(applicationContext)
+        val recorder = Recorder(store, settings.deviceId, clock, photoFiles = photoFiles)
         // Plain HTTP only in debug builds (the emulator's test server).
         val signIn = SignIn(
             settings,
@@ -60,7 +62,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     NowScreen(
-                        store = store, recorder = recorder, now = clock,
+                        store = store, recorder = recorder, now = clock, photoFiles = photoFiles,
                         signedInAs = s.user.displayName, version = version,
                         onSignOut = {
                             SyncWorker.cancelAll(applicationContext)

@@ -204,6 +204,7 @@ fun EditEventDialog(
     onDismiss: () -> Unit,
     onSave: (startedAt: Long, endedAt: Long?, payload: JsonElement) -> Unit,
     onDelete: () -> Unit,
+    photos: @Composable () -> Unit = {},
 ) {
     val p = event.payload.obj()
     val moment = event.type == "diaper" || event.type == "health"
@@ -333,6 +334,7 @@ fun EditEventDialog(
                         OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
                     }
                 }
+                photos()
                 TextButton(
                     onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
                     modifier = Modifier.testTag("edit_delete"),

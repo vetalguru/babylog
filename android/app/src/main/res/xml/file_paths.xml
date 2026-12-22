@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app's FileProvider may hand out: the camera's new picture and
+     the stored photos, nothing else. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <files-path name="photos" path="photos/" />
+</paths>

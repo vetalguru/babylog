@@ -9,6 +9,11 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: photos of a record (a rash, a diaper) from the camera or the
+  gallery, stored at 2048 px without EXIF data; a photo can be marked as a
+  problem with a note and sent in Telegram. Both phones get the photo: the
+  record syncs, then the file goes up and the other phone fetches it.
+  Database version 3. E2E: phone B sends a photo, phone A gets the file.
 - Deploy, option A for the phones: Tailscale in a container next to
   babylog, HTTPS on `babylog.<tailnet>.ts.net` (`deploy/tailscale`); CI
   starts it with the same limits.

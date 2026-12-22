@@ -21,7 +21,7 @@ complexity:
     # The local store, its DAO and the recorder are the app's one place for
     # each kind of record.
     thresholdInFiles: 20
-    thresholdInClasses: 20
+    thresholdInClasses: 25
     thresholdInInterfaces: 20
     ignorePrivate: true
 style:
