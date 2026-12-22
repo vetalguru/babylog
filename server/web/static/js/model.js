@@ -167,3 +167,8 @@ export function resolveLook(theme, redNight, systemDark) {
   if (!dark) return "light";
   return redNight ? "red" : "dark";
 }
+
+// Millimetres as centimetres with one decimal, as the app shows them: 525 -> "52.5".
+export function cm(mm) {
+  return `${Math.trunc(mm / 10)}.${mm % 10}`;
+}

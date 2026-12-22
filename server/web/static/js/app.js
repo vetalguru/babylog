@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -226,6 +226,13 @@ function describe(e) {
       const parts = [L(p.kind)];
       if (p.temperature_c != null) parts.push(L("temp", { t: p.temperature_c.toFixed(1) }));
       if (p.note) parts.push(p.note);
+      return parts.join(", ");
+    }
+    case "growth": {
+      const parts = [];
+      if (p.weight_g != null) parts.push(L("grams", { n: p.weight_g }));
+      if (p.length_mm != null) parts.push(L("cm", { n: cm(p.length_mm) }));
+      if (p.head_mm != null) parts.push(L("head_cm", { n: cm(p.head_mm) }));
       return parts.join(", ");
     }
     default:

@@ -147,4 +147,11 @@
 
     <!-- More than one child -->
     <string name="child_add_another">Add another child</string>
+    <string name="now_growth">Growth</string>
+    <string name="growth_weight">Weight, g</string>
+    <string name="growth_length">Length, cm</string>
+    <string name="growth_head">Head, cm</string>
+    <string name="desc_growth_weight">%1$d g</string>
+    <string name="desc_growth_length">%1$s cm</string>
+    <string name="desc_growth_head">head %1$s cm</string>
 </resources>

@@ -142,6 +142,17 @@ class Recorder(
         },
     )
 
+    /** A growth measurement: weight in grams, length and head circumference in millimetres. */
+    suspend fun growth(childId: String, weightG: Int?, lengthMm: Int?, headMm: Int?): Event = moment(
+        childId,
+        "growth",
+        buildJsonObject {
+            weightG?.let { put("weight_g", JsonPrimitive(it)) }
+            lengthMm?.let { put("length_mm", JsonPrimitive(it)) }
+            headMm?.let { put("head_mm", JsonPrimitive(it)) }
+        },
+    )
+
     /**
      * Changes a record's times and details, made on this phone or the other
      * one. The server's rules apply (end not before start, a moment has its

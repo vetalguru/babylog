@@ -33,6 +33,13 @@ object Rules {
     /** Health notes, in characters. */
     const val MAX_NOTE = 2000
 
+    const val MIN_WEIGHT_G = 300L
+    const val MAX_WEIGHT_G = 30_000L
+    const val MIN_LENGTH_MM = 300L
+    const val MAX_LENGTH_MM = 1_300L
+    const val MIN_HEAD_MM = 200L
+    const val MAX_HEAD_MM = 600L
+
     /** The largest photo file the server keeps, in bytes. */
     const val MAX_PHOTO_BYTES = 8L * 1024 * 1024
     const val MIN_TEMP_C = 34.0
@@ -52,8 +59,8 @@ object Rules {
         if (!uuid.matches(e.childId)) return fail("child_id", "must be a lower-case UUID")
         val moment = when (e.type) {
             "feeding", "sleep", "walk" -> false
-            "diaper", "health" -> true
-            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health")
+            "diaper", "health", "growth" -> true
+            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth")
         }
         if (e.startedAt < MIN_TIME || e.startedAt > limit) {
             return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -144,6 +151,7 @@ object Rules {
             "feeding" -> setOf("kind", "side", "amount_ml")
             "diaper" -> setOf("wet", "dirty", "color")
             "health" -> setOf("kind", "temperature_c", "note")
+            "growth" -> GROWTH.map { it.key }.toSet()
             else -> emptySet()
         }
         o.keys.sorted().firstOrNull { it !in allowed }?.let { return fail(it, "unknown field") }
@@ -151,8 +159,32 @@ object Rules {
             "feeding" -> feeding(o)
             "diaper" -> diaper(o)
             "health" -> health(o)
+            "growth" -> growth(o)
             else -> null
         }
+    }
+
+    /** A growth field and its range: weight in grams, length and head in millimetres. */
+    data class GrowthRange(val key: String, val min: Long, val max: Long)
+
+    /** A premature newborn to a five-year-old, as on the server. */
+    val GROWTH = listOf(
+        GrowthRange("weight_g", MIN_WEIGHT_G, MAX_WEIGHT_G),
+        GrowthRange("length_mm", MIN_LENGTH_MM, MAX_LENGTH_MM),
+        GrowthRange("head_mm", MIN_HEAD_MM, MAX_HEAD_MM),
+    )
+
+    private fun growth(o: JsonObject): FieldError? {
+        var seen = 0
+        for (r in GROWTH) {
+            when (val v = integer(o, r.key)) {
+                is Read.Absent -> continue
+                is Read.Wrong -> return v.error
+                is Read.Present -> if (v.value !in r.min..r.max) return fail(r.key, "must be ${r.min} to ${r.max}")
+            }
+            seen++
+        }
+        return if (seen == 0) fail("", "at least one of weight_g, length_mm and head_mm is required") else null
     }
 
     /** A value read from the payload: absent, present, or of the wrong type. */

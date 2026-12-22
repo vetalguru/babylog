@@ -89,6 +89,22 @@ class RecorderTest {
             rec.health(kid, "fever", 38.2, "  после прививки ").payload.toString(),
         )
         assertEquals("""{"kind":"rash"}""", rec.health(kid, "rash", null, "   ").payload.toString())
+        val g = rec.growth(kid, 3450, 525, 350)
+        assertEquals("""{"weight_g":3450,"length_mm":525,"head_mm":350}""", g.payload.toString())
+        assertEquals(g.startedAt, g.endedAt)
+        assertEquals("""{"head_mm":350}""", rec.growth(kid, null, null, 350).payload.toString())
+    }
+
+    @Test
+    fun aGrowthRecordNeedsAValueInRange() = runTest {
+        assertEquals(
+            FieldError("payload", "at least one of weight_g, length_mm and head_mm is required"),
+            assertFailsWith<InvalidRecordException> { rec.growth(kid, null, null, null) }.error,
+        )
+        assertEquals(
+            FieldError("payload.weight_g", "must be 300 to 30000"),
+            assertFailsWith<InvalidRecordException> { rec.growth(kid, 34_500, null, null) }.error,
+        )
     }
 
     @Test

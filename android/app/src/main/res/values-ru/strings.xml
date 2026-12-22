@@ -146,4 +146,11 @@
 
     <!-- More than one child -->
     <string name="child_add_another">Добавить ещё ребёнка</string>
+    <string name="now_growth">Рост и вес</string>
+    <string name="growth_weight">Вес, г</string>
+    <string name="growth_length">Рост, см</string>
+    <string name="growth_head">Окружность головы, см</string>
+    <string name="desc_growth_weight">%1$d г</string>
+    <string name="desc_growth_length">%1$s см</string>
+    <string name="desc_growth_head">голова %1$s см</string>
 </resources>

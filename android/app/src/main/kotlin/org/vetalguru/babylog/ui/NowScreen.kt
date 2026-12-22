@@ -198,7 +198,10 @@ fun NowScreen(
             ButtonRow(wide) {
                 Big(R.string.now_sleep, "sleep") { act { recorder.startSleep(child.id) } }
                 Big(R.string.now_walk, "walk") { act { recorder.startWalk(child.id) } }
+            }
+            ButtonRow(wide) {
                 Big(R.string.now_health, "health") { dialog = "health" }
+                Big(R.string.now_growth, "growth") { dialog = "growth" }
             }
             ButtonRow(wide) {
                 Big(R.string.now_wet, "wet") { act { recorder.diaper(child.id, wet = true, dirty = false) } }
@@ -275,6 +278,11 @@ fun NowScreen(
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->
                     dialog = null
                     act { recorder.health(child.id, kind, temp, note) }
+                }
+
+                "growth" -> GrowthDialog(onDismiss = { dialog = null }) { weight, length, head ->
+                    dialog = null
+                    act { recorder.growth(child.id, weight, length, head) }
                 }
             }
         }
@@ -393,6 +401,56 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
         },
         confirmButton = {
             TextButton(onClick = { onSave(kind, ml.toIntOrNull() ?: 0) }, modifier = Modifier.testTag("bottle_save")) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+@Composable
+private fun GrowthDialog(onDismiss: () -> Unit, onSave: (Int?, Int?, Int?) -> Unit) {
+    var weight by remember { mutableStateOf("") }
+    var length by remember { mutableStateOf("") }
+    var head by remember { mutableStateOf("") }
+    val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    val cm = { v: String -> v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(5) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.now_growth)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    weight,
+                    { v -> weight = v.filter { it.isDigit() }.take(5) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.growth_weight)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("growth_weight"),
+                )
+                OutlinedTextField(
+                    length,
+                    { length = cm(it) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.growth_length)) },
+                    keyboardOptions = decimal,
+                    modifier = Modifier.testTag("growth_length"),
+                )
+                OutlinedTextField(
+                    head,
+                    { head = cm(it) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.growth_head)) },
+                    keyboardOptions = decimal,
+                    modifier = Modifier.testTag("growth_head"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(GrowthText.grams(weight), GrowthText.cmToMm(length), GrowthText.cmToMm(head)) },
+                modifier = Modifier.testTag("growth_save"),
+            ) {
                 Text(stringResource(R.string.now_save))
             }
         },
