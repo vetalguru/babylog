@@ -218,8 +218,8 @@ func TestUpgradeFromSchema1(t *testing.T) {
 	}
 }
 
-// Schema 4 rebuilds the events table for the growth type: the records, their
-// cursor and the indexes stay, the type check still holds.
+// Schema 4 rebuilds the events table so that new types need no migration:
+// the records, their cursor and the indexes stay.
 func TestUpgradeFromSchema3KeepsEvents(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "babylog.db")
@@ -263,8 +263,8 @@ func TestUpgradeFromSchema3KeepsEvents(t *testing.T) {
 	if _, err := s.DB.Exec(insert, "g", "growth", 3); err != nil {
 		t.Fatalf("growth after upgrade: %v", err)
 	}
-	if _, err := s.DB.Exec(insert, "b", "bath", 4); err == nil {
-		t.Fatal("type bath was accepted")
+	if _, err := s.DB.Exec(insert, "x", "", 4); err == nil {
+		t.Fatal("an empty type was accepted")
 	}
 	var indexes int
 	if err := s.DB.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type = 'index'

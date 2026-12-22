@@ -112,7 +112,7 @@ CREATE TABLE events_new (
 	id             TEXT    PRIMARY KEY,
 	household_id   INTEGER NOT NULL REFERENCES households(id),
 	child_id       TEXT    NOT NULL REFERENCES children(id),
-	type           TEXT    NOT NULL CHECK (type IN ('feeding', 'sleep', 'diaper', 'walk', 'health', 'growth')),
+	type           TEXT    NOT NULL CHECK (length(type) BETWEEN 1 AND 32),
 	started_at     INTEGER NOT NULL,
 	ended_at       INTEGER,
 	payload        TEXT    NOT NULL,
