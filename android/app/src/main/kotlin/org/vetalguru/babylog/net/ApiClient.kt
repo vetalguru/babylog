@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.model.WireJson
 
 @Serializable
