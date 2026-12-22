@@ -12,6 +12,8 @@ feature is written.
 - [x] Android app skeleton: Kotlin, Compose, Material 3, version on screen
 - [x] CI: Go tests and lint, image build, Android lint, tests and debug APK,
       secrets scan, VERSION check
+- [x] CI E2E job: two emulators per Android version + the server container
+- [x] Languages: English, Ukrainian, Russian
 - [ ] NAS check over SSH (by hand): `getconf PAGESIZE`, `free -m`,
       Container Station version, `docker info`
 - [ ] First run of the image in Container Station on the TS-431P
