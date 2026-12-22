@@ -93,7 +93,7 @@ fi
 first=$(echo "$serials" | sed -n 1p)
 second=$(echo "$serials" | sed -n 2p)
 run_phase() {
-  local serial="$1" phase="$2" out
+  local serial="$1" phase="$2" out code
   echo "::group::Two-phone sync, phase $phase on $serial"
   out=$(adb -s "$serial" shell am instrument -w -r \
     -e serverUrl http://10.0.2.2:8080 -e phase "$phase" \
@@ -107,6 +107,18 @@ run_phase() {
     echo "$out" | tail -60
     exit 1
   fi
+  # A skipped test counts as OK too, so check that this phase really ran:
+  # its last status code must be 0 (passed), not -4 (assumption failed).
+  code=$(echo "$out" | tr -d '\r' | awk -v p="phase${phase}_" '
+    /^INSTRUMENTATION_STATUS: test=/ { t = substr($0, index($0, "=") + 1) }
+    /^INSTRUMENTATION_STATUS_CODE: / { if (index(t, p) == 1) c = $2 }
+    END { print c }')
+  if [ "$code" != "0" ]; then
+    echo "::error::Two-phone sync phase $phase did not run on $serial (status code '$code')"
+    echo "$out" | tail -60
+    exit 1
+  fi
+  echo "phase $phase on $serial: passed"
 }
 run_phase "$first" 1
 run_phase "$second" 2
