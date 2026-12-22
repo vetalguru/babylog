@@ -10,5 +10,8 @@ Conventional Commits messages of each release.
 ### Added
 
 - Repository skeleton: server, Android app, API contract, CI.
+- Server: SQLite storage with numbered migrations.
+- Server: users and households, sign-in with one token per device
+  (`POST /api/v1/auth/login`), and the `babylog adduser` command.
 - Server: rules every event must meet (types, times, payloads), with
   the wrong field named.

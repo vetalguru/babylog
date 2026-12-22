@@ -3,14 +3,27 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/vetalguru/babylog/server/internal/buildinfo"
+	"github.com/vetalguru/babylog/server/internal/store"
 )
 
-// NewHandler returns the HTTP handler of the server.
-func NewHandler(info buildinfo.Info, log *slog.Logger) http.Handler {
+type api struct {
+	store *store.Store
+	now   func() time.Time
+	log   *slog.Logger
+}
+
+// NewHandler returns the HTTP handler of the server. now is the clock, so
+// tests can fix it.
+func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time) http.Handler {
+	a := &api{store: st, now: now, log: log}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -19,18 +32,54 @@ func NewHandler(info buildinfo.Info, log *slog.Logger) http.Handler {
 	})
 
 	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, log, http.StatusOK, info)
+		a.writeJSON(w, http.StatusOK, info)
 	})
+
+	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 
 	return securityHeaders(mux)
 }
 
-func writeJSON(w http.ResponseWriter, log *slog.Logger, status int, v any) {
+// apiError is the body of every error response.
+type apiError struct {
+	Error   string `json:"error"`
+	Field   string `json:"field,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+func (a *api) writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
-		log.Error("write response", "err", err)
+		a.log.Error("write response", "err", err)
 	}
+}
+
+func (a *api) fail(w http.ResponseWriter, status int, e apiError) {
+	a.writeJSON(w, status, e)
+}
+
+// readJSON decodes exactly one JSON object of at most limit bytes into v,
+// refusing unknown keys. It writes the error response itself and returns
+// false when the body is not acceptable.
+func (a *api) readJSON(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	dec.DisallowUnknownFields()
+	err := dec.Decode(v)
+	if err == nil {
+		if dec.Decode(&struct{}{}) != io.EOF {
+			a.fail(w, http.StatusBadRequest, apiError{Error: "bad_json", Message: "one JSON object expected"})
+			return false
+		}
+		return true
+	}
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		a.fail(w, http.StatusRequestEntityTooLarge, apiError{Error: "too_large", Message: fmt.Sprintf("request body is larger than %d bytes", limit)})
+		return false
+	}
+	a.fail(w, http.StatusBadRequest, apiError{Error: "bad_json", Message: err.Error()})
+	return false
 }
 
 // securityHeaders adds the headers every response carries.

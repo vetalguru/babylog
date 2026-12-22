@@ -6,6 +6,8 @@
 //	babylog version      print the version
 //	babylog healthcheck  exit 0 if the local server answers /healthz
 //	                     (the container's HEALTHCHECK: the image has no shell)
+//	babylog adduser ...  add a user (see "babylog adduser" for the flags);
+//	                     the password is read from stdin
 package main
 
 import (
@@ -26,6 +28,7 @@ import (
 	"github.com/vetalguru/babylog/server/internal/buildinfo"
 	"github.com/vetalguru/babylog/server/internal/config"
 	"github.com/vetalguru/babylog/server/internal/httpapi"
+	"github.com/vetalguru/babylog/server/internal/store"
 )
 
 func main() {
@@ -49,6 +52,12 @@ func run(args []string) int {
 			return 0
 		case "healthcheck":
 			return healthcheck(cfg.Addr)
+		case "adduser":
+			if err := cfg.EnsureDataDir(); err != nil {
+				log.Error("data dir", "err", err)
+				return 1
+			}
+			return addUser(context.Background(), args[1:], os.Stdin, os.Stdout, os.Stderr, cfg.DBPath(), time.Now().UTC())
 		default:
 			fmt.Fprintf(os.Stderr, "unknown command %q\n", args[0])
 			return 2
@@ -60,9 +69,16 @@ func run(args []string) int {
 		return 1
 	}
 
+	st, err := store.Open(context.Background(), cfg.DBPath())
+	if err != nil {
+		log.Error("database", "err", err)
+		return 1
+	}
+	defer st.Close()
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpapi.NewHandler(buildinfo.Current(), log),
+		Handler:           httpapi.NewHandler(buildinfo.Current(), log, st, func() time.Time { return time.Now().UTC() }),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

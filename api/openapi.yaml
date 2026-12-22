@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.2.0
+  version: 0.2.1
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -64,8 +64,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "422":
           $ref: "#/components/responses/Invalid"
   /api/v1/sync:
@@ -93,8 +97,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SyncResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "422":
           $ref: "#/components/responses/Invalid"
 components:
@@ -103,6 +111,18 @@ components:
       type: http
       scheme: bearer
   responses:
+    BadRequest:
+      description: The body is not one JSON object, or has a key the schema does not list.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooLarge:
+      description: The body is larger than the endpoint accepts.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     Unauthorized:
       description: Missing, unknown or revoked token, or wrong login or password.
       content:
@@ -138,7 +158,8 @@ components:
       properties:
         error:
           type: string
-          description: Machine-readable code, such as invalid_field or unauthorized.
+          description: Machine-readable code.
+          enum: [bad_json, too_large, unauthorized, invalid_field, internal]
         field:
           type: string
           description: The JSON path of the wrong field, for 422.
