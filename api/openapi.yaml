@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -11,6 +11,8 @@ info:
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
+security:
+  - token: []
 servers:
   - url: http://localhost:8080
     description: Local development
@@ -19,6 +21,7 @@ paths:
     get:
       summary: Liveness check
       operationId: healthz
+      security: []
       responses:
         "200":
           description: The server is up.
@@ -32,6 +35,7 @@ paths:
       summary: Server version
       description: The app reads it to show the server version and to check compatibility.
       operationId: getVersion
+      security: []
       responses:
         "200":
           description: Build information of the server.
@@ -39,7 +43,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VersionInfo"
+  /api/v1/auth/login:
+    post:
+      summary: Sign in on a device
+      description: |
+        Returns a token for this device. The server stores only its SHA-256.
+        Users are created on the server (`babylog adduser`); there is no sign-up.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /api/v1/sync:
+    post:
+      summary: Push this device's changes and pull everything newer than the cursor
+      description: |
+        Children and events are created and changed on the phones and synced
+        here. For each record the server keeps the version with the later
+        `updated_at`; on a tie the larger `device_id` wins. A delete is a
+        change with `deleted: true`. Every accepted change gets the next
+        `server_seq`. The response holds every record of the caller's
+        household with `server_seq` greater than `since`, the device's own
+        accepted changes included, and the new cursor.
+      operationId: sync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncRequest"
+      responses:
+        "200":
+          description: Changes applied and the newer records.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Invalid"
 components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Missing, unknown or revoked token, or wrong login or password.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Invalid:
+      description: The request is well-formed JSON but a field is wrong.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     VersionInfo:
       type: object
@@ -57,3 +132,125 @@ components:
           type: string
           description: Major version of the REST API.
           enum: [v1]
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Machine-readable code, such as invalid_field or unauthorized.
+        field:
+          type: string
+          description: The JSON path of the wrong field, for 422.
+          example: events[0].payload.amount_ml
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [login, password, device_name]
+      properties:
+        login: {type: string, minLength: 1, maxLength: 64}
+        password: {type: string, minLength: 1, maxLength: 256}
+        device_name: {type: string, minLength: 1, maxLength: 64, example: Galaxy S26 Ultra}
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: {type: string, description: "Bearer token for this device."}
+        user:
+          $ref: "#/components/schemas/User"
+    User:
+      type: object
+      required: [id, login, display_name, household_id]
+      properties:
+        id: {type: integer}
+        login: {type: string}
+        display_name: {type: string}
+        household_id: {type: integer}
+    Child:
+      type: object
+      required: [id, name, updated_at, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, minLength: 1, maxLength: 64}
+        birth_date: {type: string, format: date}
+        sex: {type: string, enum: [female, male]}
+        updated_at: {type: integer, description: "Milliseconds since the Unix epoch, set by the device."}
+        deleted: {type: boolean}
+        server_seq: {type: integer, readOnly: true}
+    Event:
+      type: object
+      required: [id, child_id, type, started_at, payload, device_id, updated_at, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        child_id: {type: string, format: uuid}
+        type: {type: string, enum: [feeding, sleep, diaper, walk, health]}
+        started_at: {type: integer, description: "Milliseconds since the Unix epoch."}
+        ended_at:
+          type: [integer, "null"]
+          description: Empty while a timer runs; equal to started_at for a moment (diaper, health).
+        payload:
+          description: Depends on type.
+          oneOf:
+            - $ref: "#/components/schemas/FeedingPayload"
+            - $ref: "#/components/schemas/DiaperPayload"
+            - $ref: "#/components/schemas/HealthPayload"
+            - $ref: "#/components/schemas/EmptyPayload"
+        author_user_id: {type: integer, readOnly: true}
+        device_id: {type: string, minLength: 1, maxLength: 64}
+        updated_at: {type: integer}
+        deleted: {type: boolean}
+        server_seq: {type: integer, readOnly: true}
+    FeedingPayload:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [breast, bottle_breastmilk, formula, solid]}
+        side: {type: string, enum: [left, right, both], description: "Required for breast, absent otherwise."}
+        amount_ml: {type: integer, minimum: 1, maximum: 500, description: "Required for bottle_breastmilk and formula."}
+    DiaperPayload:
+      type: object
+      required: [wet, dirty]
+      additionalProperties: false
+      properties:
+        wet: {type: boolean}
+        dirty: {type: boolean}
+        color: {type: string, enum: [yellow, green, brown, black, red, white, gray, orange]}
+      description: At least one of wet and dirty is true.
+    HealthPayload:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [rash, fever, vomiting, cough, other]}
+        temperature_c: {type: number, minimum: 34.0, maximum: 43.0}
+        note: {type: string, maxLength: 2000}
+    EmptyPayload:
+      type: object
+      additionalProperties: false
+      description: For sleep and walk.
+    SyncRequest:
+      type: object
+      required: [since, children, events]
+      properties:
+        since: {type: integer, minimum: 0, description: "The cursor from the previous sync, 0 the first time."}
+        children:
+          type: array
+          maxItems: 1000
+          items: {$ref: "#/components/schemas/Child"}
+        events:
+          type: array
+          maxItems: 1000
+          items: {$ref: "#/components/schemas/Event"}
+    SyncResponse:
+      type: object
+      required: [cursor, children, events]
+      properties:
+        cursor: {type: integer}
+        children:
+          type: array
+          items: {$ref: "#/components/schemas/Child"}
+        events:
+          type: array
+          items: {$ref: "#/components/schemas/Event"}

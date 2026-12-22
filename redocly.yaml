@@ -1,0 +1,8 @@
+# Lint rules for api/openapi.yaml (CI job "API: OpenAPI lint").
+extends:
+  - recommended
+rules:
+  # The only server in the contract is the local development one.
+  no-server-example.com: off
+  # /healthz and /api/version take no input and need no token: they have no 4XX.
+  operation-4xx-response: off
