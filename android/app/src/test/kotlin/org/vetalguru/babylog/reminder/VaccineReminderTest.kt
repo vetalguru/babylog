@@ -78,7 +78,7 @@ class VaccineReminderTest {
 
     @Test
     fun remindsOnceForEachDoseThatComesDue() = runTest {
-        store.saveChild(Child(id = kid, name = "Sofiia", birthDate = "2026-10-01", deviceId = "s26", updatedAt = 1))
+        store.saveChild(Child(id = kid, name = "Sofiia", birthDate = "2026-10-01", deviceId = "s26", updatedAt = at("2026-12-22T00:00:00Z")))
         given("BCG", at("2026-10-03T08:00:00Z"))
         val ten = at("2026-12-23T08:00:00Z") // 10:00 Kyiv; the first six-in-one dose is due since Dec 1
         assertEquals(true, VaccineReminder.remindIfDue(context, store, ten, kyiv))
@@ -94,10 +94,10 @@ class VaccineReminderTest {
 
     @Test
     fun nothingWhenOffWhenGivenOrWithoutABirthDate() = runTest {
-        store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = 1))
+        store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = at("2026-12-22T00:00:00Z")))
         val ten = at("2026-12-23T08:00:00Z")
         assertEquals(false, VaccineReminder.remindIfDue(context, store, ten, kyiv), "no birth date")
-        store.saveChild(Child(id = kid, name = "A", birthDate = "2026-10-01", deviceId = "s26", updatedAt = 2))
+        store.saveChild(Child(id = kid, name = "A", birthDate = "2026-10-01", deviceId = "s26", updatedAt = at("2026-12-22T00:00:01Z")))
         given("БЦЖ", at("2026-10-03T08:00:00Z"))
         given("Hexaxim", at("2026-12-02T08:00:00Z"))
         assertEquals(false, VaccineReminder.remindIfDue(context, store, ten, kyiv), "all given")
