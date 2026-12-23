@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -386,6 +386,19 @@ function photoViewer() {
     p.problem || p.note ? h("p", { class: p.problem ? "problem" : "", text: [p.problem ? L("photo_problem") : "", p.note ?? ""].filter(Boolean).join(": ") }) : null);
 }
 
+/** Every vaccination given, newest first, with its date. */
+function vaccinesView(events, childId) {
+  const list = vaccinesOf(events, childId);
+  if (!list.length) return null;
+  const date = (t) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric" }).format(t);
+  return h("section", { class: "vaccines" }, h("h2", { text: L("vaccines") }),
+    h("ol", { class: "events" }, list.map((e) => h("li", { class: "t-vaccine" },
+      h("span", { class: "dot", "aria-hidden": "true" }),
+      h("time", { text: date(e.started_at) }),
+      h("span", { class: "what", text: describe(e) }),
+      h("span", { class: "dur" })))));
+}
+
 function settingsView() {
   const select = (label, value, options, onchange) => h("label", { class: "row" },
     h("span", { text: label }),
@@ -442,6 +455,7 @@ function dashboardView(now) {
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
       state.panel ? null : growthView(events, child.id),
+      state.panel ? null : vaccinesView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));
 }
 

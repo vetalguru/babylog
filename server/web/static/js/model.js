@@ -212,3 +212,8 @@ export function photosOf(photos, eventId) {
     .filter((p) => !p.deleted && p.uploaded && p.event_id === eventId)
     .sort((a, b) => a.taken_at - b.taken_at || (a.id < b.id ? -1 : 1));
 }
+
+/** A child's vaccinations, newest first. */
+export function vaccinesOf(events, childId) {
+  return live(events, childId).filter((e) => e.type === "vaccine").sort(newestFirst);
+}
