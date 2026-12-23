@@ -169,4 +169,5 @@
     <string name="week_sleep">Sleep</string>
     <string name="week_feedings">Feedings</string>
     <string name="week_diapers">Diapers</string>
+    <string name="signin_problem_too_many_attempts">Too many wrong passwords. Try again later (at most 15 minutes).</string>
 </resources>
