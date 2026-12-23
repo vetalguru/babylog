@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -170,11 +171,13 @@ class TabsTest {
 
         compose.onNodeWithTag("tab_charts").performClick()
         compose.waitForTag("weeks")
+        compose.onNodeWithTag("hint_charts").assertDoesNotExist()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
         compose.onNodeWithTag("tab_health").performClick()
         compose.waitForTag("growth")
         compose.onNodeWithTag("btn_growth").assertExists()
+        compose.onNodeWithTag("hint_growth_who").assertExists()
         compose.onNodeWithTag("health_vaccines").performClick()
         compose.waitForTag("vaccine_plan")
         compose.onNodeWithTag("growth").assertDoesNotExist()
@@ -185,6 +188,14 @@ class TabsTest {
         compose.onNodeWithTag("contacts").assertExists()
 
         compose.onNodeWithTag("tab_more").performClick()
+        compose.waitForTag("child_row")
+        // Girl or boy can be added later, for the WHO percentiles.
+        compose.onNodeWithTag("child_edit").performClick()
+        compose.waitForTag("child_sex_female")
+        compose.onNodeWithTag("child_sex_male").performClick()
+        compose.onNodeWithTag("child_save").performScrollTo().performClick()
+        compose.waitForTag("child_row")
+        assertEquals("male", runBlocking { store.children() }.single().sex)
         compose.waitForTag("sign_out")
         compose.onNodeWithTag("app_version").assertExists()
         compose.onNodeWithTag("sign_out").performScrollTo().performClick()
@@ -193,10 +204,29 @@ class TabsTest {
     }
 
     @Test
-    fun withoutAChildThereIsNoBarYet() {
+    fun theFirstRunIsThreeStepsThenTheTabs() {
         showScreen()
-        compose.waitForTag("child_name")
+        compose.waitForTag("onboarding_next")
+        compose.onNodeWithTag("onboarding_step_0").assertExists()
         compose.onNodeWithTag("tabs").assertDoesNotExist()
+        compose.onNodeWithTag("onboarding_next").performClick()
+        compose.waitForTag("child_name")
+        compose.onNodeWithTag("onboarding_step_1").assertExists()
+        compose.onNodeWithTag("child_save").assertIsNotEnabled()
+        compose.onNodeWithTag("child_name").performTextInput("Mila")
+        compose.onNodeWithTag("child_birth_date").performTextInput("2026-11-20")
+        compose.onNodeWithTag("child_sex_female").performClick()
+        compose.onNodeWithTag("child_save").performScrollTo().performClick()
+        compose.waitForTag("onboarding_start")
+        compose.onNodeWithTag("onboarding_step_2").assertExists()
+        compose.onNodeWithTag("tabs").assertDoesNotExist()
+        val saved = runBlocking { store.children() }.single()
+        assertEquals("Mila", saved.name)
+        assertEquals("2026-11-20", saved.birthDate)
+        assertEquals("female", saved.sex)
+        compose.onNodeWithTag("onboarding_start").performScrollTo().performClick()
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("tabs").assertExists()
     }
 
     @Test

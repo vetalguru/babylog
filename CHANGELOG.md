@@ -9,6 +9,13 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: a first run in three steps, what the app is for, the child (name,
+  birth date, girl or boy), and three tips; then the tabs.
+- App: girl or boy for each child, when adding one and later in More, so
+  the WHO percentiles and the vaccination plan can show; the child's
+  details can be changed in More.
+- App: hints where there is nothing yet, on Charts, Growth and the
+  vaccination plan, saying what will appear and what it needs.
 - App: the Diary steps back through earlier days (and forward to today),
   each record with its colour. Health has four parts to pick: growth,
   vaccinations, medicine (with its reminders) and the doctor (the PDF

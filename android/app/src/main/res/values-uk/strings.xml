@@ -275,4 +275,23 @@
     <string name="more_reminders">Нагадування</string>
     <string name="more_look">Вигляд</string>
     <string name="more_account">Обліковий запис</string>
+    <string name="onboarding_welcome_title">Привіт! Це Babylog</string>
+    <string name="onboarding_welcome_text">Щоденник дня малюка, однаковий на телефонах обох батьків. Один дотик записує годування, сон, підгузок чи прогулянку.</string>
+    <string name="onboarding_next">Далі</string>
+    <string name="onboarding_tips_title">Варто знати</string>
+    <string name="onboarding_tip_tiles">Торкніться плитки, коли щось стається. На ній видно, скільки минуло, а таймер, що йде, зверху з кнопкою Стоп.</string>
+    <string name="onboarding_tip_second_phone">Увійдіть тим самим обліковим записом на другому телефоні: записи з\'являться на обох за хвилину, навіть після роботи без мережі.</string>
+    <string name="onboarding_tip_night">Уночі ввімкніть червону тему в розділі Ще: вона не сліпить о третій ночі.</string>
+    <string name="onboarding_start">Почати</string>
+    <string name="child_sex">Дівчинка чи хлопчик</string>
+    <string name="child_sex_female">Дівчинка</string>
+    <string name="child_sex_male">Хлопчик</string>
+    <string name="child_sex_why">Для перцентилів ВООЗ і плану щеплень. Можна пропустити й додати пізніше в розділі Ще.</string>
+    <string name="child_edit">Змінити</string>
+    <string name="child_edit_title">Дитина</string>
+    <string name="child_no_details">Додайте дату народження для плану щеплень</string>
+    <string name="hint_charts">Графіки заповнюються, коли ви записуєте: годування, сон і підгузки за днями й тижнями.</string>
+    <string name="hint_growth">Додайте вагу, зріст чи обхват голови, з ваг або вручну, щоб бачити ріст за стандартами ВООЗ.</string>
+    <string name="hint_growth_who">Додайте дату народження та дівчинка чи хлопчик у розділі Ще, щоб бачити перцентилі ВООЗ.</string>
+    <string name="hint_plan">Додайте дату народження в розділі Ще, щоб бачити план щеплень.</string>
 </resources>

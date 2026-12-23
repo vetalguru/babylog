@@ -227,11 +227,14 @@ fun NowScreen(
 
     var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
     var diaryBack by rememberSaveable { mutableIntStateOf(0) }
+    // -1 once the app is set up; 0, 1 and 2 are the first-run steps.
+    var onboarding by rememberSaveable { mutableIntStateOf(0) }
+    var editingChild by remember { mutableStateOf(false) }
     var diary by remember { mutableStateOf<Diary?>(null) }
     var healthPart by rememberSaveable { mutableStateOf(HealthPart.GROWTH) }
     Scaffold(
         topBar = { TopAppBar(title = { Text(state?.child?.name ?: stringResource(R.string.app_name)) }) },
-        bottomBar = { if (state?.child != null) TabBar(tab) { tab = it } },
+        bottomBar = { if (state?.child != null && onboarding != 2) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -241,7 +244,22 @@ fun NowScreen(
             val s = state ?: return@Column
             val wide = Modifier.fillMaxWidth().widthIn(max = 640.dp)
             if (s.child == null) {
-                AddChild(wide) { name, date -> act { recorder.addChild(name, date) } }
+                // First run: what the app is for, then the child; the tips follow once it is saved.
+                if (onboarding == 0) {
+                    OnboardingWelcome(wide) { onboarding = 1 }
+                } else {
+                    OnboardingChild(wide) { name, date, sex ->
+                        act {
+                            recorder.addChild(name, date, sex)
+                            onboarding = 2
+                        }
+                    }
+                    problem?.let { Text(stringResource(R.string.now_problem, it), color = MaterialTheme.colorScheme.error) }
+                }
+                return@Column
+            }
+            if (onboarding == 2) {
+                OnboardingTips(wide) { onboarding = -1 }
                 return@Column
             }
             val child = s.child
@@ -311,6 +329,9 @@ fun NowScreen(
                 }
 
                 Tab.CHARTS -> {
+                    if (s.week.all { (_, d) -> d.feedings == 0 && d.diapers == 0 && d.sleepMs == 0L }) {
+                        EmptyHint(wide, R.string.hint_charts, "hint_charts")
+                    }
                     if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
                     if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
                 }
@@ -329,11 +350,19 @@ fun NowScreen(
                     when (healthPart) {
                         HealthPart.GROWTH -> {
                             ButtonRow(wide) { Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" } }
-                            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
+                            if (s.growth.isEmpty) {
+                                EmptyHint(wide, R.string.hint_growth, "hint_growth", Action.GROWTH)
+                            } else {
+                                GrowthCard(wide, s.growth, zone, s.percentiles)
+                                if (child.sex == null || child.birthDate == null) {
+                                    EmptyHint(wide, R.string.hint_growth_who, "hint_growth_who", Action.GROWTH)
+                                }
+                            }
                         }
 
                         HealthPart.VACCINES -> {
                             ButtonRow(wide) { Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" } }
+                            if (child.birthDate == null) EmptyHint(wide, R.string.hint_plan, "hint_plan", Action.HEALTH)
                             if (s.plan.isNotEmpty()) {
                                 VaccinePlanCard(wide, s.plan) { dose ->
                                     act { recorder.vaccine(child.id, dose.series.code, dose.number, null) }
@@ -387,11 +416,19 @@ fun NowScreen(
                         Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
                     }
                     SectionTitle(wide, R.string.more_children)
+                    if (editingChild) {
+                        ChildForm(wide, child, R.string.child_edit_title, { name, date, sex ->
+                            editingChild = false
+                            act { recorder.updateChild(child, name, date, sex) }
+                        }, onCancel = { editingChild = false })
+                    } else {
+                        ChildRow(wide, child) { editingChild = true }
+                    }
                     if (addingChild) {
-                        AddChild(wide) { name, date ->
+                        ChildForm(wide, null, R.string.now_add_child_title, { name, date, sex ->
                             addingChild = false
-                            act { onPickChild(recorder.addChild(name, date).id) }
-                        }
+                            act { onPickChild(recorder.addChild(name, date, sex).id) }
+                        }, onCancel = { addingChild = false })
                     } else {
                         TextButton(onClick = { addingChild = true }, modifier = Modifier.testTag("add_child")) {
                             Text(stringResource(R.string.child_add_another))
@@ -629,29 +666,24 @@ fun TabBar(current: Tab, onPick: (Tab) -> Unit) {
     }
 }
 
+/** The current child in one line, with a button to change it. */
 @Composable
-private fun AddChild(modifier: Modifier, onSave: (String, String?) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.now_add_child_title), style = MaterialTheme.typography.titleLarge)
-        OutlinedTextField(
-            name,
-            { name = it },
-            label = { Text(stringResource(R.string.now_child_name)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("child_name"),
-        )
-        OutlinedTextField(
-            date,
-            { date = it },
-            label = { Text(stringResource(R.string.now_birth_date)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("child_birth_date"),
-        )
-        Button(onClick = { onSave(name, date.trim().ifEmpty { null }) }, modifier = Modifier.testTag("child_save")) {
-            Text(stringResource(R.string.now_save))
+private fun ChildRow(modifier: Modifier, child: Child, onEdit: () -> Unit) {
+    val sex = when (child.sex) {
+        "female" -> stringResource(R.string.child_sex_female)
+        "male" -> stringResource(R.string.child_sex_male)
+        else -> null
+    }
+    Card(modifier.testTag("child_row")) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(child.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    listOfNotNull(child.birthDate, sex).joinToString(" · ").ifEmpty { stringResource(R.string.child_no_details) },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton(onClick = onEdit, modifier = Modifier.testTag("child_edit")) { Text(stringResource(R.string.child_edit)) }
         }
     }
 }
