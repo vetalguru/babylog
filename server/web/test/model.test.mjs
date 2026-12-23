@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, toCSV, csvCell, localStamp,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -277,4 +277,35 @@ test("week: a day with the clock change is 25 hours, and still one day", () => {
   const lengths = w.slice(1).map((d, i) => d.start - w[i].start);
   assert.equal(lengths.filter((l) => l === 25 * H).length, 1);
   assert.equal(lengths.filter((l) => l === 24 * H).length, 5);
+});
+
+test("csvCell quotes commas, quotes and new lines, and defuses formulas", () => {
+  assert.equal(csvCell(null), "");
+  assert.equal(csvCell(120), "120");
+  assert.equal(csvCell(true), "true");
+  assert.equal(csvCell("rash, cheeks"), '"rash, cheeks"');
+  assert.equal(csvCell('a "b"'), '"a ""b"""');
+  assert.equal(csvCell("line\nnext"), '"line\nnext"');
+  assert.equal(csvCell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+  assert.equal(csvCell("-5"), "'-5");
+  assert.equal(csvCell(-5), "-5");
+});
+
+test("toCSV: one row a record, oldest first, local times, payload in its columns", () => {
+  const sleep = ev("sleep", DAY - 2 * H, DAY + 6 * H + 30_000);
+  const bottle = ev("feeding", DAY + H, DAY + H, { kind: "formula", amount_ml: 120 });
+  const rash = ev("health", DAY + 2 * H, DAY + 2 * H, { kind: "rash", temperature_c: 37.6, note: "cheeks, chin" });
+  const walk = ev("walk", DAY + 3 * H, null);
+  const gone = ev("diaper", DAY + 4 * H, DAY + 4 * H, { wet: true, dirty: false }, { deleted: true });
+  const other = ev("diaper", DAY + 4 * H, DAY + 4 * H, { wet: true, dirty: false }, { child_id: C2 });
+  const lines = toCSV([walk, rash, bottle, sleep, gone, other], C).split("\r\n");
+  assert.deepEqual(lines, [
+    "started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,note",
+    "2026-12-22 22:00,2026-12-23 06:00,481,sleep,,,,,,,,,,,,,",
+    "2026-12-23 01:00,2026-12-23 01:00,,feeding,formula,,120,,,,,,,,,,",
+    '2026-12-23 02:00,2026-12-23 02:00,,health,rash,,,,,,37.6,,,,,,"cheeks, chin"',
+    "2026-12-23 03:00,,,walk,,,,,,,,,,,,,",
+    "",
+  ]);
+  assert.equal(localStamp(DAY), "2026-12-23 00:00");
 });
