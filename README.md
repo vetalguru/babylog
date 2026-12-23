@@ -27,7 +27,8 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   offer next; today's records and totals, the last seven days, editing;
   photos of a record, marked as a problem and sent in Telegram; the
   pediatrician's contacts; share the day as text; growth with WHO
-  percentiles and the vaccination history; pumping and solid food; more
+  percentiles (weight from a Xiaomi Mi Body Composition Scale 2 over
+  Bluetooth) and the vaccination history; pumping and solid food; more
   than one child; a home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.

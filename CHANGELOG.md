@@ -28,6 +28,10 @@ Conventional Commits messages of each release.
   ±3 SD), next to the latest values, for a child with sex and birth date.
   The WHO's tables live in `data/who-growth` under their own licence (not
   MIT) and are bundled into the app when present.
+- App: weigh the baby on a Xiaomi Mi Body Composition Scale 2: the
+  adult alone, then holding the baby, and the difference goes into the
+  growth record. The phone only listens to the scale's Bluetooth
+  announcements (no pairing, no location); typing the weight still works.
 
 ### Changed
 
