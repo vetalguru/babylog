@@ -43,7 +43,7 @@ class DoctorReportTest {
         deleted = deleted,
     )
 
-    private val child = Child(id = "c", name = "Sofiia", birthDate = "2026-10-01", sex = "female", deviceId = "d", updatedAt = 1)
+    private val child = Child(id = "c", name = "Sofiia", birthDate = "2026-10-01", sex = "female", deviceId = "d", updatedAt = now)
 
     private fun input() = DoctorReport.Input(
         child,
