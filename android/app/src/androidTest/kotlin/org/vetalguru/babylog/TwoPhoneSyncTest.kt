@@ -250,4 +250,28 @@ class TwoPhoneSyncTest {
         assertEquals("""{"name":"Hexaxim","dose":1}""", vaccine.payload.toString())
         assertEquals(1, vaccine.authorUserId)
     }
+
+    private val medicineId = "88888888-8888-4888-8888-888888888888"
+
+    @Test
+    fun phase11_phoneBGivesAMedicine(): Unit = runBlocking {
+        phase(11)
+        val rec = Recorder(store, deviceId = "e2e-b", now = { t0 + 1_000_000 }, newId = { medicineId }, photoFiles = files)
+        rec.medicine(kid.id, "Vitamin D", amount = "1 drop", note = null)
+        val r = sync()
+        assertEquals(1, r.pushed)
+        assertEquals(11, r.cursor)
+    }
+
+    @Test
+    fun phase12_phoneASeesTheMedicine(): Unit = runBlocking {
+        phase(12)
+        val r = sync()
+        assertEquals(0, r.pushed)
+        assertEquals(11, r.cursor)
+        val m = store.latest(kid.id, "medicine")!!
+        assertEquals(medicineId, m.id)
+        assertEquals("""{"name":"Vitamin D","amount":"1 drop"}""", m.payload.toString())
+        assertEquals(2, m.authorUserId)
+    }
 }
