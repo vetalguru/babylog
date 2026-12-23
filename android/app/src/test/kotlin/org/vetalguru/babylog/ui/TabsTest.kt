@@ -90,7 +90,6 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
-<<<<<<< HEAD
     private fun SemanticsNodeInteractionsProvider.waitForText(text: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
@@ -101,9 +100,6 @@ class TabsTest {
         fail("no text $text")
     }
 
-<<<<<<< HEAD
-=======
->>>>>>> feat/redesign-now
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
