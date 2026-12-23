@@ -174,3 +174,75 @@ func (s *Store) UserByToken(ctx context.Context, hash [32]byte, now time.Time) (
 	}
 	return u, nil
 }
+
+// SetPassword stores a new password hash for the login. With signOut it also
+// deletes the user's device tokens, so every phone and browser has to sign in
+// again; it returns how many were deleted.
+func (s *Store) SetPassword(ctx context.Context, login, hash string, signOut bool) (int64, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("set password: %w", err)
+	}
+	defer tx.Rollback()
+	var id int64
+	err = tx.QueryRowContext(ctx, `SELECT id FROM users WHERE login = ?`, login).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("set password: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, hash, id); err != nil {
+		return 0, fmt.Errorf("set password: %w", err)
+	}
+	var gone int64
+	if signOut {
+		res, err := tx.ExecContext(ctx, `DELETE FROM tokens WHERE user_id = ?`, id)
+		if err != nil {
+			return 0, fmt.Errorf("sign out: %w", err)
+		}
+		if gone, err = res.RowsAffected(); err != nil {
+			return 0, fmt.Errorf("sign out: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("set password: %w", err)
+	}
+	return gone, nil
+}
+
+// UserInfo is a user as the users command lists it: no hashes, no tokens.
+type UserInfo struct {
+	User
+	Devices  int
+	LastUsed time.Time // zero when no device has signed in
+}
+
+// Users lists every user by household, then id, with the number of signed-in
+// devices and when one was last used.
+func (s *Store) Users(ctx context.Context) ([]UserInfo, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT u.id, u.household_id, u.login, u.display_name, count(t.id), coalesce(max(t.last_used_at), 0)
+		FROM users u LEFT JOIN tokens t ON t.user_id = u.id
+		GROUP BY u.id ORDER BY u.household_id, u.id`)
+	if err != nil {
+		return nil, fmt.Errorf("users: %w", err)
+	}
+	defer rows.Close()
+	var out []UserInfo
+	for rows.Next() {
+		var ui UserInfo
+		var last int64
+		if err := rows.Scan(&ui.ID, &ui.HouseholdID, &ui.Login, &ui.DisplayName, &ui.Devices, &last); err != nil {
+			return nil, fmt.Errorf("users: %w", err)
+		}
+		if last > 0 {
+			ui.LastUsed = time.UnixMilli(last).UTC()
+		}
+		out = append(out, ui)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("users: %w", err)
+	}
+	return out, nil
+}
