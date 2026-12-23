@@ -3,8 +3,11 @@ package org.vetalguru.babylog.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -78,6 +81,15 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
+    private fun SemanticsNodeInteractionsProvider.waitForText(text: String) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            if (onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()) return
+            Thread.sleep(10)
+        }
+        fail("no text $text")
+    }
+
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
@@ -148,6 +160,13 @@ class TabsTest {
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")
         compose.onNodeWithTag("since_feeding").assertDoesNotExist()
+        compose.onNodeWithText("Today").assertExists()
+        // Yesterday has nothing; forward again is today, and there is no tomorrow.
+        compose.onNodeWithTag("diary_forward").assertIsNotEnabled()
+        compose.onNodeWithTag("diary_back").performClick()
+        compose.waitForText("Yesterday")
+        compose.onNodeWithTag("diary_forward").assertIsEnabled().performClick()
+        compose.waitForText("Today")
 
         compose.onNodeWithTag("tab_charts").performClick()
         compose.waitForTag("weeks")
@@ -155,8 +174,15 @@ class TabsTest {
 
         compose.onNodeWithTag("tab_health").performClick()
         compose.waitForTag("growth")
-        compose.onNodeWithTag("doctor_pdf").assertExists()
         compose.onNodeWithTag("btn_growth").assertExists()
+        compose.onNodeWithTag("health_vaccines").performClick()
+        compose.waitForTag("vaccine_plan")
+        compose.onNodeWithTag("growth").assertDoesNotExist()
+        compose.onNodeWithTag("health_medicine").performClick()
+        compose.waitForTag("btn_medicine")
+        compose.onNodeWithTag("health_doctor").performClick()
+        compose.waitForTag("doctor_pdf")
+        compose.onNodeWithTag("contacts").assertExists()
 
         compose.onNodeWithTag("tab_more").performClick()
         compose.waitForTag("sign_out")

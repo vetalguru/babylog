@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -225,6 +226,9 @@ fun NowScreen(
     }
 
     var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
+    var diaryBack by rememberSaveable { mutableIntStateOf(0) }
+    var diary by remember { mutableStateOf<Diary?>(null) }
+    var healthPart by rememberSaveable { mutableStateOf(HealthPart.GROWTH) }
     Scaffold(
         topBar = { TopAppBar(title = { Text(state?.child?.name ?: stringResource(R.string.app_name)) }) },
         bottomBar = { if (state?.child != null) TabBar(tab) { tab = it } },
@@ -294,11 +298,16 @@ fun NowScreen(
                 }
 
                 Tab.DIARY -> {
-                    TodayCard(wide, s.today, s.summary, zone, onShare = {
-                        val text = DayReport.text(res, child.name, Day.of(tick, zone), s.today, s.summary, zone, Locale.getDefault())
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }) { editing = it }
+                    LaunchedEffect(diaryBack, tick, child.id) { diary = loadDiary(store, child.id, diaryBack, tick, zone) }
+                    val d = diary?.takeIf { it.daysBack == diaryBack }
+                    if (d != null) {
+                        DayStepper(wide, d, zone) { diaryBack = it.coerceAtLeast(0) }
+                        TodayCard(wide, d.events, d.summary, zone, onShare = {
+                            val text = DayReport.text(res, child.name, d.range, d.events, d.summary, zone, Locale.getDefault())
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                            context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }, title = stringResource(R.string.diary_records)) { editing = it }
+                    }
                 }
 
                 Tab.CHARTS -> {
@@ -307,47 +316,77 @@ fun NowScreen(
                 }
 
                 Tab.HEALTH -> {
-                    ButtonRow(wide) {
-                        Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" }
-                        Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (part in HealthPart.entries) {
+                            FilterChip(
+                                part == healthPart,
+                                { healthPart = part },
+                                label = { Text(stringResource(part.label)) },
+                                modifier = Modifier.testTag("health_${part.name.lowercase()}"),
+                            )
+                        }
                     }
-                    ButtonRow(wide) {
-                        Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
-                        Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
-                    }
-                    if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
-                    if (s.plan.isNotEmpty()) {
-                        VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
-                    }
-                    if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                val at = now()
-                                val locale = Locale.getDefault()
-                                val input = DoctorReport.read(store, child, at, zone)
-                                val file = withContext(Dispatchers.IO) {
-                                    val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
-                                    DoctorPdf.file(context, child.name, day).also {
-                                        DoctorPdf.write(
-                                            it,
-                                            DoctorReport.title(res, child, at, zone, locale),
-                                            DoctorReport.sections(res, input, at, zone, locale),
-                                        )
-                                    }
+                    when (healthPart) {
+                        HealthPart.GROWTH -> {
+                            ButtonRow(wide) { Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" } }
+                            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
+                        }
+
+                        HealthPart.VACCINES -> {
+                            ButtonRow(wide) { Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" } }
+                            if (s.plan.isNotEmpty()) {
+                                VaccinePlanCard(wide, s.plan) { dose ->
+                                    act { recorder.vaccine(child.id, dose.series.code, dose.number, null) }
                                 }
-                                context.startActivity(DoctorPdf.shareIntent(context, file))
                             }
-                        },
-                        modifier = Modifier.testTag("doctor_pdf"),
-                    ) { Text(stringResource(R.string.report_button)) }
+                            if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
+                        }
+
+                        HealthPart.MEDICINE -> {
+                            ButtonRow(wide) {
+                                Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
+                                Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
+                            }
+                            s.lastMedicine?.let {
+                                Text(stringResource(R.string.health_last_medicine, it), modifier = Modifier.testTag("last_medicine"))
+                            }
+                            MedicineReminderSettings(wide)
+                        }
+
+                        HealthPart.DOCTOR -> {
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        val at = now()
+                                        val locale = Locale.getDefault()
+                                        val input = DoctorReport.read(store, child, at, zone)
+                                        val file = withContext(Dispatchers.IO) {
+                                            val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
+                                            DoctorPdf.file(context, child.name, day).also {
+                                                DoctorPdf.write(
+                                                    it,
+                                                    DoctorReport.title(res, child, at, zone, locale),
+                                                    DoctorReport.sections(res, input, at, zone, locale),
+                                                )
+                                            }
+                                        }
+                                        context.startActivity(DoctorPdf.shareIntent(context, file))
+                                    }
+                                },
+                                modifier = Modifier.testTag("doctor_pdf"),
+                            ) { Text(stringResource(R.string.report_button)) }
+                            ContactsCard(wide, s.contacts, onAdd = {
+                                contactDialog = null to true
+                            }, onEdit = { contactDialog = it to true })
+                        }
+                    }
                 }
 
                 Tab.MORE -> {
-                    ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
                     if (s.pending > 0) {
                         Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
                     }
+                    SectionTitle(wide, R.string.more_children)
                     if (addingChild) {
                         AddChild(wide) { name, date ->
                             addingChild = false
@@ -358,9 +397,11 @@ fun NowScreen(
                             Text(stringResource(R.string.child_add_another))
                         }
                     }
+                    SectionTitle(wide, R.string.more_reminders)
                     ReminderSettings(wide, feedingReminder, onFeedingReminder)
-                    MedicineReminderSettings(wide)
+                    SectionTitle(wide, R.string.more_look)
                     ThemeSettings(wide, themeMode, redNight, onTheme)
+                    SectionTitle(wide, R.string.more_account)
                     Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
                     Text(
                         stringResource(R.string.app_version, version),
@@ -534,6 +575,25 @@ private fun RowScope.Big(label: Int, tag: String, action: Action, onClick: () ->
 }
 
 private const val TILE_ALPHA = 0.18f
+
+/** The parts of the Health tab. */
+enum class HealthPart(val label: Int) {
+    GROWTH(R.string.health_growth),
+    VACCINES(R.string.health_vaccines),
+    MEDICINE(R.string.health_medicine),
+    DOCTOR(R.string.health_doctor),
+}
+
+/** A small heading over a group of settings. */
+@Composable
+private fun SectionTitle(modifier: Modifier, label: Int) {
+    Text(
+        stringResource(label),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(top = 8.dp),
+    )
+}
 
 /** The screen's five parts, in the order of the bottom bar. */
 enum class Tab(val label: Int, val tag: String) {
