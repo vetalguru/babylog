@@ -1,13 +1,17 @@
 package org.vetalguru.babylog.ui
 
 import android.content.res.Resources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -184,13 +188,18 @@ fun TodayCard(
     summary: DaySummary,
     zone: ZoneId,
     onShare: (() -> Unit)? = null,
+    title: String? = null,
     onOpen: (Event) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Card(modifier.testTag("today")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.today_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    title ?: stringResource(R.string.today_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 if (onShare != null && events.isNotEmpty()) {
                     TextButton(onClick = onShare, modifier = Modifier.testTag("today_share")) { Text(stringResource(R.string.today_share)) }
                 }
@@ -220,6 +229,12 @@ fun TodayCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Box(
+                        Modifier.size(10.dp).background(
+                            Palette.actionOf(e.type)?.let { actionColor(it) } ?: MaterialTheme.colorScheme.outline,
+                            CircleShape,
+                        ),
+                    )
                     Text(time, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(typeTitle(e.type)), style = MaterialTheme.typography.bodyLarge)

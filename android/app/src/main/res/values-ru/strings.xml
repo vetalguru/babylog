@@ -263,4 +263,16 @@
     <string name="now_today_empty">Сегодня ещё ничего. Нажмите на плитку, когда что-то случится.</string>
     <string name="now_feed_title">Какое кормление?</string>
     <string name="now_diaper_title">Что в подгузнике?</string>
+    <string name="diary_today">Сегодня</string>
+    <string name="diary_yesterday">Вчера</string>
+    <string name="diary_records">Записи</string>
+    <string name="health_growth">Рост и вес</string>
+    <string name="health_vaccines">Прививки</string>
+    <string name="health_medicine">Лекарства</string>
+    <string name="health_doctor">Врач</string>
+    <string name="health_last_medicine">Последнее лекарство: %1$s</string>
+    <string name="more_children">Дети</string>
+    <string name="more_reminders">Напоминания</string>
+    <string name="more_look">Вид</string>
+    <string name="more_account">Аккаунт</string>
 </resources>

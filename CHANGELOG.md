@@ -9,6 +9,11 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: the Diary steps back through earlier days (and forward to today),
+  each record with its colour. Health has four parts to pick: growth,
+  vaccinations, medicine (with its reminders) and the doctor (the PDF
+  report and contacts). More groups children, reminders, look and account
+  under small headings.
 - App: the Now tab as big coloured tiles for feeding, sleep, diapers and
   walks with the time since each; a tap starts or stops sleep and walks,
   and asks which feeding or what was in the diaper. A running timer shows

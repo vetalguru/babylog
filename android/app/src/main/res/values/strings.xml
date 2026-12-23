@@ -264,4 +264,16 @@
     <string name="now_today_empty">Nothing yet today. Tap a tile when something happens.</string>
     <string name="now_feed_title">Which feeding?</string>
     <string name="now_diaper_title">What was in the diaper?</string>
+    <string name="diary_today">Today</string>
+    <string name="diary_yesterday">Yesterday</string>
+    <string name="diary_records">Records</string>
+    <string name="health_growth">Growth</string>
+    <string name="health_vaccines">Vaccinations</string>
+    <string name="health_medicine">Medicine</string>
+    <string name="health_doctor">Doctor</string>
+    <string name="health_last_medicine">Last medicine: %1$s</string>
+    <string name="more_children">Children</string>
+    <string name="more_reminders">Reminders</string>
+    <string name="more_look">Look</string>
+    <string name="more_account">Account</string>
 </resources>
