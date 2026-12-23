@@ -9,6 +9,8 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: the last seven days on the main screen: sleep, feedings and
+  diapers a day, today last.
 - Web: the last seven days, a column a day: hours of sleep as a bar on a
   24-hour scale and the number of feedings (not on the wall panel).
 
