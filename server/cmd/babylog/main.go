@@ -63,6 +63,10 @@ func run(args []string) int {
 				return 1
 			}
 			return addUser(context.Background(), args[1:], os.Stdin, os.Stdout, os.Stderr, cfg.DBPath(), time.Now().UTC())
+		case "passwd":
+			return passwd(context.Background(), args[1:], os.Stdin, os.Stdout, os.Stderr, cfg.DBPath())
+		case "users":
+			return listUsers(context.Background(), os.Stdout, os.Stderr, cfg.DBPath())
 		case "backup":
 			return backupCmd(context.Background(), args[1:], os.Stdout, os.Stderr, cfg.DBPath(), cfg.BackupDir, cfg.BackupKeep, time.Now())
 		default:
