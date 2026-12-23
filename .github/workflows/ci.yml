@@ -121,7 +121,7 @@ jobs:
           retention-days: 3
 
   go-coverage:
-    name: "Go: coverage (minimum 75%)"
+    name: "Go: coverage (minimum 80%)"
     needs: [go-unit, go-integration]
     runs-on: ubuntu-24.04
     steps:
@@ -136,7 +136,7 @@ jobs:
           path: cov
           merge-multiple: true
       - name: Add up and check
-        run: .github/scripts/go-coverage.py 75 cov/merged.out cov/unit.out cov/integration.out
+        run: .github/scripts/go-coverage.py 80 cov/merged.out cov/unit.out cov/integration.out
       - name: HTML report
         working-directory: server
         run: go tool cover -html=../cov/merged.out -o ../cov/coverage.html

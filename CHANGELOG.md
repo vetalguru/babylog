@@ -7,6 +7,11 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Changed
+
+- CI: higher coverage gates, Go 80% of statements (now 81.3%) and Kotlin
+  70% of lines (now 74.0%), so coverage cannot quietly slide back.
+
 ### Added
 
 - Which breast next: after a breast feeding on one side, the feeding card
