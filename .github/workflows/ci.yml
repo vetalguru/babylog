@@ -321,11 +321,17 @@ jobs:
           for i in $(seq 1 20); do curl -fsS 127.0.0.1:8080/healthz && break; sleep 1; done
           printf 'web-pass-1\n' | BABYLOG_DATA=/tmp/data /tmp/babylog adduser -name Web web
           node server/web/e2e/seed.mjs
+      # The browsers' system packages come from apt, which now and then hangs;
+      # each try is cut at 6 minutes and the install is tried up to 3 times.
       - name: Install Playwright
         working-directory: server/web/e2e
         run: |
           npm ci
-          npx playwright install --with-deps chromium webkit
+          for try in 1 2 3; do
+            timeout 6m npx playwright install --with-deps chromium webkit && exit 0
+            echo "::warning::Playwright install try $try failed or hung"
+          done
+          exit 1
       - name: Layout checks at 390x844, 768x1024, 1024x768, 1440x900
         working-directory: server/web/e2e
         run: npx playwright test
