@@ -76,6 +76,7 @@ import org.vetalguru.babylog.record.Chart
 import org.vetalguru.babylog.record.ChartBlock
 import org.vetalguru.babylog.record.ChartPeriod
 import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.DayBar
 import org.vetalguru.babylog.record.DayRange
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
@@ -245,82 +246,51 @@ fun NowScreen(
             val context = LocalContext.current
             when (tab) {
                 Tab.NOW -> {
-                    for (type in listOf("feeding", "sleep", "diaper", "walk")) {
+                    for (r in s.running) RunningBanner(wide, r, tick) { act { recorder.stop(r) } }
+                    @Composable
+                    fun tile(m: Modifier, type: String, action: Action, onClick: () -> Unit) {
                         val running = s.running.firstOrNull { it.type == type }
                         val last = s.latest[type]
-                        val accent = actionColor(Palette.actionOf(type) ?: Action.FEED)
-                        Card(modifier = wide.testTag("since_$type")) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(width = 6.dp, height = 44.dp).background(accent, RoundedCornerShape(3.dp)))
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(typeTitle(type)), style = MaterialTheme.typography.titleMedium)
-                                    val text = when {
-                                        running != null -> stringResource(
-                                            R.string.now_running,
-                                            TimeAgo.of(tick - running.startedAt).text(res),
-                                        )
-
-                                        last != null -> TimeAgo.of(tick - (last.endedAt ?: last.startedAt)).text(res)
-
-                                        else -> stringResource(R.string.now_never)
-                                    }
-                                    Text(text, style = MaterialTheme.typography.headlineSmall)
-                                    if (type == "feeding" && running == null && s.nextBreast != null) {
-                                        Text(
-                                            stringResource(
-                                                R.string.now_next_breast,
-                                                stringResource(
-                                                    if (s.nextBreast ==
-                                                        "left"
-                                                    ) {
-                                                        R.string.next_side_left
-                                                    } else {
-                                                        R.string.next_side_right
-                                                    },
-                                                ),
-                                            ),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.testTag("next_breast"),
-                                        )
-                                    }
-                                }
-                                if (running != null) {
-                                    Button(onClick = { act { recorder.stop(running) } }, modifier = Modifier.testTag("stop_$type")) {
-                                        Text(stringResource(R.string.now_stop))
-                                    }
-                                }
-                            }
+                        val since = when {
+                            running != null -> stringResource(R.string.now_running, TimeAgo.of(tick - running.startedAt).text(res))
+                            last != null -> TimeAgo.of(tick - (last.endedAt ?: last.startedAt)).text(res)
+                            else -> stringResource(R.string.now_never)
                         }
-                    }
-                    ButtonRow(wide) {
-                        Big(R.string.now_breast_left, "breast_left", Action.FEED) {
-                            act { recorder.startBreast(child.id, Recorder.Side.LEFT) }
+                        val hint = if (type == "feeding" && running == null && s.nextBreast != null) {
+                            stringResource(
+                                R.string.now_next_breast,
+                                stringResource(if (s.nextBreast == "left") R.string.next_side_left else R.string.next_side_right),
+                            )
+                        } else {
+                            null
                         }
-                        Big(R.string.now_breast_right, "breast_right", Action.FEED) {
-                            act { recorder.startBreast(child.id, Recorder.Side.RIGHT) }
-                        }
-                        Big(R.string.now_bottle, "bottle", Action.FEED) { dialog = "bottle" }
+                        ActionTile(m, action, stringResource(typeTitle(type)), since, hint, "since_$type", onClick)
                     }
-                    ButtonRow(wide) {
-                        Big(R.string.now_solid, "solid", Action.FEED) { dialog = "solid" }
-                        Big(R.string.now_pumping, "pumping", Action.FEED) { dialog = "pumping" }
+                    fun toggle(type: String, start: suspend () -> Unit) {
+                        val running = s.running.firstOrNull { it.type == type }
+                        act { if (running != null) recorder.stop(running) else start() }
                     }
-                    ButtonRow(wide) {
-                        Big(R.string.now_sleep, "sleep", Action.SLEEP) { act { recorder.startSleep(child.id) } }
-                        Big(R.string.now_walk, "walk", Action.WALK) { act { recorder.startWalk(child.id) } }
+                    Row(wide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        tile(Modifier.weight(1f), "feeding", Action.FEED) { dialog = "feed_menu" }
+                        tile(Modifier.weight(1f), "sleep", Action.SLEEP) { toggle("sleep") { recorder.startSleep(child.id) } }
+                    }
+                    Row(wide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        tile(Modifier.weight(1f), "diaper", Action.DIAPER) { dialog = "diaper_menu" }
+                        tile(Modifier.weight(1f), "walk", Action.WALK) { toggle("walk") { recorder.startWalk(child.id) } }
                     }
                     ButtonRow(wide) {
                         Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
-                        Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" }
-                        Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" }
                         Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
                     }
-                    ButtonRow(wide) {
-                        Big(R.string.now_wet, "wet", Action.DIAPER) { act { recorder.diaper(child.id, wet = true, dirty = false) } }
-                        Big(R.string.now_dirty, "dirty", Action.DIAPER) { act { recorder.diaper(child.id, wet = false, dirty = true) } }
-                        Big(R.string.now_both, "both", Action.DIAPER) { act { recorder.diaper(child.id, wet = true, dirty = true) } }
-                    }
+                    val day = Day.of(tick, zone)
+                    DayBarCard(
+                        wide,
+                        DayBar.parts(s.today, day.start, day.end, tick),
+                        DayBar.nowAt(day.start, day.end, tick),
+                        s.summary,
+                        stringResource(R.string.today_totals, s.summary.feedings, durationText(res, s.summary.sleepMs), s.summary.diapers),
+                    )
+                    nextVaccine(s.plan)?.let { NextVaccineCard(wide, it) { tab = Tab.HEALTH } }
                 }
 
                 Tab.DIARY -> {
@@ -432,6 +402,37 @@ fun NowScreen(
                 )
             }
             when (dialog) {
+                "feed_menu" -> ChoiceDialog(
+                    stringResource(R.string.now_feed_title),
+                    listOf(
+                        "breast_left" to stringResource(R.string.now_breast_left),
+                        "breast_right" to stringResource(R.string.now_breast_right),
+                        "bottle" to stringResource(R.string.now_bottle),
+                        "solid" to stringResource(R.string.now_solid),
+                        "pumping" to stringResource(R.string.now_pumping),
+                    ),
+                    onDismiss = { dialog = null },
+                ) { pick ->
+                    dialog = when (pick) {
+                        "breast_left" -> null.also { act { recorder.startBreast(child.id, Recorder.Side.LEFT) } }
+                        "breast_right" -> null.also { act { recorder.startBreast(child.id, Recorder.Side.RIGHT) } }
+                        else -> pick
+                    }
+                }
+
+                "diaper_menu" -> ChoiceDialog(
+                    stringResource(R.string.now_diaper_title),
+                    listOf(
+                        "wet" to stringResource(R.string.now_wet),
+                        "dirty" to stringResource(R.string.now_dirty),
+                        "both" to stringResource(R.string.now_both),
+                    ),
+                    onDismiss = { dialog = null },
+                ) { pick ->
+                    dialog = null
+                    act { recorder.diaper(child.id, wet = pick != "dirty", dirty = pick != "wet") }
+                }
+
                 "bottle" -> BottleDialog(onDismiss = { dialog = null }) { kind, ml ->
                     dialog = null
                     act { recorder.bottle(child.id, kind, ml) }

@@ -87,6 +87,26 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
+    private fun SemanticsNodeInteractionsProvider.waitForTrue(check: () -> Boolean) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            ShadowTrace.reset()
+            if (check()) return
+            Thread.sleep(20)
+        }
+        fail("still not so")
+    }
+
+    private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            ShadowTrace.reset()
+            if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()) return
+            Thread.sleep(20)
+        }
+        fail("still a node tagged $tag")
+    }
+
     /**
      * A tap through the node's click action: scrolling there would start an
      * animation, which never ends while the test clock is stopped.
@@ -124,8 +144,32 @@ class TabsTest {
         compose.waitForTag("since_feeding")
         compose.onNodeWithTag("tab_now").assertIsSelected()
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
-        compose.onNodeWithTag("btn_breast_left").assertExists()
+        compose.onNodeWithTag("day_bar").assertExists()
+        compose.onNodeWithTag("next_vaccine").assertExists()
         compose.onNodeWithTag("weeks").assertDoesNotExist()
+
+        // The feeding tile asks which feeding; the left breast starts a timer, shown as a banner.
+        compose.onNodeWithTag("since_feeding").performClick()
+        compose.waitForTag("btn_breast_left")
+        compose.onNodeWithTag("btn_breast_left").performClick()
+        compose.waitForTag("running_feeding")
+        compose.onNodeWithTag("stop_feeding").performClick()
+        compose.waitForGone("running_feeding")
+
+        // The diaper tile asks what was in it.
+        compose.onNodeWithTag("since_diaper").tapAction()
+        compose.waitForTag("btn_both")
+        compose.onNodeWithTag("btn_both").performClick()
+        compose.waitForGone("btn_both")
+        // The record is saved after the dialog closes: wait for it.
+        compose.waitForTrue { runBlocking { store.day(anna.id, now - day, now + day) }.count { it.type == "diaper" } == 2 }
+
+        // A tap on the next vaccination opens Health.
+        compose.onNodeWithTag("next_vaccine").tapAction()
+        compose.waitForTag("growth")
+        compose.onNodeWithTag("tab_health").assertIsSelected()
+        compose.onNodeWithTag("tab_now").performClick()
+        compose.waitForTag("since_feeding")
 
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")

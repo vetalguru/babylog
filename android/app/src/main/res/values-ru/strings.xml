@@ -259,4 +259,8 @@
     <string name="tab_charts">Графики</string>
     <string name="tab_health">Здоровье</string>
     <string name="tab_more">Ещё</string>
+    <string name="now_today">Сегодня</string>
+    <string name="now_today_empty">Сегодня ещё ничего. Нажмите на плитку, когда что-то случится.</string>
+    <string name="now_feed_title">Какое кормление?</string>
+    <string name="now_diaper_title">Что в подгузнике?</string>
 </resources>
