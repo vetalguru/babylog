@@ -195,7 +195,7 @@ fun NowScreen(
                                 Text(
                                     stringResource(
                                         R.string.now_next_breast,
-                                        stringResource(if (s.nextBreast == "left") R.string.side_left else R.string.side_right),
+                                        stringResource(if (s.nextBreast == "left") R.string.next_side_left else R.string.next_side_right),
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.testTag("next_breast"),

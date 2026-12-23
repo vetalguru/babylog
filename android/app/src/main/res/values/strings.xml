@@ -163,6 +163,6 @@
     <string name="growth_label_head">Head</string>
     <string name="vaccines_title">Vaccinations</string>
     <string name="now_next_breast">Next breast: %1$s</string>
-    <string name="side_left">left</string>
-    <string name="side_right">right</string>
+    <string name="next_side_left">left</string>
+    <string name="next_side_right">right</string>
 </resources>

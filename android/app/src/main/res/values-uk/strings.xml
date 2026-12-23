@@ -162,6 +162,6 @@
     <string name="growth_label_head">Обвід голови</string>
     <string name="vaccines_title">Щеплення</string>
     <string name="now_next_breast">Наступна сторона: %1$s</string>
-    <string name="side_left">ліва</string>
-    <string name="side_right">права</string>
+    <string name="next_side_left">ліва</string>
+    <string name="next_side_right">права</string>
 </resources>
