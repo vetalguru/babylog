@@ -222,6 +222,6 @@
     <string name="report_week_feedings">Feedings: %1$s</string>
     <string name="report_week_sleep">Sleep: %1$s h</string>
     <string name="report_week_diapers">Diapers: wet %1$s, dirty %2$s</string>
-    <string name="report_health">Health, last 30 days</string>
+    <string name="doctor_health">Health, last 30 days</string>
     <string name="report_medicines">Medicines, last 30 days</string>
 </resources>

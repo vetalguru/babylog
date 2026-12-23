@@ -98,7 +98,7 @@ object DoctorReport {
         }
 
         val health = live(input.health).filter { it.startedAt >= since }
-        if (health.isNotEmpty()) out += Section(res.getString(R.string.report_health), health.map { "${day(it)}: ${describe(res, it)}" })
+        if (health.isNotEmpty()) out += Section(res.getString(R.string.doctor_health), health.map { "${day(it)}: ${describe(res, it)}" })
 
         val meds = live(input.medicines).filter { it.startedAt >= since }
         if (meds.isNotEmpty()) out += Section(res.getString(R.string.report_medicines), meds.map { "${day(it)}: ${describe(res, it)}" })

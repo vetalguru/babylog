@@ -221,6 +221,6 @@
     <string name="report_week_feedings">Кормлений: %1$s</string>
     <string name="report_week_sleep">Сон: %1$s ч</string>
     <string name="report_week_diapers">Подгузники: мокрые %1$s, грязные %2$s</string>
-    <string name="report_health">Здоровье, последние 30 дней</string>
+    <string name="doctor_health">Здоровье, последние 30 дней</string>
     <string name="report_medicines">Лекарства, последние 30 дней</string>
 </resources>
