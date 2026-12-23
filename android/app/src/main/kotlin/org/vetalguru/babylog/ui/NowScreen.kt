@@ -83,6 +83,7 @@ data class NowState(
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
+    val weeks: List<Pair<DayRange, DaySummary>> = emptyList(),
     val lastMedicine: String? = null,
 )
 
@@ -109,6 +110,7 @@ suspend fun loadNow(
         store.ofType(child.id, "vaccine").asReversed(),
         BreastSide.next(store.ofType(child.id, "feeding")),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
+        Day.weeks(now, zone).let { w -> Day.weeksSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
     )
 }
@@ -243,6 +245,7 @@ fun NowScreen(
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
+            if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone)
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })

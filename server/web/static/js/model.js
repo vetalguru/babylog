@@ -242,6 +242,33 @@ export function week(events, childId, now) {
   return days;
 }
 
+/** Two summaries added up, for a span of several days. */
+export function addSummaries(a, b) {
+  const out = {};
+  for (const k of Object.keys(a)) out[k] = a[k] + (b[k] ?? 0);
+  return out;
+}
+
+/**
+ * The last n blocks of seven local days, oldest first; the last block ends
+ * with today. Each block adds up its days' summaries, day by day, as the app does.
+ */
+export function weeks(events, childId, now, n = 8) {
+  const days = [];
+  let { start, end } = localDay(now);
+  for (let i = 0; i < 7 * n; i++) {
+    days.unshift({ start, summary: summary(events, childId, start, end, now) });
+    end = start;
+    start = localDay(start - 1).start;
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const block = days.slice(i * 7, i * 7 + 7);
+    out.push({ start: block[0].start, summary: block.map((d) => d.summary).reduce(addSummaries) });
+  }
+  return out;
+}
+
 /** Stool colours worth showing to the pediatrician (as in the app's StoolColor). */
 export function showDoctor(color) {
   return ["black", "red", "white", "gray"].includes(color);

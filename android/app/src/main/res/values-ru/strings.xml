@@ -189,4 +189,7 @@
     <string name="medicine_reminder_text">%1$s сегодня не записано.</string>
     <string name="medicine_reminder_channel">Напоминания о лекарстве</string>
     <string name="widget_next_breast">дальше: %1$s</string>
+    <string name="weeks_title">Последние 8 недель</string>
+    <string name="weeks_legend">В среднем за день: сон · кормления</string>
+    <string name="weeks_hours">%1$s ч</string>
 </resources>

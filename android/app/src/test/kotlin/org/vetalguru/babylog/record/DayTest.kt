@@ -54,6 +54,44 @@ class DayTest {
     }
 
     @Test
+    fun weeksAreBlocksOfSevenDaysTodayLast() {
+        val now = day + 12 * h
+        val w = Day.weeks(now, kyiv)
+        assertEquals(Day.WEEKS, w.size)
+        assertEquals(DayRange(day - 6 * 24 * h, day + 24 * h), w.last(), "the last block ends with today")
+        assertEquals(DayRange(day - 13 * 24 * h, day - 6 * 24 * h), w[w.size - 2])
+        for (i in 1 until w.size) assertEquals(w[i - 1].end, w[i].start, "blocks touch")
+        assertEquals(DayRange(day - 55 * 24 * h, day - 48 * 24 * h), w.first())
+    }
+
+    @Test
+    fun weeksAddUpTheirDays() {
+        val now = day + 12 * h
+        val events = listOf(
+            // A sleep across the boundary between two blocks counts on both, day by day.
+            ev("sleep", day - 6 * 24 * h - 2 * h, day - 6 * 24 * h + 6 * h),
+            ev("feeding", day + h, day + h, """{"kind":"formula","amount_ml":120}"""),
+            ev("feeding", day - 2 * 24 * h, day - 2 * 24 * h, """{"kind":"formula","amount_ml":60}"""),
+            ev("diaper", day - 20 * 24 * h, day - 20 * 24 * h, """{"wet":true,"dirty":false}"""),
+            // Before the eight weeks.
+            ev("diaper", day - 60 * 24 * h, day - 60 * 24 * h, """{"wet":true,"dirty":false}"""),
+        )
+        val w = Day.weeksSummary(events, now, kyiv).map { it.second }
+        assertEquals(6 * h, w[7].sleepMs)
+        assertEquals(2 * h, w[6].sleepMs)
+        assertEquals(2, w[7].feedings)
+        assertEquals(180, w[7].formulaMl)
+        assertEquals(1, w.sumOf { it.diapers })
+        assertEquals(1, w[5].diapers)
+    }
+
+    @Test
+    fun summariesAddUp() {
+        val a = DaySummary(feedings = 1, sleepMs = 2, diapers = 3, wet = 1, health = 1)
+        assertEquals(DaySummary(feedings = 2, sleepMs = 4, diapers = 6, wet = 2, health = 2), a + a)
+    }
+
+    @Test
     fun weekAcrossTheClockChangeHasOne25HourDay() {
         val now = java.time.Instant.parse("2026-10-27T10:00:00Z").toEpochMilli()
         val lengths = Day.week(now, kyiv).map { it.end - it.start }

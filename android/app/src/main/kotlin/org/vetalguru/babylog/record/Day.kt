@@ -24,7 +24,21 @@ data class DaySummary(
     val wet: Int = 0,
     val dirty: Int = 0,
     val health: Int = 0,
-)
+) {
+    /** Two summaries added up, for a span of several days. */
+    operator fun plus(o: DaySummary) = DaySummary(
+        feedings + o.feedings,
+        breastMs + o.breastMs,
+        breastMilkMl + o.breastMilkMl,
+        formulaMl + o.formulaMl,
+        sleepMs + o.sleepMs,
+        walkMs + o.walkMs,
+        diapers + o.diapers,
+        wet + o.wet,
+        dirty + o.dirty,
+        health + o.health,
+    )
+}
 
 /** The same day rules as the web dashboard (server/web/static/js/model.js). */
 object Day {
@@ -51,6 +65,40 @@ object Day {
         week(now, zone).map { d -> d to summary(events.filter { touches(it, d.start, d.end) }, d.start, d.end, now) }
 
     private const val WEEK_DAYS = 7
+
+    /** How many weeks the weekly chart shows. */
+    const val WEEKS = 8
+
+    /**
+     * The last [weeks] blocks of seven local days, oldest first; the last
+     * block ends with today. Each block's range runs from its first day's
+     * midnight to the end of its last day.
+     */
+    fun weeks(now: Long, zone: ZoneId, weeks: Int = WEEKS): List<DayRange> {
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return (weeks - 1 downTo 0).map { back ->
+            val last = today.minusDays(back.toLong() * WEEK_DAYS)
+            val first = last.minusDays(WEEK_DAYS - 1L)
+            DayRange(first.atStartOfDay(zone).toInstant().toEpochMilli(), last.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        }
+    }
+
+    /**
+     * Each block of [weeks] with its seven days' summaries added up, day by
+     * day, so a sleep across midnight is split as on the daily view.
+     */
+    fun weeksSummary(events: List<Event>, now: Long, zone: ZoneId, weeks: Int = WEEKS): List<Pair<DayRange, DaySummary>> =
+        weeks(now, zone, weeks).map { w ->
+            var date = Instant.ofEpochMilli(w.start).atZone(zone).toLocalDate()
+            var total = DaySummary()
+            repeat(WEEK_DAYS) {
+                val from = date.atStartOfDay(zone).toInstant().toEpochMilli()
+                val to = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                total += summary(events.filter { touches(it, from, to) }, from, to, now)
+                date = date.plusDays(1)
+            }
+            w to total
+        }
 
     /** True when an event belongs on the day's timeline. */
     fun touches(e: Event, from: Long, to: Long): Boolean {

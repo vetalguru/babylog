@@ -7,6 +7,12 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App and dashboard: the last eight weeks as a chart, average hours of
+  sleep a day as bars on a 24-hour scale and average feedings a day, next
+  to the last seven days.
+
 ### Changed
 
 - CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
