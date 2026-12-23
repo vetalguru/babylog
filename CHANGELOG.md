@@ -9,6 +9,11 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App and dashboard: the sleep and feedings chart has a period to pick,
+  a week (a row a day), 4 or 8 weeks, 3 or 6 months, a year, or the whole
+  history from the birth date (from the first record without one). Long
+  periods add up a week or more a row, 13 rows at most. 8 weeks stays the
+  default and the choice is kept on each phone and in each browser.
 - App: a quiet notification for each running timer (feeding, sleep, walk),
   from either phone, counting up with a Stop button.
 - App: a Quick Settings tile that starts or ends sleep, on while the child

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, weeks, addSummaries, toCSV, csvCell, localStamp, showDoctor,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, addSummaries, toCSV, csvCell, localStamp, showDoctor,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -331,7 +331,7 @@ test("toCSV: one row a record, oldest first, local times, payload in its columns
   assert.equal(localStamp(DAY), "2026-12-23 00:00");
 });
 
-test("weeks: eight blocks of seven local days, today in the last, each adding up its days", () => {
+test("chart, 8 weeks: blocks of seven local days, today in the last, each adding up its days", () => {
   const now = DAY + 12 * H;
   const evs = [
     // A sleep across the boundary of two blocks counts in both.
@@ -341,8 +341,9 @@ test("weeks: eight blocks of seven local days, today in the last, each adding up
     ev("diaper", DAY - 20 * 24 * H, DAY - 20 * 24 * H, { wet: true, dirty: false }),
     ev("diaper", DAY - 60 * 24 * H, DAY - 60 * 24 * H, { wet: true, dirty: false }),
   ];
-  const w = weeks(evs, C, now);
+  const w = chartBlocks(evs, C, now);
   assert.equal(w.length, 8);
+  assert.ok(w.every((b) => b.days === 7));
   assert.equal(w[7].start, DAY - 6 * 24 * H);
   assert.equal(w[0].start, DAY - 55 * 24 * H);
   assert.equal(w[7].summary.sleepMs, 6 * H);
@@ -351,6 +352,49 @@ test("weeks: eight blocks of seven local days, today in the last, each adding up
   assert.equal(w[7].summary.formulaMl, 180);
   assert.equal(w[5].summary.diapers, 1);
   assert.equal(w.reduce((n, b) => n + b.summary.diapers, 0), 1);
+});
+
+test("chart: rows and their length for each period, as the app makes them", () => {
+  const now = DAY + 12 * H;
+  const expected = { WEEK: [7, 1], WEEKS_4: [4, 7], WEEKS_8: [8, 7], MONTHS_3: [13, 7], MONTHS_6: [13, 14], YEAR: [13, 28] };
+  for (const [p, [rows, size]] of Object.entries(expected)) {
+    const b = chartBlocks([], C, now, p);
+    assert.equal(b.length, rows, p);
+    assert.ok(b.every((x) => x.days === size), p);
+    assert.equal(b.reduce((n, x) => n + x.days, 0), PERIODS[p], p);
+    assert.equal(b.at(-1).start, DAY - (size - 1) * 24 * H, p);
+  }
+  // A week is a row a day, today last.
+  assert.equal(chartBlocks([], C, now, "WEEK").at(-1).start, DAY);
+});
+
+test("chart, whole history: from the birth date, else the first record, else just today", () => {
+  const now = DAY + 12 * H; // 2026-12-23
+  const born = { id: C, birth_date: "2026-10-01" }; // 84 days to 23 Dec, across the October clock change
+  const first = firstDay(born, []);
+  assert.equal(first, new Date(2026, 9, 1).getTime());
+  const b = chartBlocks([], C, now, "ALL", first);
+  assert.equal(b.reduce((n, x) => n + x.days, 0), 84);
+  assert.equal(b.length, 12);
+  assert.equal(b[0].start, first);
+  // A short history is one row a day; none or a future date is today alone.
+  assert.equal(chartBlocks([], C, now, "ALL", new Date(2026, 11, 19).getTime()).length, 5);
+  assert.deepEqual(chartBlocks([], C, now, "ALL", null).map((x) => x.days), [1]);
+  assert.deepEqual(chartBlocks([], C, now, "ALL", new Date(2027, 0, 1).getTime()).map((x) => x.days), [1]);
+  // A long one still fits in 13 rows, the first one shorter.
+  const long = chartBlocks([], C, now, "ALL", new Date(2025, 0, 1).getTime());
+  assert.ok(long.length <= 13);
+  assert.equal(long[0].start, new Date(2025, 0, 1).getTime());
+  assert.ok(long[0].days <= long[1].days);
+  // Without a birth date the first record counts, deleted ones and other children aside.
+  const evs = [
+    ev("diaper", DAY - 3 * 24 * H + 5 * H, DAY - 3 * 24 * H + 5 * H, { wet: true }),
+    { ...ev("diaper", DAY - 9 * 24 * H, DAY - 9 * 24 * H, { wet: true }), deleted: true },
+    { ...ev("diaper", DAY - 20 * 24 * H, DAY - 20 * 24 * H, { wet: true }), child_id: "other" },
+  ];
+  assert.equal(firstDay({ id: C }, evs), DAY - 3 * 24 * H);
+  assert.equal(firstDay({ id: C, birth_date: "1 Oct" }, []), null);
+  assert.equal(firstDay({ id: C }, []), null);
 });
 
 test("addSummaries adds every field", () => {

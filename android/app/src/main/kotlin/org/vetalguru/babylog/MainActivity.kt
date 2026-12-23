@@ -81,6 +81,7 @@ private fun App(
     var redNight by remember { mutableStateOf(settings.redNight) }
     var reminder by remember { mutableStateOf(settings.feedingReminderMinutes) }
     var childId by remember { mutableStateOf(settings.currentChildId) }
+    var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
     // The WHO growth tables, when the build has them (third_party/who-growth).
     val who = remember { WhoGrowth.load { name -> runCatching { app.assets.open(name) }.getOrNull() } }
     BabylogTheme(themeMode, redNight) {
@@ -104,6 +105,11 @@ private fun App(
                 themeMode = themeMode,
                 redNight = redNight,
                 childId = childId,
+                chartPeriod = chartPeriod,
+                onChartPeriod = { p ->
+                    settings.chartPeriod = p
+                    chartPeriod = p
+                },
                 who = who,
                 onPickChild = { id ->
                     settings.currentChildId = id

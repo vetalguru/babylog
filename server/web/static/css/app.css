@@ -182,7 +182,15 @@ button.icon:hover { background: var(--surface-high); }
 }
 .week h2 { font-size: 1.1rem; font-weight: 600; }
 .wgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.weeks .wgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.periods { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: .85rem; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--surface-top); background: transparent; color: var(--muted);
+}
+.chip.on { background: var(--surface-top); color: inherit; font-weight: 600; }
+.chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.wgrid.dense { gap: 3px; }
+.wgrid.dense .wsleep, .wgrid.dense .wfeed, .wgrid.dense .wday { font-size: .62rem; }
 .wcol { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .wtrack {
   position: relative; width: 100%; max-width: 3rem; height: 6rem;

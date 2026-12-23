@@ -190,11 +190,11 @@
     <string name="medicine_reminder_text">%1$s is not recorded today.</string>
     <string name="medicine_reminder_channel">Medicine reminders</string>
     <string name="widget_next_breast">next: %1$s</string>
+    <string name="weeks_title">Sleep and feedings</string>
     <string name="timer_stop">Stop</string>
     <string name="timer_channel">Running timers</string>
     <string name="tile_sleep">Sleep</string>
     <string name="tile_sleep_desc">Start or end sleep</string>
-    <string name="weeks_title">Last 8 weeks</string>
     <string name="weeks_legend">A day on average: sleep · feedings</string>
     <string name="weeks_hours">%1$s h</string>
     <string name="plan_title">Vaccination plan</string>
@@ -248,4 +248,11 @@
     <string name="scale_hint">Mi Body Composition Scale 2: the phone only listens to it, nothing is paired.</string>
     <string name="scale_again">Start over</string>
     <string name="scale_kg">%1$s kg</string>
+    <string name="period_week">Week</string>
+    <string name="period_4w">4 weeks</string>
+    <string name="period_8w">8 weeks</string>
+    <string name="period_3m">3 months</string>
+    <string name="period_6m">6 months</string>
+    <string name="period_year">Year</string>
+    <string name="period_all">All</string>
 </resources>
