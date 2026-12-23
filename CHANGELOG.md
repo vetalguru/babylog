@@ -13,6 +13,11 @@ Conventional Commits messages of each release.
   that fails at any step rolls back whole, password change and sign-out
   failures keep the old state, backup errors and restoring a copy.
 
+### Changed
+
+- CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
+  so coverage can't slip.
+
 ### Fixed
 
 - Server: a database error that isn't SQLite's own (a closed handle, a
