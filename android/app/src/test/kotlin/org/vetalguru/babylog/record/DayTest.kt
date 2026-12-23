@@ -27,6 +27,41 @@ class DayTest {
     }
 
     @Test
+    fun weekIsSevenLocalDaysTodayLast() {
+        val now = day + 12 * h
+        val w = Day.week(now, kyiv)
+        assertEquals((6 downTo 0).map { DayRange(day - it * 24 * h, day - it * 24 * h + 24 * h) }, w)
+    }
+
+    @Test
+    fun weekSumsEachDayOnItsOwn() {
+        val now = day + 12 * h
+        val events = listOf(
+            // A night's sleep across midnight counts on both days.
+            ev("sleep", day - 2 * h, day + 6 * h),
+            ev("feeding", day + h, day + h, """{"kind":"formula","amount_ml":120}"""),
+            ev("diaper", day - 3 * 24 * h, day - 3 * 24 * h, """{"wet":true,"dirty":false}"""),
+            // Eight days ago: outside the week.
+            ev("diaper", day - 7 * 24 * h, day - 7 * 24 * h, """{"wet":true,"dirty":false}"""),
+        )
+        val w = Day.weekSummary(events, now, kyiv).map { it.second }
+        assertEquals(7, w.size)
+        assertEquals(6 * h, w[6].sleepMs)
+        assertEquals(2 * h, w[5].sleepMs)
+        assertEquals(1, w[6].feedings)
+        assertEquals(1, w[3].diapers)
+        assertEquals(1, w.sumOf { it.diapers })
+    }
+
+    @Test
+    fun weekAcrossTheClockChangeHasOne25HourDay() {
+        val now = java.time.Instant.parse("2026-10-27T10:00:00Z").toEpochMilli()
+        val lengths = Day.week(now, kyiv).map { it.end - it.start }
+        assertEquals(1, lengths.count { it == 25 * h })
+        assertEquals(6, lengths.count { it == 24 * h })
+    }
+
+    @Test
     fun summerTimeDayHas23Hours() {
         val noon = java.time.Instant.parse("2027-03-28T12:00:00Z").toEpochMilli()
         assertEquals(

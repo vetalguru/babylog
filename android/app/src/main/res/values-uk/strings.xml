@@ -164,4 +164,8 @@
     <string name="now_next_breast">Наступна сторона: %1$s</string>
     <string name="next_side_left">ліва</string>
     <string name="next_side_right">права</string>
+    <string name="week_title">Останні 7 днів</string>
+    <string name="week_sleep">Сон</string>
+    <string name="week_feedings">Годування</string>
+    <string name="week_diapers">Підгузки</string>
 </resources>

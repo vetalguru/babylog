@@ -165,4 +165,8 @@
     <string name="now_next_breast">Next breast: %1$s</string>
     <string name="next_side_left">left</string>
     <string name="next_side_right">right</string>
+    <string name="week_title">Last 7 days</string>
+    <string name="week_sleep">Sleep</string>
+    <string name="week_feedings">Feedings</string>
+    <string name="week_diapers">Diapers</string>
 </resources>

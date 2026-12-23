@@ -37,6 +37,21 @@ object Day {
         )
     }
 
+    /** The last seven local days, oldest first; today ends at its midnight. */
+    fun week(now: Long, zone: ZoneId): List<DayRange> {
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return (WEEK_DAYS - 1 downTo 0).map { back ->
+            val date = today.minusDays(back.toLong())
+            DayRange(date.atStartOfDay(zone).toInstant().toEpochMilli(), date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        }
+    }
+
+    /** Each of the last seven days with its summary; today counts up to now. */
+    fun weekSummary(events: List<Event>, now: Long, zone: ZoneId): List<Pair<DayRange, DaySummary>> =
+        week(now, zone).map { d -> d to summary(events.filter { touches(it, d.start, d.end) }, d.start, d.end, now) }
+
+    private const val WEEK_DAYS = 7
+
     /** True when an event belongs on the day's timeline. */
     fun touches(e: Event, from: Long, to: Long): Boolean {
         if (e.startedAt >= to) return false
