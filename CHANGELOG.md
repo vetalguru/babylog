@@ -14,6 +14,11 @@ Conventional Commits messages of each release.
   so the phones can reach the NAS directly without Tailscale. Every other
   address still needs HTTPS.
 
+### Changed
+
+- CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
+  so coverage can't slip.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

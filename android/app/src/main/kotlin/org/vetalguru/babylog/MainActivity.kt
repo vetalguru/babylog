@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         val store = LocalStore(db, clock)
         val photoFiles = PhotoFiles.of(applicationContext)
         val recorder = Recorder(store, settings.deviceId, clock, photoFiles = photoFiles)
-        // Plain HTTP only in debug builds (the emulator's test server).
+        // Plain HTTP to any host only in debug builds (the emulator's test server); release builds allow it to home-network addresses.
         val signIn = SignIn(
             settings,
             allowHttp = BuildConfig.DEBUG,
