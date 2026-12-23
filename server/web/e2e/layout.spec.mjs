@@ -110,6 +110,16 @@ test("the wall panel leaves growth and vaccinations out", async ({ page }) => {
   await open(page, { theme: "light", lang: "en", panel: true });
   await expect(page.locator(".growth")).toHaveCount(0);
   await expect(page.locator(".vaccines")).toHaveCount(0);
+  await expect(page.locator(".week")).toHaveCount(0);
+});
+
+test("the last seven days show a column a day, today last", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  await expect(page.locator(".week .wcol")).toHaveCount(7);
+  const today = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(Date.now()));
+  await expect(page.locator(".week .wday").last()).toHaveText(today);
+  await expect(page.locator(".week .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  expect(errors).toEqual([]);
 });
 
 test("vaccinations list every one given", async ({ page }) => {

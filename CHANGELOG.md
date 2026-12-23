@@ -7,6 +7,11 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- Web: the last seven days, a column a day: hours of sleep as a bar on a
+  24-hour scale and the number of feedings (not on the wall panel).
+
 ### Changed
 
 - CI: higher coverage gates, Go 80% of statements (now 81.3%) and Kotlin

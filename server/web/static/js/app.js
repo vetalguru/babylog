@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -388,6 +388,26 @@ function photoViewer() {
     p.problem || p.note ? h("p", { class: p.problem ? "problem" : "", text: [p.problem ? L("photo_problem") : "", p.note ?? ""].filter(Boolean).join(": ") }) : null);
 }
 
+/** The last seven days: hours of sleep as bars on a 24-hour scale, and the number of feedings. */
+function weekView(events, childId, now) {
+  const days = week(events, childId, now);
+  const wd = new Intl.DateTimeFormat(locale(), { weekday: "short" });
+  const cols = days.map((d) => {
+    const hours = d.summary.sleepMs / 3_600_000;
+    const bar = h("span", { class: "wbar t-sleep" });
+    bar.style.height = `${Math.min(100, (hours / 24) * 100).toFixed(1)}%`;
+    return h("div", { class: "wcol" },
+      h("div", { class: "wtrack", title: L("sum_sleep") }, bar),
+      h("span", { class: "wsleep", text: L("hours", { n: hours.toFixed(1) }) }),
+      h("span", { class: "wfeed", title: L("sum_feedings"), text: String(d.summary.feedings) }),
+      h("span", { class: "wday", text: wd.format(d.start) }));
+  });
+  return h("section", { class: "week" }, h("h2", { text: L("week") }),
+    h("div", { class: "wgrid" }, cols),
+    h("p", { class: "wlegend" },
+      h("span", { class: "dot t-sleep", "aria-hidden": "true" }), ` ${L("sum_sleep")} · # ${L("sum_feedings")}`));
+}
+
 /** Every vaccination given, newest first, with its date. */
 function vaccinesView(events, childId) {
   const list = vaccinesOf(events, childId);
@@ -456,6 +476,7 @@ function dashboardView(now) {
         h("h2", { text: `${L("today")}, ${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(now)}` }),
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
+      state.panel ? null : weekView(events, child.id, now),
       state.panel ? null : growthView(events, child.id),
       state.panel ? null : vaccinesView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));
