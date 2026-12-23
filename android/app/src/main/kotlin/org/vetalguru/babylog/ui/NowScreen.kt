@@ -54,7 +54,6 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
-import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.photos.EventPhotos
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.BreastSide
@@ -429,98 +428,6 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
         },
         confirmButton = {
             TextButton(onClick = { onSave(kind, ml.toIntOrNull() ?: 0) }, modifier = Modifier.testTag("bottle_save")) {
-                Text(stringResource(R.string.now_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
-}
-
-@Composable
-private fun VaccineDialog(onDismiss: () -> Unit, onSave: (String, Int?, String?) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var dose by remember { mutableStateOf<Int?>(null) }
-    var note by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.now_vaccine)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    name,
-                    { name = it.take(Rules.MAX_TEXT) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.vaccine_name)) },
-                    modifier = Modifier.testTag("vaccine_name"),
-                )
-                Text(stringResource(R.string.vaccine_dose))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (d in 1..VACCINE_DOSE_CHIPS) {
-                        FilterChip(dose == d, { dose = if (dose == d) null else d }, label = { Text("$d") })
-                    }
-                }
-                OutlinedTextField(note, { note = it.take(Rules.MAX_NOTE) }, label = { Text(stringResource(R.string.health_note)) })
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(name, dose, note) },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.testTag("vaccine_save"),
-            ) {
-                Text(stringResource(R.string.now_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
-}
-
-/** Dose chips in the vaccine dialog; childhood series rarely go past five. */
-private const val VACCINE_DOSE_CHIPS = 5
-
-@Composable
-private fun GrowthDialog(onDismiss: () -> Unit, onSave: (Int?, Int?, Int?) -> Unit) {
-    var weight by remember { mutableStateOf("") }
-    var length by remember { mutableStateOf("") }
-    var head by remember { mutableStateOf("") }
-    val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    val cm = { v: String -> v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(5) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.now_growth)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    weight,
-                    { v -> weight = v.filter { it.isDigit() }.take(5) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.growth_weight)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.testTag("growth_weight"),
-                )
-                OutlinedTextField(
-                    length,
-                    { length = cm(it) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.growth_length)) },
-                    keyboardOptions = decimal,
-                    modifier = Modifier.testTag("growth_length"),
-                )
-                OutlinedTextField(
-                    head,
-                    { head = cm(it) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.growth_head)) },
-                    keyboardOptions = decimal,
-                    modifier = Modifier.testTag("growth_head"),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(GrowthText.grams(weight), GrowthText.cmToMm(length), GrowthText.cmToMm(head)) },
-                modifier = Modifier.testTag("growth_save"),
-            ) {
                 Text(stringResource(R.string.now_save))
             }
         },
