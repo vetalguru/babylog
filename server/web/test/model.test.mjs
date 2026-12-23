@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, showDoctor,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -277,4 +277,9 @@ test("week: a day with the clock change is 25 hours, and still one day", () => {
   const lengths = w.slice(1).map((d, i) => d.start - w[i].start);
   assert.equal(lengths.filter((l) => l === 25 * H).length, 1);
   assert.equal(lengths.filter((l) => l === 24 * H).length, 5);
+});
+
+test("showDoctor: white, gray, red and black, and nothing else", () => {
+  for (const c of ["black", "red", "white", "gray"]) assert.equal(showDoctor(c), true, c);
+  for (const c of ["yellow", "green", "brown", "orange", undefined, null]) assert.equal(showDoctor(c), false, String(c));
 });

@@ -135,7 +135,7 @@ test("cards read the seeded day exactly", async ({ page }) => {
   await expect(card("feeding").locator(".badge.next")).toHaveText("next: right");
   await expect(card("sleep").locator(".big")).toHaveText("1 h 00 min ago");
   await expect(card("diaper").locator(".big")).toHaveText("40 min ago");
-  await expect(card("diaper").locator(".detail")).toHaveText(/^Wet and dirty · \d\d:\d\d$/);
+  await expect(card("diaper").locator(".detail")).toHaveText(/^Wet and dirty, green · \d\d:\d\d$/);
   await expect(card("walk").locator(".big")).toHaveText("25 min");
   await expect(card("walk")).toHaveClass(/running/);
   // The list holds today's records (Kyiv time): how many of the seeded ones

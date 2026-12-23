@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, showDoctor,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -225,8 +225,12 @@ function describe(e) {
       if (p.kind === "solid") return L("solid");
       return `${L(p.kind)}, ${L("ml", { n: p.amount_ml })}`;
     }
-    case "diaper":
-      return p.wet && p.dirty ? L("wet_dirty") : p.wet ? L("wet") : L("dirty");
+    case "diaper": {
+      const parts = [p.wet && p.dirty ? L("wet_dirty") : p.wet ? L("wet") : L("dirty")];
+      if (p.color) parts.push(L(`stool_${p.color}`));
+      if (showDoctor(p.color)) parts.push(L("show_doctor"));
+      return parts.join(", ");
+    }
     case "health": {
       const parts = [L(p.kind)];
       if (p.temperature_c != null) parts.push(L("temp", { t: p.temperature_c.toFixed(1) }));

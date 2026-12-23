@@ -47,6 +47,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.DaySummary
+import org.vetalguru.babylog.record.StoolColor
 
 private const val MIN = 60_000L
 
@@ -84,13 +85,16 @@ fun describe(res: Resources, e: Event): String {
             else -> res.getString(R.string.desc_solid)
         }
 
-        "diaper" -> res.getString(
-            when {
-                p.bool("wet") && p.bool("dirty") -> R.string.desc_wet_dirty
-                p.bool("wet") -> R.string.desc_wet
-                else -> R.string.desc_dirty
-            },
-        )
+        "diaper" -> listOfNotNull(
+            res.getString(
+                when {
+                    p.bool("wet") && p.bool("dirty") -> R.string.desc_wet_dirty
+                    p.bool("wet") -> R.string.desc_wet
+                    else -> R.string.desc_dirty
+                },
+            ),
+            p.str("color")?.let { c -> stoolColors[c]?.let { res.getString(it) } },
+        ).joinToString(", ")
 
         "health" -> buildList {
             add(res.getString(healthKinds.firstOrNull { it.first == p.str("kind") }?.second ?: R.string.health_other))
@@ -113,6 +117,17 @@ fun describe(res: Resources, e: Event): String {
         else -> res.getString(typeTitle(e.type))
     }
 }
+
+val stoolColors = mapOf(
+    "yellow" to R.string.stool_yellow,
+    "green" to R.string.stool_green,
+    "brown" to R.string.stool_brown,
+    "orange" to R.string.stool_orange,
+    "black" to R.string.stool_black,
+    "red" to R.string.stool_red,
+    "white" to R.string.stool_white,
+    "gray" to R.string.stool_gray,
+)
 
 val healthKinds = listOf(
     "rash" to R.string.health_rash,
@@ -221,7 +236,7 @@ fun EditEventDialog(
     photos: @Composable () -> Unit = {},
 ) {
     val p = event.payload.obj()
-    val moment = event.type == "diaper" || event.type == "health"
+    val moment = event.type in setOf("diaper", "health", "growth", "vaccine")
     var start by remember { mutableLongStateOf(event.startedAt) }
     var end by remember { mutableStateOf(event.endedAt) }
     var side by remember { mutableStateOf(p.str("side") ?: "left") }
@@ -229,6 +244,7 @@ fun EditEventDialog(
     var ml by remember { mutableStateOf(p["amount_ml"]?.jsonPrimitive?.intOrNull?.toString() ?: "") }
     var wet by remember { mutableStateOf(p.bool("wet")) }
     var dirty by remember { mutableStateOf(p.bool("dirty")) }
+    var color by remember { mutableStateOf(p.str("color")) }
     var healthKind by remember { mutableStateOf(p.str("kind") ?: "other") }
     var temp by remember {
         mutableStateOf(p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "")
@@ -257,7 +273,7 @@ fun EditEventDialog(
         "diaper" -> buildJsonObject {
             put("wet", JsonPrimitive(wet))
             put("dirty", JsonPrimitive(dirty))
-            p.str("color")?.let { put("color", JsonPrimitive(it)) }
+            color?.takeIf { dirty }?.let { put("color", JsonPrimitive(it)) }
         }
 
         "health" -> buildJsonObject {
@@ -319,13 +335,16 @@ fun EditEventDialog(
                         )
                     }
 
-                    event.type == "diaper" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(wet, {
-                            wet = !wet
-                        }, label = { Text(stringResource(R.string.now_wet)) }, modifier = Modifier.testTag("edit_wet"))
-                        FilterChip(dirty, {
-                            dirty = !dirty
-                        }, label = { Text(stringResource(R.string.now_dirty)) }, modifier = Modifier.testTag("edit_dirty"))
+                    event.type == "diaper" -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(wet, {
+                                wet = !wet
+                            }, label = { Text(stringResource(R.string.now_wet)) }, modifier = Modifier.testTag("edit_wet"))
+                            FilterChip(dirty, {
+                                dirty = !dirty
+                            }, label = { Text(stringResource(R.string.now_dirty)) }, modifier = Modifier.testTag("edit_dirty"))
+                        }
+                        if (dirty) StoolColorPicker(color) { color = it }
                     }
 
                     event.type == "health" -> {
@@ -368,3 +387,31 @@ fun EditEventDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }
+
+/** Stool colour chips, four to a row; a second tap clears the colour. */
+@Composable
+private fun StoolColorPicker(color: String?, onPick: (String?) -> Unit) {
+    Text(stringResource(R.string.stool_color), style = MaterialTheme.typography.labelLarge)
+    for (row in StoolColor.ALL.chunked(STOOL_CHIPS_PER_ROW)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (c in row) {
+                FilterChip(
+                    color == c,
+                    { onPick(if (color == c) null else c) },
+                    label = { Text(stringResource(stoolColors.getValue(c))) },
+                    modifier = Modifier.testTag("edit_color_$c"),
+                )
+            }
+        }
+    }
+    if (StoolColor.showDoctor(color)) {
+        Text(
+            stringResource(if (color == "black") R.string.stool_black_hint else R.string.stool_show_doctor),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("edit_color_hint"),
+        )
+    }
+}
+
+private const val STOOL_CHIPS_PER_ROW = 4

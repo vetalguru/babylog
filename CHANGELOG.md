@@ -7,6 +7,20 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- Stool colour on a dirty diaper: eight chips in the app's edit dialog,
+  shown in the record's text in the app and on the dashboard. White,
+  gray, red and black add "worth showing to the pediatrician" (for black:
+  expected only in the first days after birth), as the AAP's
+  healthychildren.org advises.
+
+### Fixed
+
+- App: editing a growth or vaccine record showed a start and an end and
+  could not be saved after moving the time; they are moments now, like a
+  diaper.
+
 ### Security
 
 - Sign-in: after ten wrong passwords for one login within 15 minutes, the

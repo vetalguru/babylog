@@ -40,7 +40,7 @@ const events = [
   ev("diaper", now - 4 * 60 * MIN, now - 4 * 60 * MIN, { wet: true, dirty: false }),
   ev("feeding", now - 190 * MIN, now - 170 * MIN, { kind: "breast", side: "left" }),
   ev("sleep", now - 150 * MIN, now - 60 * MIN, {}),
-  ev("diaper", now - 40 * MIN, now - 40 * MIN, { wet: true, dirty: true }),
+  ev("diaper", now - 40 * MIN, now - 40 * MIN, { wet: true, dirty: true, color: "green" }),
   ev("walk", now - 25 * MIN),
 ];
 // An 8x8 JPEG, marked as a problem, on the running walk: a running record

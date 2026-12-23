@@ -241,3 +241,8 @@ export function week(events, childId, now) {
   }
   return days;
 }
+
+/** Stool colours worth showing to the pediatrician (as in the app's StoolColor). */
+export function showDoctor(color) {
+  return ["black", "red", "white", "gray"].includes(color);
+}
