@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -130,7 +131,7 @@ class TabsTest {
         compose.waitForGone("running_feeding")
 
         // The diaper tile asks what was in it.
-        compose.onNodeWithTag("since_diaper").performClick()
+        compose.onNodeWithTag("since_diaper").performScrollTo().performClick()
         compose.waitForTag("btn_both")
         compose.onNodeWithTag("btn_both").performClick()
         compose.waitForGone("btn_both")
@@ -138,7 +139,7 @@ class TabsTest {
         assertEquals(2, diapers.size)
 
         // A tap on the next vaccination opens Health.
-        compose.onNodeWithTag("next_vaccine").performClick()
+        compose.onNodeWithTag("next_vaccine").performScrollTo().performClick()
         compose.waitForTag("growth")
         compose.onNodeWithTag("tab_health").assertIsSelected()
         compose.onNodeWithTag("tab_now").performClick()
