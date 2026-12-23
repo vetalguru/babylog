@@ -110,7 +110,7 @@ val testLevel = providers.gradleProperty("testLevel").orNull
 // Coverage of the host tests: koverLogDebug prints it, koverVerifyDebug
 // fails under minLineCoverage (per cent of lines), koverHtmlReportDebug and
 // koverXmlReportDebug write the reports.
-val minLineCoverage = 70
+val minLineCoverage = 78
 
 kover {
     reports {
