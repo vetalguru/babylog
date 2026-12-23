@@ -12,6 +12,9 @@ Conventional Commits messages of each release.
 - App and dashboard: the last eight weeks as a chart, average hours of
   sleep a day as bars on a 24-hour scale and average feedings a day, next
   to the last seven days.
+- Server tests for failures: every store call on a broken database, a sync
+  that fails at any step rolls back whole, password change and sign-out
+  failures keep the old state, backup errors and restoring a copy.
 - Pumping: a new moment type `pumping` with the amount in ml (1 to 500)
   and optionally the breast; a Pumping button and dialog in the app, the
   day's pumped total in the app, the day report and on the dashboard.
@@ -28,6 +31,12 @@ Conventional Commits messages of each release.
 
 - CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
   so coverage can't slip.
+
+### Fixed
+
+- Server: a database error that isn't SQLite's own (a closed handle, a
+  cancelled request) no longer crashes adding a user or reports a device
+  sign-in as saved when it wasn't.
 
 ## [0.2.0] - 2026-12-23
 
