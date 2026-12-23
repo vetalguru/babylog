@@ -65,7 +65,7 @@ class RunningTimersTest {
         store.saveEvent(event(1, "sleep", now - 3_600_000, null))
         store.saveEvent(event(2, "feeding", now - 600_000, null, """{"kind":"breast","side":"left"}"""))
         store.saveEvent(event(3, "walk", now - 7_200_000, now - 3_600_000)) // finished: no notification
-        store.saveEvent(event(4, "diaper", now, now, """{"wet":true}"""))
+        store.saveEvent(event(4, "diaper", now, now, """{"wet":true,"dirty":false}"""))
 
         RunningTimers.update(context, store)
         val n = shown()
