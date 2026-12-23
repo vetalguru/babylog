@@ -122,6 +122,7 @@ test("cards read the seeded day exactly", async ({ page }) => {
   await open(page, { theme: "light", lang: "en" });
   const card = (t) => page.locator(`.card[data-type="${t}"]`);
   await expect(card("feeding").locator(".big")).toHaveText("2 h 50 min ago");
+  await expect(card("feeding").locator(".badge.next")).toHaveText("next: right");
   await expect(card("sleep").locator(".big")).toHaveText("1 h 00 min ago");
   await expect(card("diaper").locator(".big")).toHaveText("40 min ago");
   await expect(card("diaper").locator(".detail")).toHaveText(/^Wet and dirty · \d\d:\d\d$/);

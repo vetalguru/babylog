@@ -217,3 +217,11 @@ export function photosOf(photos, eventId) {
 export function vaccinesOf(events, childId) {
   return live(events, childId).filter((e) => e.type === "vaccine").sort(newestFirst);
 }
+
+/** The breast to offer next: the other one than at the last breast feeding, or null. */
+export function nextBreast(events, childId) {
+  const last = live(events, childId)
+    .filter((e) => e.type === "feeding" && e.payload?.kind === "breast")
+    .sort(newestFirst)[0];
+  return { left: "right", right: "left" }[last?.payload.side] ?? null;
+}

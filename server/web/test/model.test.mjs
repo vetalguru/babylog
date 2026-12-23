@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -235,4 +235,17 @@ test("vaccinesOf: the child's vaccinations, newest first, without deleted ones",
   const other = ev("vaccine", DAY, DAY, { name: "Y" }, { child_id: C2 });
   const health = ev("health", DAY, DAY, { kind: "rash" });
   assert.deepEqual(vaccinesOf([a, b, gone, other, health], C).map((e) => e.payload.name), ["Hexaxim", "BCG"]);
+});
+
+test("nextBreast: the other side than at the last breast feeding", () => {
+  const left = ev("feeding", DAY + H, DAY + H + 10 * MIN, { kind: "breast", side: "left" });
+  const right = ev("feeding", DAY + 2 * H, DAY + 2 * H + 10 * MIN, { kind: "breast", side: "right" });
+  const bottle = ev("feeding", DAY + 3 * H, DAY + 3 * H, { kind: "formula", amount_ml: 90 });
+  const both = ev("feeding", DAY + 4 * H, DAY + 4 * H + 10 * MIN, { kind: "breast", side: "both" });
+  const gone = ev("feeding", DAY + 5 * H, DAY + 5 * H, { kind: "breast", side: "left" }, { deleted: true });
+  assert.equal(nextBreast([left], C), "right");
+  assert.equal(nextBreast([left, right, bottle, gone], C), "left");
+  assert.equal(nextBreast([left, both], C), null);
+  assert.equal(nextBreast([bottle], C), null);
+  assert.equal(nextBreast([left], C2), null);
 });
