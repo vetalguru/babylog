@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Rules
+import org.vetalguru.babylog.record.Recorder
 
 // The dialogs for a vaccination and a growth measurement on the main screen.
 
@@ -110,6 +111,77 @@ internal fun MedicineDialog(lastName: String?, onDismiss: () -> Unit, onSave: (S
                 onClick = { onSave(name, amount, note) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.testTag("medicine_save"),
+            ) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+@Composable
+internal fun SolidDialog(lastFood: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var food by remember { mutableStateOf(lastFood ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.now_solid)) },
+        text = {
+            OutlinedTextField(
+                food,
+                { food = it.take(Rules.MAX_TEXT) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.solid_food)) },
+                modifier = Modifier.testTag("solid_food"),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(food) }, modifier = Modifier.testTag("solid_save")) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+@Composable
+internal fun PumpingDialog(onDismiss: () -> Unit, onSave: (Int, Recorder.Side?) -> Unit) {
+    var ml by remember { mutableStateOf("") }
+    var side by remember { mutableStateOf<Recorder.Side?>(null) }
+    val amount = ml.toIntOrNull()?.takeIf { it in 1..Rules.MAX_ML }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.now_pumping)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    ml,
+                    { ml = it.filter(Char::isDigit).take(3) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text(stringResource(R.string.bottle_ml)) },
+                    modifier = Modifier.testTag("pumping_ml"),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Recorder.Side.LEFT to R.string.side_left,
+                        Recorder.Side.RIGHT to R.string.side_right,
+                        Recorder.Side.BOTH to R.string.side_both,
+                    ).forEach { (s, label) ->
+                        FilterChip(
+                            selected = side == s,
+                            onClick = { side = if (side == s) null else s },
+                            label = { Text(stringResource(label)) },
+                            modifier = Modifier.testTag("pumping_${s.wire}"),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { amount?.let { onSave(it, side) } },
+                enabled = amount != null,
+                modifier = Modifier.testTag("pumping_save"),
             ) {
                 Text(stringResource(R.string.now_save))
             }

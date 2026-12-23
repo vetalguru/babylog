@@ -84,6 +84,8 @@ data class NowState(
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
     val lastMedicine: String? = null,
+    /** What the last solid feeding was, to offer it again. */
+    val lastFood: String? = null,
 )
 
 suspend fun loadNow(
@@ -96,6 +98,7 @@ suspend fun loadNow(
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
+    val feedings = store.ofType(child.id, "feeding")
     return NowState(
         child,
         latest,
@@ -107,9 +110,10 @@ suspend fun loadNow(
         store.children(),
         Growth.latest(store.ofType(child.id, "growth")),
         store.ofType(child.id, "vaccine").asReversed(),
-        BreastSide.next(store.ofType(child.id, "feeding")),
+        BreastSide.next(feedings),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
+        lastFood(feedings),
     )
 }
 
@@ -221,6 +225,10 @@ fun NowScreen(
                 Big(R.string.now_bottle, "bottle") { dialog = "bottle" }
             }
             ButtonRow(wide) {
+                Big(R.string.now_solid, "solid") { dialog = "solid" }
+                Big(R.string.now_pumping, "pumping") { dialog = "pumping" }
+            }
+            ButtonRow(wide) {
                 Big(R.string.now_sleep, "sleep") { act { recorder.startSleep(child.id) } }
                 Big(R.string.now_walk, "walk") { act { recorder.startWalk(child.id) } }
             }
@@ -304,6 +312,16 @@ fun NowScreen(
                 "bottle" -> BottleDialog(onDismiss = { dialog = null }) { kind, ml ->
                     dialog = null
                     act { recorder.bottle(child.id, kind, ml) }
+                }
+
+                "solid" -> SolidDialog(s.lastFood, onDismiss = { dialog = null }) { food ->
+                    dialog = null
+                    act { recorder.solid(child.id, food) }
+                }
+
+                "pumping" -> PumpingDialog(onDismiss = { dialog = null }) { ml, side ->
+                    dialog = null
+                    act { recorder.pumping(child.id, ml, side) }
                 }
 
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->

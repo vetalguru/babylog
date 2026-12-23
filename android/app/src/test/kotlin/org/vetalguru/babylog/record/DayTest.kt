@@ -113,6 +113,18 @@ class DayTest {
     }
 
     @Test
+    fun pumpedMilkAddsUpWithinTheDay() {
+        val evs = listOf(
+            ev("pumping", day + h, day + h, """{"amount_ml":90}"""),
+            ev("pumping", day + 2 * h, day + 2 * h, """{"amount_ml":60,"side":"left"}"""),
+            ev("pumping", day - h, day - h, """{"amount_ml":500}"""),
+        )
+        val s = Day.summary(evs, day, day + 24 * h, day + 3 * h)
+        assertEquals(150, s.pumpedMl)
+        assertEquals(0, s.feedings, "pumping is not a feeding")
+    }
+
+    @Test
     fun whatTouchesTheDay() {
         val from = day
         val to = day + 24 * h
