@@ -190,6 +190,9 @@
     <string name="medicine_reminder_text">%1$s is not recorded today.</string>
     <string name="medicine_reminder_channel">Medicine reminders</string>
     <string name="widget_next_breast">next: %1$s</string>
+    <string name="weeks_title">Last 8 weeks</string>
+    <string name="weeks_legend">A day on average: sleep · feedings</string>
+    <string name="weeks_hours">%1$s h</string>
     <string name="plan_title">Vaccination plan</string>
     <string name="plan_dose">%1$s, dose %2$d</string>
     <string name="plan_due">due since %1$s</string>

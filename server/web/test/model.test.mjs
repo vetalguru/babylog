@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, toCSV, csvCell, localStamp, showDoctor,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, weeks, addSummaries, toCSV, csvCell, localStamp, showDoctor,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -329,4 +329,30 @@ test("toCSV: one row a record, oldest first, local times, payload in its columns
     "",
   ]);
   assert.equal(localStamp(DAY), "2026-12-23 00:00");
+});
+
+test("weeks: eight blocks of seven local days, today in the last, each adding up its days", () => {
+  const now = DAY + 12 * H;
+  const evs = [
+    // A sleep across the boundary of two blocks counts in both.
+    ev("sleep", DAY - 6 * 24 * H - 2 * H, DAY - 6 * 24 * H + 6 * H),
+    ev("feeding", DAY + H, DAY + H, { kind: "formula", amount_ml: 120 }),
+    ev("feeding", DAY - 2 * 24 * H, DAY - 2 * 24 * H, { kind: "formula", amount_ml: 60 }),
+    ev("diaper", DAY - 20 * 24 * H, DAY - 20 * 24 * H, { wet: true, dirty: false }),
+    ev("diaper", DAY - 60 * 24 * H, DAY - 60 * 24 * H, { wet: true, dirty: false }),
+  ];
+  const w = weeks(evs, C, now);
+  assert.equal(w.length, 8);
+  assert.equal(w[7].start, DAY - 6 * 24 * H);
+  assert.equal(w[0].start, DAY - 55 * 24 * H);
+  assert.equal(w[7].summary.sleepMs, 6 * H);
+  assert.equal(w[6].summary.sleepMs, 2 * H);
+  assert.equal(w[7].summary.feedings, 2);
+  assert.equal(w[7].summary.formulaMl, 180);
+  assert.equal(w[5].summary.diapers, 1);
+  assert.equal(w.reduce((n, b) => n + b.summary.diapers, 0), 1);
+});
+
+test("addSummaries adds every field", () => {
+  assert.deepEqual(addSummaries({ feedings: 1, sleepMs: 2 }, { feedings: 3, sleepMs: 4 }), { feedings: 4, sleepMs: 6 });
 });

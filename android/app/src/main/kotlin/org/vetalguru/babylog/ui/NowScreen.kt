@@ -89,6 +89,7 @@ data class NowState(
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
+    val weeks: List<Pair<DayRange, DaySummary>> = emptyList(),
     val lastMedicine: String? = null,
     /** What the last solid feeding was, to offer it again. */
     val lastFood: String? = null,
@@ -121,6 +122,7 @@ suspend fun loadNow(
         vaccines.asReversed(),
         BreastSide.next(feedings),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
+        Day.weeks(now, zone).let { w -> Day.weeksSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
@@ -261,6 +263,7 @@ fun NowScreen(
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
+            if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone)
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
             if (s.plan.isNotEmpty()) {
                 VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
