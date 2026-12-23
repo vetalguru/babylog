@@ -3,6 +3,7 @@ package org.vetalguru.babylog.ui
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,6 +17,7 @@ import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.record.ChartPeriod
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Measured
 
@@ -78,5 +80,29 @@ class LoadNowTest {
         assertEquals(emptyList(), b.vaccines)
         assertNull(b.nextBreast)
         assertNull(b.lastMedicine)
+    }
+
+    @Test
+    fun theChartFollowsThePeriodAndTheWholeHistoryStartsAtBirth() = runTest {
+        // now is 2026-12-22 20:00 UTC; born 1 Oct, so 83 days to today.
+        val born = anna.copy(birthDate = "2026-10-01")
+        store.saveChild(born)
+        store.saveEvent(ev(anna.id, "feeding", now - 100 * day, """{"kind":"formula","amount_ml":60}"""))
+        store.saveEvent(ev(anna.id, "feeding", now - 60 * day, """{"kind":"formula","amount_ml":60}"""))
+        store.saveEvent(ev(anna.id, "feeding", now + 3_600_000, """{"kind":"formula","amount_ml":90}"""))
+
+        val eight = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id)
+        assertEquals(8, eight.weeks.size)
+        assertEquals(1, eight.weeks.last().summary.feedings)
+        assertEquals(1, eight.weeks.sumOf { it.summary.feedings })
+
+        val week = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id, ChartPeriod.WEEK)
+        assertEquals(List(7) { 1 }, week.weeks.map { it.days })
+
+        val all = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id, ChartPeriod.ALL)
+        assertEquals(83, all.weeks.sumOf { it.days })
+        assertEquals(LocalDate.of(2026, 10, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), all.weeks.first().range.start)
+        // The record from before the birth date stays out; the one at 60 days is in.
+        assertEquals(2, all.weeks.sumOf { it.summary.feedings })
     }
 }

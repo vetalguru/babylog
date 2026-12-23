@@ -80,6 +80,7 @@ private fun App(
     var redNight by remember { mutableStateOf(settings.redNight) }
     var reminder by remember { mutableStateOf(settings.feedingReminderMinutes) }
     var childId by remember { mutableStateOf(settings.currentChildId) }
+    var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
     BabylogTheme(themeMode, redNight) {
         var session by remember { mutableStateOf(settings.session) }
         val s = session
@@ -101,6 +102,11 @@ private fun App(
                 themeMode = themeMode,
                 redNight = redNight,
                 childId = childId,
+                chartPeriod = chartPeriod,
+                onChartPeriod = { p ->
+                    settings.chartPeriod = p
+                    chartPeriod = p
+                },
                 onPickChild = { id ->
                     settings.currentChildId = id
                     childId = id

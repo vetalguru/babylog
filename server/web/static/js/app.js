@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, weeks, toCSV, showDoctor,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, DEFAULT_PERIOD, toCSV, showDoctor,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -24,6 +24,7 @@ const state = {
   lang: saved.lang ?? "auto", // auto | en | uk | ru
   panel: saved.panel ?? new URLSearchParams(location.search).has("panel"),
   childId: saved.childId ?? null,
+  period: saved.period in PERIODS ? saved.period : DEFAULT_PERIOD,
   cursor: 0,
   children: new Map(),
   events: new Map(),
@@ -46,8 +47,8 @@ function load() {
 }
 
 function save() {
-  const { token, user, theme, red, lang, panel, childId } = state;
-  localStorage.setItem(KEY, JSON.stringify({ token, user, theme, red, lang, panel, childId }));
+  const { token, user, theme, red, lang, panel, childId, period } = state;
+  localStorage.setItem(KEY, JSON.stringify({ token, user, theme, red, lang, panel, childId, period }));
 }
 
 const lang = () => (state.lang === "auto" ? pickLang(navigator.languages ?? [navigator.language]) : state.lang);
@@ -418,21 +419,34 @@ function weekView(events, childId, now) {
 }
 
 /** The last eight weeks: average hours of sleep a day as bars on a 24-hour scale, and feedings a day. */
-function weeksView(events, childId, now) {
-  const blocks = weeks(events, childId, now);
+/** Sleep and feedings over the chosen period, a day on average in each column; the chips choose the period. */
+function weeksView(events, child, now) {
+  const blocks = chartBlocks(events, child.id, now, state.period, firstDay(child, events));
   const fmt = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" });
+  const dayFmt = new Intl.DateTimeFormat(locale(), { weekday: "short" });
   const cols = blocks.map((b) => {
-    const hours = b.summary.sleepMs / 3_600_000 / 7;
+    const hours = b.summary.sleepMs / 3_600_000 / b.days;
     const bar = h("span", { class: "wbar t-sleep" });
     bar.style.height = `${Math.min(100, (hours / 24) * 100).toFixed(1)}%`;
     return h("div", { class: "wcol" },
       h("div", { class: "wtrack", title: L("sum_sleep") }, bar),
       h("span", { class: "wsleep", text: L("hours", { n: hours.toFixed(1) }) }),
-      h("span", { class: "wfeed", title: L("sum_feedings"), text: (b.summary.feedings / 7).toFixed(1) }),
-      h("span", { class: "wday", text: fmt.format(b.start) }));
+      h("span", { class: "wfeed", title: L("sum_feedings"), text: (b.summary.feedings / b.days).toFixed(1) }),
+      h("span", { class: "wday", text: (b.days === 1 ? dayFmt : fmt).format(b.start) }));
   });
+  const chips = Object.keys(PERIODS).map((p) => h("button", {
+    class: p === state.period ? "chip on" : "chip",
+    "data-period": p,
+    "aria-pressed": String(p === state.period),
+    text: L(`period_${p}`),
+    onclick: () => { state.period = p; save(); render(); },
+  }));
+  const grid = h("div", { class: "wgrid" }, cols);
+  if (blocks.length > 8) grid.classList.add("dense");
+  grid.style.gridTemplateColumns = `repeat(${blocks.length}, minmax(0, 1fr))`;
   return h("section", { class: "week weeks" }, h("h2", { text: L("weeks") }),
-    h("div", { class: "wgrid" }, cols),
+    h("div", { class: "periods", role: "group", "aria-label": L("period") }, chips),
+    grid,
     h("p", { class: "wlegend" }, L("weeks_legend")));
 }
 
@@ -521,7 +535,7 @@ function dashboardView(now) {
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
       state.panel ? null : weekView(events, child.id, now),
-      state.panel ? null : weeksView(events, child.id, now),
+      state.panel ? null : weeksView(events, child, now),
       state.panel ? null : growthView(events, child.id),
       state.panel ? null : vaccinesView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));

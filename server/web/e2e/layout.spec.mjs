@@ -124,13 +124,42 @@ test("the last seven days show a column a day, today last", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test("eight weeks show an average day each, this week last", async ({ page }) => {
+test("the chart shows eight weeks by default, this week last", async ({ page }) => {
   const errors = await open(page, { theme: "light", lang: "en" });
-  await expect(page.locator(".weeks h2")).toHaveText("Last 8 weeks");
+  await expect(page.locator(".weeks h2")).toHaveText("Sleep and feedings");
+  await expect(page.locator(".weeks .chip.on")).toHaveText("8 weeks");
   await expect(page.locator(".weeks .wcol")).toHaveCount(8);
   await expect(page.locator(".weeks .wsleep").last()).toHaveText(/^\d+\.\d h$/);
   await expect(page.locator(".weeks .wfeed").last()).toHaveText(/^\d+\.\d$/);
   expect(errors).toEqual([]);
+});
+
+test("the chart's period is picked by a chip and saved", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  await page.locator('.weeks .chip[data-period="WEEK"]').click();
+  await expect(page.locator(".weeks .wcol")).toHaveCount(7);
+  await expect(page.locator('.weeks .chip[data-period="WEEK"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.weeks .chip[data-period="YEAR"]').click();
+  await expect(page.locator(".weeks .wcol")).toHaveCount(13);
+  // The whole history starts at the birth date: a week or more a row, 13 at most.
+  await page.locator('.weeks .chip[data-period="ALL"]').click();
+  const rows = await page.locator(".weeks .wcol").count();
+  expect(rows).toBeGreaterThan(1);
+  expect(rows).toBeLessThanOrEqual(13);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("babylog.web")).period);
+  expect(saved).toBe("ALL");
+  expect(errors).toEqual([]);
+});
+
+test("a year of columns still fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { theme: "light", lang: "en", period: "YEAR" });
+  await expect(page.locator(".weeks .wcol")).toHaveCount(13);
+  expect((await overflow(page)).x).toBeLessThanOrEqual(0);
+  for (const col of await page.locator(".weeks .wcol").all()) {
+    const box = await col.boundingBox();
+    expect(box.width).toBeGreaterThan(10);
+  }
 });
 
 test("settings download the records as CSV", async ({ page }) => {

@@ -60,6 +60,9 @@ import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.photos.EventPhotos
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.BreastSide
+import org.vetalguru.babylog.record.Chart
+import org.vetalguru.babylog.record.ChartBlock
+import org.vetalguru.babylog.record.ChartPeriod
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayRange
 import org.vetalguru.babylog.record.DayReport
@@ -89,7 +92,8 @@ data class NowState(
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
-    val weeks: List<Pair<DayRange, DaySummary>> = emptyList(),
+    /** The chart's rows for the chosen period, oldest first. */
+    val weeks: List<ChartBlock> = emptyList(),
     val lastMedicine: String? = null,
     /** What the last solid feeding was, to offer it again. */
     val lastFood: String? = null,
@@ -102,6 +106,7 @@ suspend fun loadNow(
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault(),
     childId: String? = null,
+    period: ChartPeriod = ChartPeriod.DEFAULT,
 ): NowState {
     val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
@@ -122,11 +127,22 @@ suspend fun loadNow(
         vaccines.asReversed(),
         BreastSide.next(feedings),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
-        Day.weeks(now, zone).let { w -> Day.weeksSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
+        chart(store, child, period, now, zone),
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
     )
+}
+
+/** The chart's rows: for the whole history, from the birth date or the first record. */
+private suspend fun chart(store: LocalStore, child: Child, period: ChartPeriod, now: Long, zone: ZoneId): List<ChartBlock> {
+    val end = Day.of(now, zone).end
+    if (period == ChartPeriod.ALL) {
+        val all = store.day(child.id, 0, end)
+        return Chart.summaries(all, period, now, zone, Chart.firstDay(child.birthDate, all, zone))
+    }
+    val first = Chart.blocks(period, now, zone, null).first().first.start
+    return Chart.summaries(store.day(child.id, first, end), period, now, zone, null)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,6 +164,8 @@ fun NowScreen(
     onFeedingReminder: (Int) -> Unit = {},
     childId: String? = null,
     onPickChild: (String) -> Unit = {},
+    chartPeriod: ChartPeriod = ChartPeriod.DEFAULT,
+    onChartPeriod: (ChartPeriod) -> Unit = {},
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -160,12 +178,13 @@ fun NowScreen(
     // null: no dialog; Pair(null, true): a new contact; Pair(c, true): change c.
     var contactDialog by remember { mutableStateOf<Pair<Contact?, Boolean>?>(null) }
     val currentChildId by rememberUpdatedState(childId)
+    val currentPeriod by rememberUpdatedState(chartPeriod)
     var addingChild by remember { mutableStateOf(false) }
     suspend fun refresh() {
         tick = now()
-        state = loadNow(store, tick, zone, currentChildId)
+        state = loadNow(store, tick, zone, currentChildId, currentPeriod)
     }
-    LaunchedEffect(childId) { refresh() }
+    LaunchedEffect(childId, chartPeriod) { refresh() }
     LaunchedEffect(Unit) {
         while (true) {
             refresh()
@@ -263,7 +282,7 @@ fun NowScreen(
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
-            if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone)
+            if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
             if (s.plan.isNotEmpty()) {
                 VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }

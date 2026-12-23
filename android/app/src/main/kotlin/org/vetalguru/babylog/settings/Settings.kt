@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import java.util.UUID
 import org.vetalguru.babylog.net.User
+import org.vetalguru.babylog.record.ChartPeriod
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -117,6 +118,13 @@ class Settings(context: Context) {
             prefs.edit().putStringSet(KEY_VAX_REMINDED, v).commit()
         }
 
+    /** The period the charts show, kept on this phone. */
+    var chartPeriod: ChartPeriod
+        get() = ChartPeriod.of(prefs.getString(KEY_CHART_PERIOD, null))
+        set(v) {
+            prefs.edit().putString(KEY_CHART_PERIOD, v.name).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -131,6 +139,7 @@ class Settings(context: Context) {
         const val KEY_NAME = "display_name"
         const val KEY_HOUSEHOLD = "household_id"
         const val KEY_THEME = "theme_mode"
+        const val KEY_CHART_PERIOD = "chart_period"
         const val KEY_RED_NIGHT = "red_night"
         const val KEY_FEED_REMIND = "feeding_reminder_minutes"
         const val KEY_CHILD = "current_child"

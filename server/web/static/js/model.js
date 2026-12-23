@@ -252,22 +252,52 @@ export function addSummaries(a, b) {
   return out;
 }
 
-/**
- * The last n blocks of seven local days, oldest first; the last block ends
- * with today. Each block adds up its days' summaries, day by day, as the app does.
- */
-export function weeks(events, childId, now, n = 8) {
-  const days = [];
-  let { start, end } = localDay(now);
-  for (let i = 0; i < 7 * n; i++) {
-    days.unshift({ start, summary: summary(events, childId, start, end, now) });
-    end = start;
-    start = localDay(start - 1).start;
+/** The chart's periods: days ending today, or null for the whole history. As the app's ChartPeriod. */
+export const PERIODS = { WEEK: 7, WEEKS_4: 28, WEEKS_8: 56, MONTHS_3: 91, MONTHS_6: 182, YEAR: 364, ALL: null };
+export const DEFAULT_PERIOD = "WEEKS_8";
+const MAX_ROWS = 13;
+
+/** The first local day of the whole history: the birth date, else the first record's day. */
+export function firstDay(child, events) {
+  if (child?.birth_date && /^\d{4}-\d{2}-\d{2}$/.test(child.birth_date)) {
+    const [y, m, d] = child.birth_date.split("-").map(Number);
+    return new Date(y, m - 1, d).getTime();
   }
+  let first = Infinity;
+  for (const e of events) if (e.child_id === child?.id && !e.deleted && e.started_at < first) first = e.started_at;
+  return first === Infinity ? null : localDay(first).start;
+}
+
+/**
+ * The chart's rows for a period, oldest first, as the app makes them: one
+ * day each for a week, else a week or more each so there are at most 13;
+ * with ALL the first row starts at [first] and may be shorter. Each row
+ * adds up its days' summaries day by day; days is what to divide by.
+ */
+export function chartBlocks(events, childId, now, period = DEFAULT_PERIOD, first = null) {
+  const today = localDay(now).start;
+  const dayMs = (t, n) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); };
+  let total = PERIODS[period] ?? null;
+  if (total == null) {
+    const start = first != null && first <= today ? first : today;
+    // Calendar days from start to today (a day is 23 or 25 hours when the clocks change).
+    total = 1;
+    while (dayMs(today, -total) >= start) total++;
+  }
+  const size = total <= 7 ? 1 : Math.max(7, Math.ceil(total / MAX_ROWS));
+  const count = Math.ceil(total / size);
   const out = [];
-  for (let i = 0; i < n; i++) {
-    const block = days.slice(i * 7, i * 7 + 7);
-    out.push({ start: block[0].start, summary: block.map((d) => d.summary).reduce(addSummaries) });
+  for (let back = count - 1; back >= 0; back--) {
+    const lastBack = back * size;
+    const firstBack = Math.min(lastBack + size - 1, total - 1);
+    const days = firstBack - lastBack + 1;
+    let sum = null;
+    for (let i = firstBack; i >= lastBack; i--) {
+      const s = dayMs(today, -i), e = dayMs(today, -i + 1);
+      const d = summary(events, childId, s, e, now);
+      sum = sum ? addSummaries(sum, d) : d;
+    }
+    out.push({ start: dayMs(today, -firstBack), days, summary: sum });
   }
   return out;
 }

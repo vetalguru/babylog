@@ -24,7 +24,7 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 - **Two phones, one history**: offline first; each phone syncs with the
   server and sees the other's records, photos and contacts.
 - **App**: time since the last feeding, sleep and diaper; which breast to
-  offer next; today's records and totals, the last seven days and eight weeks, editing;
+  offer next; today's records and totals, the last seven days and a chart over a period you pick (a week to the whole history), editing;
   photos of a record, marked as a problem and sent in Telegram; the
   pediatrician's contacts; share the day as text; growth (weight from a
   Xiaomi Mi Body Composition Scale 2 over Bluetooth), the vaccination plan

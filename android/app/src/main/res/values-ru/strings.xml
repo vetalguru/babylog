@@ -189,7 +189,7 @@
     <string name="medicine_reminder_text">%1$s сегодня не записано.</string>
     <string name="medicine_reminder_channel">Напоминания о лекарстве</string>
     <string name="widget_next_breast">дальше: %1$s</string>
-    <string name="weeks_title">Последние 8 недель</string>
+    <string name="weeks_title">Сон и кормления</string>
     <string name="weeks_legend">В среднем за день: сон · кормления</string>
     <string name="weeks_hours">%1$s ч</string>
     <string name="plan_title">План прививок</string>
@@ -243,4 +243,11 @@
     <string name="scale_hint">Mi Body Composition Scale 2: телефон только слушает весы, ничего не связывает.</string>
     <string name="scale_again">Сначала</string>
     <string name="scale_kg">%1$s кг</string>
+    <string name="period_week">Неделя</string>
+    <string name="period_4w">4 недели</string>
+    <string name="period_8w">8 недель</string>
+    <string name="period_3m">3 месяца</string>
+    <string name="period_6m">Полгода</string>
+    <string name="period_year">Год</string>
+    <string name="period_all">Всё время</string>
 </resources>
