@@ -1,5 +1,5 @@
-/* babylog web dashboard. Material 3 colours, the app's light, dark and red
-   night palettes. No external fonts or images. */
+/* babylog web dashboard. The app's own light, dark and red night
+   palettes and its colour for each kind of record. No external fonts or images. */
 
 :root {
   --radius: 24px;
@@ -10,19 +10,25 @@
 
 :root[data-look="light"], :root:not([data-look]) {
   color-scheme: light;
-  --bg: #fef7ff; --surface: #f3edf7; --surface-high: #ece6f0; --surface-top: #ffffff;
-  --on: #1d1b20; --muted: #49454f; --outline: #cac4d0;
-  --primary: #5e4b8b; --on-primary: #ffffff; --primary-soft: #e9ddff;
-  --feeding: #b4256b; --sleep: #3f51b5; --diaper: #00796b; --walk: #2e7d32; --health: #c25e00; --growth: #6d4c41; --vaccine: #00838f; --medicine: #5e35b1;
-  --error: #b3261e;
+  /* The app's own colours: violet with a lilac background, white cards. */
+  --bg: #f7f5ff; --surface: #ffffff; --surface-high: #f1eefc; --surface-top: #f7f5ff;
+  --on: #1c1a29; --muted: #5a566e; --outline: #dcd8ee;
+  --primary: #6c63ff; --on-primary: #ffffff; --primary-soft: #e4e1ff;
+  /* One colour for each kind of record, as on the phone. */
+  --feeding: #ff7a6b; --sleep: #6c63ff; --diaper: #ffb938; --walk: #2bb673; --health: #f2546b; --growth: #16a7b8; --vaccine: #f2546b; --medicine: #e0457e;
+  --error: #c62828;
+  --feeding-soft: #ffecea; --sleep-soft: #eae9ff; --diaper-soft: #fff5e3; --walk-soft: #e1f5eb; --health-soft: #fde7ea; --growth-soft: #def3f5; --vaccine-soft: #fde7ea; --medicine-soft: #fbe5ed;
+  --feeding-strong: #ffdcd9; --sleep-strong: #d9d6ff; --diaper-strong: #ffedcb; --walk-strong: #c8ecdb; --health-strong: #fcd3d9; --growth-strong: #c2e8ed; --vaccine-strong: #fcd3d9; --medicine-strong: #f7cfdd;
 }
 :root[data-look="dark"] {
   color-scheme: dark;
-  --bg: #141218; --surface: #211f26; --surface-high: #2b2930; --surface-top: #36343b;
-  --on: #e6e0e9; --muted: #cac4d0; --outline: #49454f;
-  --primary: #cdbdff; --on-primary: #2f1f5c; --primary-soft: #46386f;
-  --feeding: #ffb0cc; --sleep: #b9c3ff; --diaper: #7fd8c8; --walk: #9ed89a; --health: #ffb77c; --growth: #d7b8a8; --vaccine: #80deea; --medicine: #c5b3ff;
+  --bg: #13111c; --surface: #1c1a29; --surface-high: #262338; --surface-top: #201d2e;
+  --on: #e7e4f2; --muted: #c6c2da; --outline: #3a3652;
+  --primary: #9c96ff; --on-primary: #16104a; --primary-soft: #3a3480;
+  --feeding: #ff9a8e; --sleep: #9c96ff; --diaper: #ffcb66; --walk: #5ccb93; --health: #f57f91; --growth: #4cc3d1; --vaccine: #f57f91; --medicine: #f070a0;
   --error: #f2b8b5;
+  --feeding-soft: #45313b; --sleep-soft: #333050; --diaper-soft: #453a34; --walk-soft: #283a3c; --health-soft: #432c3c; --growth-soft: #253847; --vaccine-soft: #432c3c; --medicine-soft: #42293e;
+  --feeding-strong: #654349; --sleep-strong: #45426d; --diaper-strong: #65533d; --walk-strong: #30534b; --health-strong: #613a4a; --growth-strong: #2b505f; --vaccine-strong: #613a4a; --medicine-strong: #60364f;
 }
 /* Red night mode: black background, every colour a dim red (G and B at
    most half of R), as in the app. */
@@ -33,6 +39,8 @@
   --primary: #b3261e; --on-primary: #000000; --primary-soft: #3a0a08;
   --feeding: #e06060; --sleep: #a03030; --diaper: #c04040; --walk: #8c1d18; --health: #ff5040; --growth: #b04848; --vaccine: #d06060; --medicine: #c03838;
   --error: #ff5040;
+  --feeding-soft: #3b1515; --sleep-soft: #2e0b0b; --diaper-soft: #350e0e; --walk-soft: #2a0706; --health-soft: #41120e; --growth-soft: #321010; --vaccine-soft: #381515; --medicine-soft: #350d0d;
+  --feeding-strong: #5c2424; --sleep-strong: #451313; --diaper-strong: #511818; --walk-strong: #3e0c0a; --health-strong: #671e18; --growth-strong: #4b1b1b; --vaccine-strong: #562424; --medicine-strong: #511515;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -105,19 +113,21 @@ button.icon:hover { background: var(--surface-high); }
   min-width: 0;
   border: 2px solid transparent;
 }
-.card.running { border-color: var(--accent); background: var(--surface-high); }
+/* A card for a kind of record is tinted with its colour, like the app's tiles. */
+.card[class*="t-"] { background: var(--soft); }
+.card.running { border-color: var(--accent); background: var(--strong); }
 .card h2 {
   display: flex; align-items: center; gap: .5em;
   font-size: 1rem; font-weight: 600; color: var(--muted);
 }
-.t-feeding { --accent: var(--feeding); }
-.t-sleep { --accent: var(--sleep); }
-.t-diaper { --accent: var(--diaper); }
-.t-walk { --accent: var(--walk); }
-.t-health { --accent: var(--health); }
-.t-growth { --accent: var(--growth); }
-.t-vaccine { --accent: var(--vaccine); }
-.t-medicine { --accent: var(--medicine); }
+.t-feeding { --accent: var(--feeding); --soft: var(--feeding-soft); --strong: var(--feeding-strong); }
+.t-sleep { --accent: var(--sleep); --soft: var(--sleep-soft); --strong: var(--sleep-strong); }
+.t-diaper { --accent: var(--diaper); --soft: var(--diaper-soft); --strong: var(--diaper-strong); }
+.t-walk { --accent: var(--walk); --soft: var(--walk-soft); --strong: var(--walk-strong); }
+.t-health { --accent: var(--health); --soft: var(--health-soft); --strong: var(--health-strong); }
+.t-growth { --accent: var(--growth); --soft: var(--growth-soft); --strong: var(--growth-strong); }
+.t-vaccine { --accent: var(--vaccine); --soft: var(--vaccine-soft); --strong: var(--vaccine-strong); }
+.t-medicine { --accent: var(--medicine); --soft: var(--medicine-soft); --strong: var(--medicine-strong); }
 .dot { flex: none; width: .7em; height: .7em; border-radius: 50%; background: var(--accent); }
 .running .dot { animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
