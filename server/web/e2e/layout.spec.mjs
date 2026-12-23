@@ -223,6 +223,29 @@ test("the look is set before the app runs: no light flash at night", async ({ pa
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
 });
 
+test("each kind of record has the app's colour, its card tinted with it", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  const look = await page.evaluate(() => {
+    const out = {};
+    for (const t of ["feeding", "sleep", "diaper", "walk"]) {
+      const card = document.querySelector(`.card[data-type="${t}"]`);
+      out[t] = { dot: getComputedStyle(card.querySelector(".dot")).backgroundColor, card: getComputedStyle(card).backgroundColor };
+    }
+    out.body = getComputedStyle(document.body).backgroundColor;
+    return out;
+  });
+  expect(look.feeding.dot).toBe("rgb(255, 122, 107)");
+  expect(look.sleep.dot).toBe("rgb(108, 99, 255)");
+  expect(look.diaper.dot).toBe("rgb(255, 185, 56)");
+  expect(look.walk.dot).toBe("rgb(43, 182, 115)");
+  expect(look.body).toBe("rgb(247, 245, 255)");
+  // Four different tints, none of them plain white.
+  const tints = ["feeding", "sleep", "diaper", "walk"].map((t) => look[t].card);
+  expect(new Set(tints).size).toBe(4);
+  expect(tints).not.toContain("rgb(255, 255, 255)");
+  expect(errors).toEqual([]);
+});
+
 test("red night mode keeps every colour red", async ({ page }) => {
   await open(page, { theme: "dark", red: true });
   const colours = await page.evaluate(() => {
