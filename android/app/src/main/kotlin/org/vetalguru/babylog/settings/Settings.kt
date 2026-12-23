@@ -89,6 +89,20 @@ class Settings(context: Context) {
             prefs.edit().putLong(KEY_REMINDED_FOR, v).commit()
         }
 
+    /** The hour of the daily medicine reminder, or -1 when it is off. */
+    var medicineReminderHour: Int
+        get() = prefs.getInt(KEY_MED_REMIND, -1)
+        set(v) {
+            prefs.edit().putInt(KEY_MED_REMIND, v).commit()
+        }
+
+    /** The day (yyyy-mm-dd) the medicine reminder was last shown, so it comes once a day. */
+    var remindedMedicineDay: String
+        get() = prefs.getString(KEY_MED_REMINDED, "") ?: ""
+        set(v) {
+            prefs.edit().putString(KEY_MED_REMINDED, v).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -107,5 +121,7 @@ class Settings(context: Context) {
         const val KEY_FEED_REMIND = "feeding_reminder_minutes"
         const val KEY_CHILD = "current_child"
         const val KEY_REMINDED_FOR = "reminded_for_feeding"
+        const val KEY_MED_REMIND = "medicine_reminder_hour"
+        const val KEY_MED_REMINDED = "reminded_medicine_day"
     }
 }

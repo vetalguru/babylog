@@ -22,6 +22,7 @@ import org.vetalguru.babylog.net.ApiException
 import org.vetalguru.babylog.net.SyncEngine
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.reminder.FeedingReminder
+import org.vetalguru.babylog.reminder.MedicineReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.widget.BabyWidget
 
@@ -42,6 +43,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             // Records from the other phone may have come in.
             BabyWidget.refresh(applicationContext)
             FeedingReminder.schedule(applicationContext, store)
+            MedicineReminder.schedule(applicationContext, store)
             Result.success()
         } catch (e: ApiException) {
             Log.w(TAG, "sync refused: ${e.message}")

@@ -184,4 +184,9 @@
     <string name="now_medicine">Medicine</string>
     <string name="medicine_name">Medicine</string>
     <string name="medicine_amount">Amount, e.g. 1 drop</string>
+    <string name="medicine_reminder_setting">Remind about the medicine</string>
+    <string name="medicine_reminder_hint">Once a day at this time, if the medicine given before is not recorded today.</string>
+    <string name="medicine_reminder_title">Medicine today?</string>
+    <string name="medicine_reminder_text">%1$s is not recorded today.</string>
+    <string name="medicine_reminder_channel">Medicine reminders</string>
 </resources>
