@@ -189,4 +189,9 @@
     <string name="medicine_reminder_text">%1$s сегодня не записано.</string>
     <string name="medicine_reminder_channel">Напоминания о лекарстве</string>
     <string name="widget_next_breast">дальше: %1$s</string>
+    <string name="now_solid">Прикорм</string>
+    <string name="now_pumping">Сцеживание</string>
+    <string name="solid_food">Что, необязательно</string>
+    <string name="desc_pumping">Сцежено %1$d мл</string>
+    <string name="report_pumped">Сцежено: %1$d мл</string>
 </resources>

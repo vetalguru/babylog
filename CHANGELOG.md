@@ -7,6 +7,16 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- Pumping: a new moment type `pumping` with the amount in ml (1 to 500)
+  and optionally the breast; a Pumping button and dialog in the app, the
+  day's pumped total in the app, the day report and on the dashboard.
+- Solid food: a Solid food button, and a solid feeding can say what it was
+  (`food`, 1 to 64 characters); the app offers the last food again. API
+  0.10.0, shared vectors 31 valid / 89 invalid; the CSV gains a `food`
+  column.
+
 ### Changed
 
 - CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,

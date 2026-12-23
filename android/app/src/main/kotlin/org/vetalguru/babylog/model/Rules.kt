@@ -61,8 +61,8 @@ object Rules {
         if (!uuid.matches(e.childId)) return fail("child_id", "must be a lower-case UUID")
         val moment = when (e.type) {
             "feeding", "sleep", "walk" -> false
-            "diaper", "health", "growth", "vaccine", "medicine" -> true
-            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine")
+            "diaper", "health", "growth", "vaccine", "medicine", "pumping" -> true
+            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine, pumping")
         }
         if (e.startedAt < MIN_TIME || e.startedAt > limit) {
             return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -150,12 +150,13 @@ object Rules {
     private fun validatePayload(type: String, payload: JsonElement): FieldError? {
         val o = payload as? JsonObject ?: return fail("", "must be a JSON object")
         val allowed = when (type) {
-            "feeding" -> setOf("kind", "side", "amount_ml")
+            "feeding" -> setOf("kind", "side", "amount_ml", "food")
             "diaper" -> setOf("wet", "dirty", "color")
             "health" -> setOf("kind", "temperature_c", "note")
             "growth" -> GROWTH.map { it.key }.toSet()
             "vaccine" -> setOf("name", "dose", "note")
             "medicine" -> setOf("name", "amount", "note")
+            "pumping" -> setOf("amount_ml", "side")
             else -> emptySet()
         }
         o.keys.sorted().firstOrNull { it !in allowed }?.let { return fail(it, "unknown field") }
@@ -166,6 +167,21 @@ object Rules {
             "growth" -> growth(o)
             "vaccine" -> vaccine(o)
             "medicine" -> medicine(o)
+            "pumping" -> pumping(o)
+            else -> null
+        }
+    }
+
+    /** Milk pumped: the amount and optionally which breast. */
+    private fun pumping(o: JsonObject): FieldError? {
+        val ml = integer(o, "amount_ml")
+        if (ml is Read.Wrong) return ml.error
+        val side = str(o, "side")
+        if (side is Read.Wrong) return side.error
+        return when {
+            ml is Read.Absent -> fail("amount_ml", "is required")
+            (ml as Read.Present).value !in 1L..MAX_ML -> fail("amount_ml", "must be 1 to 500")
+            side is Read.Present && side.value !in setOf("left", "right", "both") -> fail("side", "must be one of left, right, both")
             else -> null
         }
     }
@@ -306,6 +322,22 @@ object Rules {
             bottle && (ml as Read.Present).value !in 1L..MAX_ML -> fail("amount_ml", "must be 1 to 500")
 
             !bottle && ml is Read.Present -> fail("amount_ml", "is only for bottle_breastmilk and formula")
+
+            else -> solidFood(o, kind)
+        }
+    }
+
+    /** What a solid feeding was, such as "zucchini": optional, only for solid. */
+    private fun solidFood(o: JsonObject, kind: String): FieldError? = when (val f = str(o, "food")) {
+        is Read.Wrong -> f.error
+
+        Read.Absent -> null
+
+        is Read.Present -> when {
+            kind != "solid" -> fail("food", "is only for solid")
+
+            chars(f.value.trim()) !in 1..MAX_TEXT || f.value.trim() != f.value ->
+                fail("food", "must be 1 to 64 characters, without spaces at the ends")
 
             else -> null
         }
