@@ -27,6 +27,11 @@ Conventional Commits messages of each release.
   a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
   so the phones can reach the NAS directly without Tailscale. Every other
   address still needs HTTPS.
+- App: vaccination plan by Ukraine's calendar (MOZ order 595 as worded
+  from 1 January 2026 by orders 396 and 1722): the doses due now and the
+  next one with its date, "Given today" to record one, and a reminder at
+  10:00 when a dose comes due (once per dose, can be turned off). Sources
+  in `docs/vaccine-calendar.md`.
 - App: weigh the baby on a Xiaomi Mi Body Composition Scale 2: the
   adult alone, then holding the baby, and the difference goes into the
   growth record. The phone only listens to the scale's Bluetooth
