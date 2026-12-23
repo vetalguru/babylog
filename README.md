@@ -30,7 +30,8 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   percentiles (weight from a Xiaomi Mi Body Composition Scale 2 over
   Bluetooth), the vaccination plan by Ukraine's calendar with reminders,
   the vaccination history and a PDF report for the doctor; pumping and
-  solid food; more than one child; a home screen widget;
+  solid food; more than one child; a home screen widget, a Quick Settings
+  sleep tile and a notification for each running timer;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's
