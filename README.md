@@ -28,8 +28,9 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   photos of a record, marked as a problem and sent in Telegram; the
   pediatrician's contacts; share the day as text; growth (weight from a
   Xiaomi Mi Body Composition Scale 2 over Bluetooth), the vaccination plan
-  by Ukraine's calendar with reminders, and the vaccination history;
-  pumping and solid food; more than one child; a home screen widget;
+  by Ukraine's calendar with reminders, the vaccination history and a PDF
+  report for the doctor; pumping and solid food; more than one child; a
+  home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's
