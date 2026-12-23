@@ -323,6 +323,75 @@
         "ended_at": 1797962400000,
         "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
         "payload": {
+          "amount_ml": 90
+        },
+        "started_at": 1797962400000,
+        "type": "pumping",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "amount_ml": 1,
+          "side": "left"
+        },
+        "started_at": 1797962400000,
+        "type": "pumping",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "amount_ml": 500,
+          "side": "both"
+        },
+        "started_at": 1797962400000,
+        "type": "pumping",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "kind": "solid",
+          "food": "Кабачок"
+        },
+        "started_at": 1797962400000,
+        "type": "feeding",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "kind": "solid",
+          "food": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+        },
+        "started_at": 1797962400000,
+        "type": "feeding",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
           "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
           "dose": 10
         },
@@ -419,7 +488,7 @@
           "updated_at": 1797969600000
         },
         "field": "type",
-        "message": "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine"
+        "message": "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine, pumping"
       },
       {
         "name": "start too old",
@@ -1388,6 +1457,230 @@
         },
         "field": "payload.dose",
         "message": "unknown field"
+      },
+      {
+        "name": "pumping running",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": null,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 90
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "ended_at",
+        "message": "must equal started_at"
+      },
+      {
+        "name": "pumping no amount",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "side": "left"
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount_ml",
+        "message": "is required"
+      },
+      {
+        "name": "pumping zero",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 0
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount_ml",
+        "message": "must be 1 to 500"
+      },
+      {
+        "name": "pumping too much",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 501
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount_ml",
+        "message": "must be 1 to 500"
+      },
+      {
+        "name": "pumping fraction",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 90.5
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount_ml",
+        "message": "must be an integer"
+      },
+      {
+        "name": "pumping side",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 90,
+            "side": "up"
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.side",
+        "message": "must be one of left, right, both"
+      },
+      {
+        "name": "pumping unknown",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount_ml": 90,
+            "note": "x"
+          },
+          "started_at": 1797962400000,
+          "type": "pumping",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.note",
+        "message": "unknown field"
+      },
+      {
+        "name": "food on formula",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "formula",
+            "amount_ml": 90,
+            "food": "x"
+          },
+          "started_at": 1797962400000,
+          "type": "feeding",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.food",
+        "message": "is only for solid"
+      },
+      {
+        "name": "food empty",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "solid",
+            "food": ""
+          },
+          "started_at": 1797962400000,
+          "type": "feeding",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.food",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "food padded",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "solid",
+            "food": " Кабачок"
+          },
+          "started_at": 1797962400000,
+          "type": "feeding",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.food",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "food long",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "solid",
+            "food": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+          },
+          "started_at": 1797962400000,
+          "type": "feeding",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.food",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "food number",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "solid",
+            "food": 1
+          },
+          "started_at": 1797962400000,
+          "type": "feeding",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.food",
+        "message": "must be a string"
       },
       {
         "name": "vaccine running",

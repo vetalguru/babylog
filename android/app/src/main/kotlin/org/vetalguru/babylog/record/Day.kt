@@ -24,6 +24,7 @@ data class DaySummary(
     val wet: Int = 0,
     val dirty: Int = 0,
     val health: Int = 0,
+    val pumpedMl: Int = 0,
 ) {
     /** Two summaries added up, for a span of several days. */
     operator fun plus(o: DaySummary) = DaySummary(
@@ -37,6 +38,7 @@ data class DaySummary(
         wet + o.wet,
         dirty + o.dirty,
         health + o.health,
+        pumpedMl + o.pumpedMl,
     )
 }
 
@@ -142,6 +144,8 @@ object Day {
                 }
 
                 "health" -> if (inDay) s = s.copy(health = s.health + 1)
+
+                "pumping" -> if (inDay) s = s.copy(pumpedMl = s.pumpedMl + (p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0))
             }
         }
         return s

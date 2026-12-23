@@ -193,4 +193,9 @@
     <string name="weeks_title">Last 8 weeks</string>
     <string name="weeks_legend">A day on average: sleep · feedings</string>
     <string name="weeks_hours">%1$s h</string>
+    <string name="now_solid">Solid food</string>
+    <string name="now_pumping">Pumping</string>
+    <string name="solid_food">What, optional</string>
+    <string name="desc_pumping">Pumped %1$d ml</string>
+    <string name="report_pumped">Pumped: %1$d ml</string>
 </resources>

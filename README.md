@@ -27,7 +27,7 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   offer next; today's records and totals, the last seven days and eight weeks, editing;
   photos of a record, marked as a problem and sent in Telegram; the
   pediatrician's contacts; share the day as text; growth and the
-  vaccination history; more than one child; a home screen widget;
+  vaccination history; pumping and solid food; more than one child; a home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's

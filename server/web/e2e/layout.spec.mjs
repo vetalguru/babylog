@@ -115,10 +115,19 @@ test("the wall panel leaves growth and vaccinations out", async ({ page }) => {
 
 test("the last seven days show a column a day, today last", async ({ page }) => {
   const errors = await open(page, { theme: "light", lang: "en" });
-  await expect(page.locator(".week .wcol")).toHaveCount(7);
+  await expect(page.locator(".week:not(.weeks) .wcol")).toHaveCount(7);
   const today = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(Date.now()));
-  await expect(page.locator(".week .wday").last()).toHaveText(today);
-  await expect(page.locator(".week .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  await expect(page.locator(".week:not(.weeks) .wday").last()).toHaveText(today);
+  await expect(page.locator(".week:not(.weeks) .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  expect(errors).toEqual([]);
+});
+
+test("eight weeks show an average day each, this week last", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  await expect(page.locator(".weeks h2")).toHaveText("Last 8 weeks");
+  await expect(page.locator(".weeks .wcol")).toHaveCount(8);
+  await expect(page.locator(".weeks .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  await expect(page.locator(".weeks .wfeed").last()).toHaveText(/^\d+\.\d$/);
   expect(errors).toEqual([]);
 });
 
@@ -132,7 +141,7 @@ test("settings download the records as CSV", async ({ page }) => {
   expect(download.suggestedFilename()).toMatch(/^babylog-Sofiia-\d{4}-\d{2}-\d{2}\.csv$/);
   const text = readFileSync(await download.path(), "utf8").replace(/^\uFEFF/, "");
   const lines = text.trimEnd().split("\r\n");
-  expect(lines[0]).toBe("started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note");
+  expect(lines[0]).toBe("started,ended,minutes,type,kind,side,amount_ml,food,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note");
   expect(lines.length).toBe(seed.events.length + 1);
   expect(lines.some((l) => l.includes(",vaccine,") && l.includes("Hexaxim"))).toBe(true);
   expect(errors).toEqual([]);

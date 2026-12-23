@@ -61,7 +61,7 @@ const inDay = (e, from, to) => e.started_at >= from && e.started_at < to;
 export function summary(events, childId, from, to, now) {
   const s = {
     feedings: 0, breastMs: 0, breastMilkMl: 0, formulaMl: 0,
-    sleepMs: 0, walkMs: 0, diapers: 0, wet: 0, dirty: 0, health: 0,
+    sleepMs: 0, walkMs: 0, diapers: 0, wet: 0, dirty: 0, health: 0, pumpedMl: 0,
   };
   for (const e of live(events, childId)) {
     const p = e.payload ?? {};
@@ -87,6 +87,9 @@ export function summary(events, childId, from, to, now) {
         break;
       case "health":
         if (inDay(e, from, to)) s.health++;
+        break;
+      case "pumping":
+        if (inDay(e, from, to)) s.pumpedMl += p.amount_ml ?? 0;
         break;
     }
   }
@@ -276,7 +279,7 @@ export function showDoctor(color) {
 
 export const CSV_COLUMNS = [
   "started", "ended", "minutes", "type",
-  "kind", "side", "amount_ml", "wet", "dirty", "color", "temperature_c",
+  "kind", "side", "amount_ml", "food", "wet", "dirty", "color", "temperature_c",
   "weight_g", "length_mm", "head_mm", "name", "dose", "amount", "note",
 ];
 

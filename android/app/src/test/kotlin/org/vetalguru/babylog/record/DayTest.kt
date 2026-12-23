@@ -87,8 +87,8 @@ class DayTest {
 
     @Test
     fun summariesAddUp() {
-        val a = DaySummary(feedings = 1, sleepMs = 2, diapers = 3, wet = 1, health = 1)
-        assertEquals(DaySummary(feedings = 2, sleepMs = 4, diapers = 6, wet = 2, health = 2), a + a)
+        val a = DaySummary(feedings = 1, sleepMs = 2, diapers = 3, wet = 1, health = 1, pumpedMl = 40)
+        assertEquals(DaySummary(feedings = 2, sleepMs = 4, diapers = 6, wet = 2, health = 2, pumpedMl = 80), a + a)
     }
 
     @Test
@@ -148,6 +148,18 @@ class DayTest {
             ),
             Day.summary(evs, from, to, now),
         )
+    }
+
+    @Test
+    fun pumpedMilkAddsUpWithinTheDay() {
+        val evs = listOf(
+            ev("pumping", day + h, day + h, """{"amount_ml":90}"""),
+            ev("pumping", day + 2 * h, day + 2 * h, """{"amount_ml":60,"side":"left"}"""),
+            ev("pumping", day - h, day - h, """{"amount_ml":500}"""),
+        )
+        val s = Day.summary(evs, day, day + 24 * h, day + 3 * h)
+        assertEquals(150, s.pumpedMl)
+        assertEquals(0, s.feedings, "pumping is not a feeding")
     }
 
     @Test
