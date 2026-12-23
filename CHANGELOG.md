@@ -25,6 +25,9 @@ Conventional Commits messages of each release.
   next one with its date, "Given today" to record one, and a reminder at
   10:00 when a dose comes due (once per dose, can be turned off). Sources
   in `docs/vaccine-calendar.md`.
+- App: "PDF for the doctor": an A4 report to share, with the child's age,
+  growth, the last week on average, health notes and medicines of the last
+  30 days, the vaccinations given and those due by the calendar.
 
 ### Changed
 

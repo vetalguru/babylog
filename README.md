@@ -27,8 +27,8 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   offer next; today's records and totals, the last seven days, editing;
   photos of a record, marked as a problem and sent in Telegram; the
   pediatrician's contacts; share the day as text; growth, the
-  vaccination plan by Ukraine's calendar with reminders, and the
-  vaccination history; pumping and solid food; more than one child; a
+  vaccination plan by Ukraine's calendar with reminders, the
+  vaccination history and a PDF report for the doctor; pumping and solid food; more than one child; a
   home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.

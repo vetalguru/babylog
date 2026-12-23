@@ -211,4 +211,17 @@
     <string name="solid_food">What, optional</string>
     <string name="desc_pumping">Pumped %1$d ml</string>
     <string name="report_pumped">Pumped: %1$d ml</string>
+    <string name="report_button">PDF for the doctor</string>
+    <string name="report_title">%1$s, report of %2$s</string>
+    <string name="report_child">Child</string>
+    <string name="report_born">Born %1$s</string>
+    <string name="report_age">Age: %1$d mo %2$d d</string>
+    <string name="report_sex_female">Girl</string>
+    <string name="report_sex_male">Boy</string>
+    <string name="report_week">Last 7 days, a day on average</string>
+    <string name="report_week_feedings">Feedings: %1$s</string>
+    <string name="report_week_sleep">Sleep: %1$s h</string>
+    <string name="report_week_diapers">Diapers: wet %1$s, dirty %2$s</string>
+    <string name="report_health">Health, last 30 days</string>
+    <string name="report_medicines">Medicines, last 30 days</string>
 </resources>
