@@ -81,6 +81,9 @@ class SignInTest {
         server.answer(200, version)
         server.answer(500, """{"error":"internal"}""")
         expect(Problem.SERVER_ERROR)
+        server.answer(200, version)
+        server.answer(429, """{"error":"too_many_attempts","message":"too many wrong passwords: try again later"}""")
+        expect(Problem.TOO_MANY_ATTEMPTS)
     }
 
     @Test

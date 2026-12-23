@@ -7,6 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Security
+
+- Sign-in: after ten wrong passwords for one login within 15 minutes, the
+  server refuses that login with 429 (and Retry-After) until the oldest
+  of them is 15 minutes old; unknown logins count the same. The app and
+  the dashboard say so. API 0.8.0.
+
 ### Added
 
 - App: the last seven days on the main screen: sleep, feedings and
