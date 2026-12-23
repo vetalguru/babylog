@@ -14,34 +14,14 @@ Conventional Commits messages of each release.
   gray, red and black add "worth showing to the pediatrician" (for black:
   expected only in the first days after birth), as the AAP's
   healthychildren.org advises.
-
-### Fixed
-
-- App: editing a growth or vaccine record showed a start and an end and
-  could not be saved after moving the time; they are moments now, like a
-  diaper.
-
-### Security
-
-- Sign-in: after ten wrong passwords for one login within 15 minutes, the
-  server refuses that login with 429 (and Retry-After) until the oldest
-  of them is 15 minutes old; unknown logins count the same. The app and
-  the dashboard say so. API 0.8.0.
-
-### Added
-
+- Web: "Download records (CSV)" in the settings: every record of the
+  shown child, oldest first, in local time, one column per detail;
+  UTF-8 with a byte-order mark for Excel; text that a spreadsheet would
+  run as a formula is defused.
 - App: the last seven days on the main screen: sleep, feedings and
   diapers a day, today last.
 - Web: the last seven days, a column a day: hours of sleep as a bar on a
   24-hour scale and the number of feedings (not on the wall panel).
-
-### Changed
-
-- CI: higher coverage gates, Go 80% of statements (now 81.3%) and Kotlin
-  70% of lines (now 74.0%), so coverage cannot quietly slide back.
-
-### Added
-
 - Which breast next: after a breast feeding on one side, the feeding card
   in the app and on the dashboard shows the other side (nothing after
   "both" or before the first breast feeding; bottles do not count).
@@ -116,6 +96,24 @@ Conventional Commits messages of each release.
   in sync (optional in requests, so older apps keep working).
 - App: share the day as text (totals, health notes, every record) to the
   doctor from any messenger.
+
+### Changed
+
+- CI: higher coverage gates, Go 80% of statements (now 81.3%) and Kotlin
+  70% of lines (now 74.0%), so coverage cannot quietly slide back.
+
+### Fixed
+
+- App: editing a growth or vaccine record showed a start and an end and
+  could not be saved after moving the time; they are moments now, like a
+  diaper.
+
+### Security
+
+- Sign-in: after ten wrong passwords for one login within 15 minutes, the
+  server refuses that login with 429 (and Retry-After) until the oldest
+  of them is 15 minutes old; unknown logins count the same. The app and
+  the dashboard say so. API 0.8.0.
 
 ## [0.1.0] - 2026-12-22
 

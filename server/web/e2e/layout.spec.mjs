@@ -122,6 +122,22 @@ test("the last seven days show a column a day, today last", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+test("settings download the records as CSV", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  await page.getByRole("button", { name: "Settings" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download records (CSV)" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^babylog-Sofiia-\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = readFileSync(await download.path(), "utf8").replace(/^\uFEFF/, "");
+  const lines = text.trimEnd().split("\r\n");
+  expect(lines[0]).toBe("started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,note");
+  expect(lines.length).toBe(seed.events.length + 1);
+  expect(lines.some((l) => l.includes(",vaccine,") && l.includes("Hexaxim"))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("vaccinations list every one given", async ({ page }) => {
   await open(page, { theme: "light", lang: "en" });
   await expect(page.locator(".vaccines h2")).toHaveText("Vaccinations");

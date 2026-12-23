@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, showDoctor,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, toCSV, showDoctor,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -425,6 +425,21 @@ function vaccinesView(events, childId) {
       h("span", { class: "dur" })))));
 }
 
+/** Saves the shown child's records as a CSV file. */
+function downloadCSV() {
+  const kids = liveChildren([...state.children.values()]);
+  const child = kids.find((c) => c.id === state.childId) ?? kids[0];
+  if (!child) return;
+  // A byte-order mark, so Excel reads the names and notes as UTF-8.
+  const blob = new Blob(["\uFEFF", toCSV([...state.events.values()], child.id)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = h("a", { href: url, download: `babylog-${child.name}-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 function settingsView() {
   const select = (label, value, options, onchange) => h("label", { class: "row" },
     h("span", { text: label }),
@@ -442,6 +457,7 @@ function settingsView() {
     h("div", { class: "row buttons" },
       h("button", { type: "button", onclick: () => { set({ panel: !state.panel, settingsOpen: false }); state.panel ? keepAwake() : letSleep(); },
         text: state.panel ? L("panel_exit") : L("panel") }),
+      h("button", { type: "button", class: "csv", onclick: downloadCSV, text: L("download_csv") }),
       h("button", { type: "button", class: "quiet", onclick: signOut, text: `${L("sign_out")} (${state.user?.login ?? ""})` })));
 }
 

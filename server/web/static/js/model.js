@@ -246,3 +246,44 @@ export function week(events, childId, now) {
 export function showDoctor(color) {
   return ["black", "red", "white", "gray"].includes(color);
 }
+
+export const CSV_COLUMNS = [
+  "started", "ended", "minutes", "type",
+  "kind", "side", "amount_ml", "wet", "dirty", "color", "temperature_c",
+  "weight_g", "length_mm", "head_mm", "name", "dose", "note",
+];
+
+const pad = (n) => String(n).padStart(2, "0");
+
+/** Local wall-clock time as "YYYY-MM-DD HH:MM", which spreadsheets read as a date. */
+export function localStamp(t) {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** One CSV cell: quoted when needed; text that a spreadsheet would run as a formula gets a leading apostrophe. */
+export function csvCell(v) {
+  if (v == null) return "";
+  let s = String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+}
+
+/** A child's records as CSV (RFC 4180, CRLF), oldest first, without deleted ones. */
+export function toCSV(events, childId) {
+  const rows = live(events, childId)
+    .sort((a, b) => a.started_at - b.started_at || (a.id < b.id ? -1 : 1))
+    .map((e) => {
+      const p = e.payload ?? {};
+      const minutes = e.ended_at != null && e.ended_at > e.started_at ? Math.round((e.ended_at - e.started_at) / 60_000) : "";
+      const cells = {
+        started: localStamp(e.started_at),
+        ended: e.ended_at == null ? "" : localStamp(e.ended_at),
+        minutes,
+        type: e.type,
+        ...p,
+      };
+      return CSV_COLUMNS.map((c) => csvCell(cells[c])).join(",");
+    });
+  return [CSV_COLUMNS.join(","), ...rows].join("\r\n") + "\r\n";
+}
