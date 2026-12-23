@@ -224,3 +224,27 @@ test("sign in with the form", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".card")).toHaveCount(4);
 });
+
+test("with two children a list picks whose records show, and the pick is kept", async ({ page }) => {
+  // A second child (no records yet) added to the server's first answer.
+  const other = { id: "22222222-2222-4222-8222-222222222222", name: "Andrii", birth_date: "2026-11-01",
+    device_id: "seed-phone", updated_at: seed.now, deleted: false };
+  await page.route("**/api/v1/sync", async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    if (body.children.length) body.children.push(other);
+    await route.fulfill({ response: res, json: body });
+  });
+  const errors = await open(page, { theme: "light", lang: "en", childId: "11111111-1111-4111-8111-111111111111" });
+  const pick = page.locator("select.child");
+  await expect(pick.locator("option")).toHaveText(["Andrii", "Sofiia"]);
+  await expect(pick).toHaveValue("11111111-1111-4111-8111-111111111111");
+  await expect(page.locator('.card[data-type="feeding"] .big')).toHaveText("2 h 50 min ago");
+  await pick.selectOption(other.id);
+  await expect(page.locator('.card[data-type="feeding"] .big')).toHaveText("not yet");
+  await expect(page.locator(".list .events li")).toHaveCount(0);
+  await expect(page.locator(".list .empty")).toHaveText("Nothing recorded today yet.");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("babylog.web")).childId);
+  expect(saved).toBe(other.id);
+  expect(errors).toEqual([]);
+});

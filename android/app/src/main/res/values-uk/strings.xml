@@ -197,4 +197,21 @@
     <string name="solid_food">Що, необовʼязково</string>
     <string name="desc_pumping">Зціджено %1$d мл</string>
     <string name="report_pumped">Зціджено: %1$d мл</string>
+    <string name="growth_from_scale">Зважити на вагах</string>
+    <string name="scale_title">Ваги Xiaomi</string>
+    <string name="scale_no_bluetooth">У цьому телефоні немає Bluetooth.</string>
+    <string name="scale_bluetooth_off">Увімкніть Bluetooth і спробуйте ще раз.</string>
+    <string name="scale_not_allowed">Дозвольте застосунку шукати пристрої поруч, щоб читати ваги.</string>
+    <string name="scale_retry">Ще раз</string>
+    <string name="scale_step_adult">1. Станьте на ваги самі й не рухайтеся.</string>
+    <string name="scale_step_with_baby">2. Тепер станьте ще раз із малюком на руках.</string>
+    <string name="scale_step_done">Готово: вага малюка — це різниця.</string>
+    <string name="scale_implausible">Ця різниця не схожа на вагу малюка. Почніть спочатку.</string>
+    <string name="scale_adult">Самі: %1$s</string>
+    <string name="scale_together">З малюком: %1$s</string>
+    <string name="scale_baby">Малюк: %1$d г</string>
+    <string name="scale_failed">Пошук зупинився. Закрийте й спробуйте ще раз або введіть вагу.</string>
+    <string name="scale_hint">Mi Body Composition Scale 2: телефон лише слухає ваги, нічого не з\'єднує.</string>
+    <string name="scale_again">Спочатку</string>
+    <string name="scale_kg">%1$s кг</string>
 </resources>

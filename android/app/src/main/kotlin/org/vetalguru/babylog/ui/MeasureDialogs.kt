@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.scale.ScaleWeighing
 
 // The dialogs for a vaccination and a growth measurement on the main screen.
 
@@ -194,8 +195,19 @@ internal fun PumpingDialog(onDismiss: () -> Unit, onSave: (Int, Recorder.Side?) 
 private const val VACCINE_DOSE_CHIPS = 5
 
 @Composable
-internal fun GrowthDialog(onDismiss: () -> Unit, onSave: (Int?, Int?, Int?) -> Unit) {
+internal fun GrowthDialog(
+    onDismiss: () -> Unit,
+    scale: @Composable (onDismiss: () -> Unit, onWeight: (Int) -> Unit) -> Unit = { d, w -> ScaleWeighing(d, w) },
+    onSave: (Int?, Int?, Int?) -> Unit,
+) {
     var weight by remember { mutableStateOf("") }
+    var weighing by remember { mutableStateOf(false) }
+    if (weighing) {
+        scale({ weighing = false }) { grams ->
+            weight = grams.toString()
+            weighing = false
+        }
+    }
     var length by remember { mutableStateOf("") }
     var head by remember { mutableStateOf("") }
     val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -213,6 +225,9 @@ internal fun GrowthDialog(onDismiss: () -> Unit, onSave: (Int?, Int?, Int?) -> U
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("growth_weight"),
                 )
+                TextButton(onClick = { weighing = true }, modifier = Modifier.testTag("growth_from_scale")) {
+                    Text(stringResource(R.string.growth_from_scale))
+                }
                 OutlinedTextField(
                     length,
                     { length = cm(it) },
