@@ -117,24 +117,17 @@ class TabsTest {
         }
     }
 
+    private fun seed() = runBlocking {
+        store.saveChild(anna)
+        store.saveEvent(ev("diaper", now - 3_600_000, """{"wet":true,"dirty":false}"""))
+        store.saveEvent(ev("growth", now - 2 * day, """{"weight_g":4200}"""))
+    }
+
     @Test
-    fun theBarHasFiveTabsAndEachShowsItsOwnPart() {
-        runBlocking {
-            store.saveChild(anna)
-            store.saveEvent(ev("diaper", now - 3_600_000, """{"wet":true,"dirty":false}"""))
-            store.saveEvent(ev("growth", now - 2 * day, """{"weight_g":4200}"""))
-        }
-        var signedOut = 0
-        showScreen { signedOut++ }
-
-        // Now: the time since, and the buttons that record.
+    fun theNowTabRecordsFromItsTiles() {
+        seed()
+        showScreen()
         compose.waitForTag("since_feeding")
-        compose.onNodeWithTag("tab_now").assertIsSelected()
-        for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
-        compose.onNodeWithTag("day_bar").assertExists()
-        compose.onNodeWithTag("next_vaccine").assertExists()
-        compose.onNodeWithTag("weeks").assertDoesNotExist()
-
         // The feeding tile asks which feeding; the left breast starts a timer, shown as a banner.
         compose.onNodeWithTag("since_feeding").performClick()
         compose.waitForTag("btn_breast_left")
@@ -157,6 +150,21 @@ class TabsTest {
         compose.onNodeWithTag("tab_health").assertIsSelected()
         compose.onNodeWithTag("tab_now").performClick()
         compose.waitForTag("since_feeding")
+    }
+
+    @Test
+    fun theBarHasFiveTabsAndEachShowsItsOwnPart() {
+        seed()
+        var signedOut = 0
+        showScreen { signedOut++ }
+
+        // Now: the time since, and the buttons that record.
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("tab_now").assertIsSelected()
+        for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
+        compose.onNodeWithTag("day_bar").assertExists()
+        compose.onNodeWithTag("next_vaccine").assertExists()
+        compose.onNodeWithTag("weeks").assertDoesNotExist()
 
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")
