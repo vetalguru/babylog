@@ -2,6 +2,8 @@ package org.vetalguru.babylog.report
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -31,9 +33,13 @@ class DoctorReportTest {
     private val day = 86_400_000L
     private var n = 0
 
+    private companion object {
+        const val KID = "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f"
+    }
+
     private fun ev(type: String, at: Long, payload: String, end: Long? = at, deleted: Boolean = false) = Event(
         id = "00000000-0000-4000-8000-%012d".format(++n),
-        childId = "c",
+        childId = KID,
         type = type,
         startedAt = at,
         endedAt = end,
@@ -43,15 +49,15 @@ class DoctorReportTest {
         deleted = deleted,
     )
 
-    private val child = Child(id = "c", name = "Sofiia", birthDate = "2026-10-01", sex = "female", deviceId = "d", updatedAt = now)
+    private val child = Child(id = KID, name = "Sofiia", birthDate = "2026-10-01", sex = "female", deviceId = "d", updatedAt = now)
 
     private fun input() = DoctorReport.Input(
         child,
         growth = listOf(ev("growth", now - 30 * day, """{"weight_g":4200}"""), ev("growth", now - 2 * day, """{"weight_g":5100,"length_mm":580}""")),
         vaccines = listOf(ev("vaccine", now - 80 * day, """{"name":"BCG"}""")),
         health = listOf(
-            ev("health", now - 3 * day, """{"temperature_c":37.8,"note":"teething"}"""),
-            ev("health", now - 40 * day, """{"note":"old rash"}"""),
+            ev("health", now - 3 * day, """{"kind":"fever","temperature_c":37.8,"note":"teething"}"""),
+            ev("health", now - 40 * day, """{"kind":"rash","note":"old rash"}"""),
         ),
         medicines = listOf(
             ev("medicine", now - day, """{"name":"Vitamin D","amount":"1 drop"}"""),
@@ -59,7 +65,7 @@ class DoctorReportTest {
             ev("medicine", now - day, """{"name":"Deleted drops"}""", deleted = true),
         ),
         week = listOf(
-            ev("feeding", now - day, """{"kind":"bottle","amount_ml":120}"""),
+            ev("feeding", now - day, """{"kind":"formula","amount_ml":120}"""),
             ev("sleep", now - day - 7_200_000, "{}", end = now - day),
             ev("diaper", now - day, """{"wet":true,"dirty":false}"""),
         ),
@@ -100,7 +106,7 @@ class DoctorReportTest {
 
     @Test
     fun aChildWithNothingRecordedHasOnlyThePlan() {
-        val bare = Child(id = "c", name = "A", deviceId = "d", updatedAt = 1)
+        val bare = Child(id = KID, name = "A", deviceId = "d", updatedAt = now)
         val empty = DoctorReport.Input(bare, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
         assertTrue(DoctorReport.sections(res, empty, now, kyiv, Locale.UK).isEmpty(), "no birth date, sex or records")
         val boy = bare.copy(birthDate = "2026-12-01", sex = "male")
@@ -158,9 +164,20 @@ class DoctorReportTest {
         assertEquals("babylog-Софія_Sofiia-2026-12-23.pdf", file.name)
         assertEquals(File(context.cacheDir, "reports"), file.parentFile)
         assertEquals("babylog-child-2026-12-23.pdf", DoctorPdf.file(context, "../", "2026-12-23").name)
-        val pages = DoctorPdf.write(file, "Sofiia", DoctorReport.sections(res, input(), now, kyiv, Locale.UK))
-        assertEquals(1, pages)
-        assertTrue(file.exists())
+        // Robolectric has no PdfDocument; the pages and what's drawn on them are checked instead.
+        val paints = DoctorPdf.paints()
+        val pages = DoctorPdf.pages("Sofiia", DoctorReport.sections(res, input(), now, kyiv, Locale.UK), paints)
+        assertEquals(1, pages.size)
+        val drawn = mutableListOf<String>()
+        val canvas = object : Canvas() {
+            override fun drawText(text: String, x: Float, y: Float, paint: Paint) {
+                drawn += text
+            }
+        }
+        DoctorPdf.draw(canvas, pages[0], paints)
+        assertEquals(pages[0].map { it.text }, drawn)
+        assertEquals("Sofiia", drawn.first())
+        assertTrue("Vaccination plan" in drawn)
         val share = DoctorPdf.shareIntent(context, file)
         val send = share.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
         assertEquals("application/pdf", send.type)

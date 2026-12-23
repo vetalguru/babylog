@@ -2,6 +2,7 @@ package org.vetalguru.babylog.report
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -76,20 +77,32 @@ object DoctorPdf {
         return pages
     }
 
+    /** The fonts of the report: bold for the title and headings. */
+    fun paints(): Map<Kind, Paint> = Kind.entries.associateWith { k ->
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = k.size
+            typeface = if (k == Kind.TEXT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+        }
+    }
+
+    /** The pages of the report, measured with [paints]. */
+    fun pages(title: String, sections: List<Section>, paints: Map<Kind, Paint> = paints()): List<List<Row>> =
+        layout(title, sections) { k, s -> paints.getValue(k).measureText(s) }
+
+    /** Draws one page's rows on [canvas]. */
+    fun draw(canvas: Canvas, rows: List<Row>, paints: Map<Kind, Paint>) {
+        for (r in rows) canvas.drawText(r.text, MARGIN, r.y, paints.getValue(r.kind))
+    }
+
     /** Writes the report to [file]; returns the number of pages. */
     fun write(file: File, title: String, sections: List<Section>): Int {
-        val paints = Kind.entries.associateWith { k ->
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = k.size
-                typeface = if (k == Kind.TEXT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-            }
-        }
-        val pages = layout(title, sections) { k, s -> paints.getValue(k).measureText(s) }
+        val paints = paints()
+        val pages = pages(title, sections, paints)
         val doc = PdfDocument()
         try {
             pages.forEachIndexed { i, rows ->
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, i + 1).create())
-                for (r in rows) page.canvas.drawText(r.text, MARGIN, r.y, paints.getValue(r.kind))
+                draw(page.canvas, rows, paints)
                 doc.finishPage(page)
             }
             file.parentFile?.mkdirs()
