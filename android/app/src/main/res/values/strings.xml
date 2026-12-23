@@ -260,4 +260,8 @@
     <string name="tab_charts">Charts</string>
     <string name="tab_health">Health</string>
     <string name="tab_more">More</string>
+    <string name="now_today">Today</string>
+    <string name="now_today_empty">Nothing yet today. Tap a tile when something happens.</string>
+    <string name="now_feed_title">Which feeding?</string>
+    <string name="now_diaper_title">What was in the diaper?</string>
 </resources>

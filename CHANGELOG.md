@@ -9,6 +9,12 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: the Now tab as big coloured tiles for feeding, sleep, diapers and
+  walks with the time since each; a tap starts or stops sleep and walks,
+  and asks which feeding or what was in the diaper. A running timer shows
+  as a banner in its colour with a Stop button. Today is a 24-hour strip
+  coloured by what happened, with the totals under it, and the next
+  vaccination is one line that opens Health.
 - App: five tabs at the bottom, Now, Diary, Charts, Health and More, so
   each screen holds one thing: the time since and the buttons that record;
   the day's records; the charts; growth, vaccinations and the report for

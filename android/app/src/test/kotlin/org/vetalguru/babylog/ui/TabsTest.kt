@@ -77,6 +77,15 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
+    private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()) return
+            Thread.sleep(10)
+        }
+        fail("still a node tagged $tag")
+    }
+
     private fun showScreen(signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -108,8 +117,32 @@ class TabsTest {
         compose.waitForTag("since_feeding")
         compose.onNodeWithTag("tab_now").assertIsSelected()
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
-        compose.onNodeWithTag("btn_breast_left").assertIsDisplayed()
+        compose.onNodeWithTag("day_bar").assertExists()
+        compose.onNodeWithTag("next_vaccine").assertExists()
         compose.onNodeWithTag("weeks").assertDoesNotExist()
+
+        // The feeding tile asks which feeding; the left breast starts a timer, shown as a banner.
+        compose.onNodeWithTag("since_feeding").performClick()
+        compose.waitForTag("btn_breast_left")
+        compose.onNodeWithTag("btn_breast_left").performClick()
+        compose.waitForTag("running_feeding")
+        compose.onNodeWithTag("stop_feeding").performClick()
+        compose.waitForGone("running_feeding")
+
+        // The diaper tile asks what was in it.
+        compose.onNodeWithTag("since_diaper").performClick()
+        compose.waitForTag("btn_both")
+        compose.onNodeWithTag("btn_both").performClick()
+        compose.waitForGone("btn_both")
+        val diapers = runBlocking { store.day(anna.id, now - day, now + day) }.filter { it.type == "diaper" }
+        assertEquals(2, diapers.size)
+
+        // A tap on the next vaccination opens Health.
+        compose.onNodeWithTag("next_vaccine").performClick()
+        compose.waitForTag("growth")
+        compose.onNodeWithTag("tab_health").assertIsSelected()
+        compose.onNodeWithTag("tab_now").performClick()
+        compose.waitForTag("since_feeding")
 
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")
