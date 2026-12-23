@@ -98,6 +98,8 @@ test("a problem photo shows on its record and opens large", async ({ page }) => 
   const errors = await open(page, { theme: "light", lang: "en" });
   const thumb = page.locator(".events .photo.problem img");
   await expect(thumb).toHaveCount(1);
+  // The thumbnail loads lazily: WebKit waits until it's near the screen.
+  await thumb.scrollIntoViewIfNeeded();
   await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBe(8);
   await page.locator(".events .photo.problem").click();
   await expect(page.locator(".viewer p")).toHaveText("Problem: Red cheeks");
