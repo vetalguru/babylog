@@ -66,4 +66,21 @@ class MeasureDialogsTest {
         compose.onNodeWithTag("vaccine_save").performClick()
         assertEquals(Triple("BCG", null, ""), saved)
     }
+
+    @Test
+    fun medicineStartsWithTheLastName() {
+        var saved: Triple<String, String?, String?>? = null
+        compose.setContent { MedicineDialog("Vitamin D", onDismiss = {}) { n, a, note -> saved = Triple(n, a, note) } }
+        compose.onNodeWithTag("medicine_amount").performTextInput("1 drop")
+        compose.onNodeWithTag("medicine_save").performClick()
+        assertEquals(Triple("Vitamin D", "1 drop", ""), saved)
+    }
+
+    @Test
+    fun medicineNeedsAName() {
+        compose.setContent { MedicineDialog(null, onDismiss = {}) { _, _, _ -> } }
+        compose.onNodeWithTag("medicine_save").assertIsNotEnabled()
+        compose.onNodeWithTag("medicine_name").performTextInput("Paracetamol")
+        compose.onNodeWithTag("medicine_save").assertIsEnabled()
+    }
 }

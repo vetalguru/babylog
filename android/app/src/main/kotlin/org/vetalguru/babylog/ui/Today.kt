@@ -53,6 +53,9 @@ private const val MIN = 60_000L
 
 private fun JsonElement.obj(): JsonObject = this as? JsonObject ?: JsonObject(emptyMap())
 private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
+
+/** The name in a vaccine's or medicine's details. */
+fun nameOf(e: Event): String? = e.payload.obj().str("name")
 private fun JsonObject.bool(k: String) = this[k]?.jsonPrimitive?.booleanOrNull == true
 
 /** "25 min", "2 h 05 min", as on the web dashboard. */
@@ -108,6 +111,8 @@ fun describe(res: Resources, e: Event): String {
             p["head_mm"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_growth_head, GrowthText.mmToCm(it))) }
         }.joinToString(", ")
 
+        "medicine" -> listOfNotNull(p.str("name"), p.str("amount"), p.str("note")).joinToString(", ")
+
         "vaccine" -> buildList {
             add(p.str("name") ?: "")
             p["dose"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_vaccine_dose, it)) }
@@ -144,6 +149,7 @@ fun typeTitle(type: String): Int = when (type) {
     "health" -> R.string.desc_health
     "growth" -> R.string.now_growth
     "vaccine" -> R.string.now_vaccine
+    "medicine" -> R.string.now_medicine
     else -> R.string.now_walk
 }
 
@@ -236,7 +242,7 @@ fun EditEventDialog(
     photos: @Composable () -> Unit = {},
 ) {
     val p = event.payload.obj()
-    val moment = event.type in setOf("diaper", "health", "growth", "vaccine")
+    val moment = event.type in setOf("diaper", "health", "growth", "vaccine", "medicine")
     var start by remember { mutableLongStateOf(event.startedAt) }
     var end by remember { mutableStateOf(event.endedAt) }
     var side by remember { mutableStateOf(p.str("side") ?: "left") }

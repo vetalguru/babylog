@@ -34,6 +34,7 @@ object Rules {
     const val MAX_NOTE = 2000
 
     const val MAX_DOSE = 10L
+    const val MAX_AMOUNT = 32
     const val MIN_WEIGHT_G = 300L
     const val MAX_WEIGHT_G = 30_000L
     const val MIN_LENGTH_MM = 300L
@@ -60,8 +61,8 @@ object Rules {
         if (!uuid.matches(e.childId)) return fail("child_id", "must be a lower-case UUID")
         val moment = when (e.type) {
             "feeding", "sleep", "walk" -> false
-            "diaper", "health", "growth", "vaccine" -> true
-            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine")
+            "diaper", "health", "growth", "vaccine", "medicine" -> true
+            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine")
         }
         if (e.startedAt < MIN_TIME || e.startedAt > limit) {
             return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -154,6 +155,7 @@ object Rules {
             "health" -> setOf("kind", "temperature_c", "note")
             "growth" -> GROWTH.map { it.key }.toSet()
             "vaccine" -> setOf("name", "dose", "note")
+            "medicine" -> setOf("name", "amount", "note")
             else -> emptySet()
         }
         o.keys.sorted().firstOrNull { it !in allowed }?.let { return fail(it, "unknown field") }
@@ -163,6 +165,7 @@ object Rules {
             "health" -> health(o)
             "growth" -> growth(o)
             "vaccine" -> vaccine(o)
+            "medicine" -> medicine(o)
             else -> null
         }
     }
@@ -177,26 +180,46 @@ object Rules {
         GrowthRange("head_mm", MIN_HEAD_MM, MAX_HEAD_MM),
     )
 
-    private fun vaccine(o: JsonObject): FieldError? {
-        when (val n = str(o, "name")) {
-            is Read.Wrong -> return n.error
+    private fun requiredName(o: JsonObject): FieldError? = when (val n = str(o, "name")) {
+        is Read.Wrong -> n.error
 
-            Read.Absent -> return fail("name", "is required")
+        Read.Absent -> fail("name", "is required")
 
-            is Read.Present -> if (chars(n.value.trim()) !in 1..MAX_TEXT || n.value.trim() != n.value) {
-                return fail("name", "must be 1 to 64 characters, without spaces at the ends")
-            }
+        is Read.Present -> if (chars(n.value.trim()) !in 1..MAX_TEXT || n.value.trim() != n.value) {
+            fail("name", "must be 1 to 64 characters, without spaces at the ends")
+        } else {
+            null
         }
+    }
+
+    private fun optionalNote(o: JsonObject): FieldError? = when (val n = str(o, "note")) {
+        is Read.Wrong -> n.error
+        is Read.Present -> if (chars(n.value) > MAX_NOTE) fail("note", "must be at most 2000 characters") else null
+        Read.Absent -> null
+    }
+
+    private fun vaccine(o: JsonObject): FieldError? {
+        requiredName(o)?.let { return it }
         when (val d = integer(o, "dose")) {
             is Read.Wrong -> return d.error
             is Read.Present -> if (d.value !in 1L..MAX_DOSE) return fail("dose", "must be 1 to 10")
             Read.Absent -> {}
         }
-        return when (val n = str(o, "note")) {
-            is Read.Wrong -> n.error
-            is Read.Present -> if (chars(n.value) > MAX_NOTE) fail("note", "must be at most 2000 characters") else null
-            Read.Absent -> null
+        return optionalNote(o)
+    }
+
+    private fun medicine(o: JsonObject): FieldError? {
+        requiredName(o)?.let { return it }
+        when (val a = str(o, "amount")) {
+            is Read.Wrong -> return a.error
+
+            is Read.Present -> if (chars(a.value.trim()) !in 1..MAX_AMOUNT || a.value.trim() != a.value) {
+                return fail("amount", "must be 1 to 32 characters, without spaces at the ends")
+            }
+
+            Read.Absent -> {}
         }
+        return optionalNote(o)
     }
 
     private fun growth(o: JsonObject): FieldError? {

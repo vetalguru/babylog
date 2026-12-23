@@ -71,10 +71,10 @@ func Validate(e Event, now time.Time) *FieldError {
 	moment := false
 	switch e.Type {
 	case "feeding", "sleep", "walk":
-	case "diaper", "health", "growth", "vaccine":
+	case "diaper", "health", "growth", "vaccine", "medicine":
 		moment = true
 	default:
-		return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine")
+		return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine")
 	}
 	if e.StartedAt < minTime || e.StartedAt > limit {
 		return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -131,6 +131,8 @@ func validatePayload(typ string, raw json.RawMessage) *FieldError {
 		allowed = []string{"weight_g", "length_mm", "head_mm"}
 	case "vaccine":
 		allowed = []string{"name", "dose", "note"}
+	case "medicine":
+		allowed = []string{"name", "amount", "note"}
 	}
 	if k := unknownKey(o, allowed); k != "" {
 		return fail(k, "unknown field")
@@ -146,6 +148,8 @@ func validatePayload(typ string, raw json.RawMessage) *FieldError {
 		return growth(o)
 	case "vaccine":
 		return vaccine(o)
+	case "medicine":
+		return medicine(o)
 	}
 	return nil
 }
@@ -361,9 +365,26 @@ const (
 	maxDose        = 10
 )
 
-// vaccine is a vaccination given: the vaccine's name as on the record card,
-// optionally the dose number and a note.
-func vaccine(o object) *FieldError {
+const maxAmount = 32
+
+// medicine is a dose of a medicine given (vitamin D drops, a fever syrup):
+// the name, optionally the amount as written ("1 drop", "2.5 ml") and a note.
+func medicine(o object) *FieldError {
+	if err := requiredName(o); err != nil {
+		return err
+	}
+	amount, hasAmount, err := str(o, "amount")
+	if err != nil {
+		return err
+	}
+	if n := utf8.RuneCountInString(strings.TrimSpace(amount)); hasAmount && (n < 1 || n > maxAmount || n != utf8.RuneCountInString(amount)) {
+		return fail("amount", "must be 1 to 32 characters, without spaces at the ends")
+	}
+	return checkNote(o)
+}
+
+// requiredName checks a vaccine's or medicine's name.
+func requiredName(o object) *FieldError {
 	name, hasName, err := str(o, "name")
 	if err != nil {
 		return err
@@ -374,13 +395,11 @@ func vaccine(o object) *FieldError {
 	if n := utf8.RuneCountInString(strings.TrimSpace(name)); n < 1 || n > maxVaccineName || n != utf8.RuneCountInString(name) {
 		return fail("name", "must be 1 to 64 characters, without spaces at the ends")
 	}
-	dose, hasDose, err := integer(o, "dose")
-	if err != nil {
-		return err
-	}
-	if hasDose && (dose < 1 || dose > maxDose) {
-		return fail("dose", "must be 1 to 10")
-	}
+	return nil
+}
+
+// checkNote checks an optional note.
+func checkNote(o object) *FieldError {
 	note, _, err := str(o, "note")
 	if err != nil {
 		return err
@@ -389,4 +408,20 @@ func vaccine(o object) *FieldError {
 		return fail("note", "must be at most 2000 characters")
 	}
 	return nil
+}
+
+// vaccine is a vaccination given: the vaccine's name as on the record card,
+// optionally the dose number and a note.
+func vaccine(o object) *FieldError {
+	if err := requiredName(o); err != nil {
+		return err
+	}
+	dose, hasDose, err := integer(o, "dose")
+	if err != nil {
+		return err
+	}
+	if hasDose && (dose < 1 || dose > maxDose) {
+		return fail("dose", "must be 1 to 10")
+	}
+	return checkNote(o)
 }

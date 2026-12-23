@@ -181,4 +181,7 @@
     <string name="stool_gray">gray</string>
     <string name="stool_show_doctor">Worth showing to the pediatrician.</string>
     <string name="stool_black_hint">Black is expected only in the first days after birth; later, show it to the pediatrician.</string>
+    <string name="now_medicine">Medicine</string>
+    <string name="medicine_name">Medicine</string>
+    <string name="medicine_amount">Amount, e.g. 1 drop</string>
 </resources>

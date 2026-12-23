@@ -244,6 +244,8 @@ function describe(e) {
       if (p.head_mm != null) parts.push(L("head_cm", { n: cm(p.head_mm) }));
       return parts.join(", ");
     }
+    case "medicine":
+      return [p.name, p.amount, p.note].filter(Boolean).join(", ");
     case "vaccine": {
       const parts = [p.name];
       if (p.dose != null) parts.push(L("dose", { n: p.dose }));

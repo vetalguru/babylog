@@ -303,13 +303,15 @@ test("toCSV: one row a record, oldest first, local times, payload in its columns
   const walk = ev("walk", DAY + 3 * H, null);
   const gone = ev("diaper", DAY + 4 * H, DAY + 4 * H, { wet: true, dirty: false }, { deleted: true });
   const other = ev("diaper", DAY + 4 * H, DAY + 4 * H, { wet: true, dirty: false }, { child_id: C2 });
-  const lines = toCSV([walk, rash, bottle, sleep, gone, other], C).split("\r\n");
+  const drops = ev("medicine", DAY + 4 * H, DAY + 4 * H, { name: "Vitamin D", amount: "1 drop" });
+  const lines = toCSV([walk, rash, bottle, sleep, gone, other, drops], C).split("\r\n");
   assert.deepEqual(lines, [
-    "started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,note",
-    "2026-12-22 22:00,2026-12-23 06:00,481,sleep,,,,,,,,,,,,,",
-    "2026-12-23 01:00,2026-12-23 01:00,,feeding,formula,,120,,,,,,,,,,",
-    '2026-12-23 02:00,2026-12-23 02:00,,health,rash,,,,,,37.6,,,,,,"cheeks, chin"',
-    "2026-12-23 03:00,,,walk,,,,,,,,,,,,,",
+    "started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note",
+    "2026-12-22 22:00,2026-12-23 06:00,481,sleep,,,,,,,,,,,,,,",
+    "2026-12-23 01:00,2026-12-23 01:00,,feeding,formula,,120,,,,,,,,,,,",
+    '2026-12-23 02:00,2026-12-23 02:00,,health,rash,,,,,,37.6,,,,,,,"cheeks, chin"',
+    "2026-12-23 03:00,,,walk,,,,,,,,,,,,,,",
+    "2026-12-23 04:00,2026-12-23 04:00,,medicine,,,,,,,,,,,Vitamin D,,1 drop,",
     "",
   ]);
   assert.equal(localStamp(DAY), "2026-12-23 00:00");
