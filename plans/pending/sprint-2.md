@@ -27,6 +27,20 @@ test.
 - [ ] The server runs on the NAS, reachable over Tailscale, with a nightly
       backup (needs the owner's go-ahead for the install).
 
+Added during the sprint (the night of 2026-12-22, while the owner slept):
+
+- [x] A home screen widget (last feeding, sleep, diaper; wet diaper and
+      sleep buttons).
+- [x] A feeding reminder, off or 2 to 4 hours after the last feeding.
+- [x] More than one child.
+- [x] Growth records (weight, length, head) with a card in the app and a
+      weight line on the dashboard. No WHO percentiles yet.
+- [x] Vaccination records and history. No national schedule yet.
+- [x] Which breast to offer next.
+- [x] Photos on the dashboard.
+- [x] CI: test levels as separate jobs, coverage gates (Go 80%, Kotlin
+      70%), golangci-lint, ktlint, detekt; a release on a version tag.
+
 ## Design notes
 
 - The web dashboard is plain HTML, CSS and JavaScript modules embedded in
@@ -69,3 +83,9 @@ test.
   or a Tailscale container next to the server.
 - A release signing key, kept only in GitHub secrets, before the first
   signed APK.
+- Release 0.2.0 (pull request ready): merge it and push the tag.
+- The vaccination schedule: which official source to build in (the
+  Ministry of Health's calendar changes from 2026-01-01).
+- WHO growth percentiles: the WHO tables are CC BY-NC-SA; whether that
+  fits this MIT repository.
+- The smart scale's exact model, before reading it over Bluetooth.
