@@ -7,17 +7,17 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
-### Fixed
-
-- Server: a database error that isn't SQLite's own (a closed handle, a
-  cancelled request) no longer crashes adding a user or reports a device
-  sign-in as saved when it wasn't.
-
 ### Added
 
 - Server tests for failures: every store call on a broken database, a sync
   that fails at any step rolls back whole, password change and sign-out
   failures keep the old state, backup errors and restoring a copy.
+
+### Fixed
+
+- Server: a database error that isn't SQLite's own (a closed handle, a
+  cancelled request) no longer crashes adding a user or reports a device
+  sign-in as saved when it wasn't.
 
 ## [0.2.0] - 2026-12-23
 
