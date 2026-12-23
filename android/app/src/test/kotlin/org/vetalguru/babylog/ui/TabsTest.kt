@@ -14,11 +14,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-<<<<<<< HEAD
 import androidx.compose.ui.test.performTextInput
-=======
+
 import androidx.compose.ui.test.performSemanticsAction
->>>>>>> feat/redesign-sections
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -94,7 +92,6 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
-<<<<<<< HEAD
     private fun SemanticsNodeInteractionsProvider.waitForText(text: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
@@ -106,8 +103,7 @@ class TabsTest {
     }
 
 <<<<<<< HEAD
-=======
->>>>>>> feat/redesign-now
+
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
