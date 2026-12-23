@@ -1,0 +1,150 @@
+package org.vetalguru.babylog.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.fail
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.vetalguru.babylog.data.BabyDatabase
+import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.model.Child
+import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.record.Recorder
+
+/** The five tabs at the bottom, and what each one shows (Robolectric, English). */
+@RunWith(AndroidJUnit4::class)
+class TabsTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = 1_797_969_600_000L
+    private val day = 86_400_000L
+    private val anna = Child(
+        id = "11111111-1111-4111-8111-111111111111",
+        name = "Anna",
+        birthDate = "2026-10-01",
+        deviceId = "s26",
+        updatedAt = now,
+    )
+    private lateinit var db: BabyDatabase
+    private lateinit var store: LocalStore
+
+    @Before
+    fun open() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
+            .allowMainThreadQueries().build()
+        store = LocalStore(db) { now }
+    }
+
+    @After fun close() = db.close()
+
+    private var n = 0
+
+    private fun ev(type: String, at: Long, payload: String) = Event(
+        id = "00000000-0000-4000-8000-%012d".format(++n),
+        childId = anna.id,
+        type = type,
+        startedAt = at,
+        endedAt = at,
+        payload = Json.parseToJsonElement(payload),
+        deviceId = "s26",
+        updatedAt = now,
+    )
+
+    /** Frames by hand: the screen refreshes every 30 s, which an automatic clock would run for ever. */
+    private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()) return
+            Thread.sleep(10)
+        }
+        fail("no node tagged $tag")
+    }
+
+    private fun showScreen(signedOut: () -> Unit = {}) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            BabylogTheme {
+                NowScreen(
+                    store = store,
+                    recorder = Recorder(store, "s26", now = { now }),
+                    now = { now },
+                    signedInAs = "vetal",
+                    version = "0.3.0",
+                    onSignOut = signedOut,
+                    zone = ZoneOffset.UTC,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theBarHasFiveTabsAndEachShowsItsOwnPart() {
+        runBlocking {
+            store.saveChild(anna)
+            store.saveEvent(ev("diaper", now - 3_600_000, """{"wet":true,"dirty":false}"""))
+            store.saveEvent(ev("growth", now - 2 * day, """{"weight_g":4200}"""))
+        }
+        var signedOut = 0
+        showScreen { signedOut++ }
+
+        // Now: the time since, and the buttons that record.
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("tab_now").assertIsSelected()
+        for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
+        compose.onNodeWithTag("btn_breast_left").assertIsDisplayed()
+        compose.onNodeWithTag("weeks").assertDoesNotExist()
+
+        compose.onNodeWithTag("tab_diary").performClick()
+        compose.waitForTag("today_totals")
+        compose.onNodeWithTag("since_feeding").assertDoesNotExist()
+
+        compose.onNodeWithTag("tab_charts").performClick()
+        compose.waitForTag("weeks")
+        compose.onNodeWithTag("tab_charts").assertIsSelected()
+
+        compose.onNodeWithTag("tab_health").performClick()
+        compose.waitForTag("growth")
+        compose.onNodeWithTag("doctor_pdf").assertExists()
+        compose.onNodeWithTag("btn_growth").assertExists()
+
+        compose.onNodeWithTag("tab_more").performClick()
+        compose.waitForTag("sign_out")
+        compose.onNodeWithTag("app_version").assertExists()
+        compose.onNodeWithTag("sign_out").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(1, signedOut)
+    }
+
+    @Test
+    fun withoutAChildThereIsNoBarYet() {
+        showScreen()
+        compose.waitForTag("child_name")
+        compose.onNodeWithTag("tabs").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBarPicksATab() {
+        var picked: Tab? = null
+        compose.setContent { BabylogTheme { TabBar(Tab.HEALTH) { picked = it } } }
+        compose.onNodeWithTag("tab_health").assertIsSelected()
+        compose.onNodeWithTag("tab_more").performClick()
+        assertEquals(Tab.MORE, picked)
+    }
+}

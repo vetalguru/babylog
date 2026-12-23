@@ -254,4 +254,9 @@
     <string name="period_6m">Пів року</string>
     <string name="period_year">Рік</string>
     <string name="period_all">Увесь час</string>
+    <string name="tab_now">Зараз</string>
+    <string name="tab_diary">Щоденник</string>
+    <string name="tab_charts">Графіки</string>
+    <string name="tab_health">Здоров’я</string>
+    <string name="tab_more">Ще</string>
 </resources>

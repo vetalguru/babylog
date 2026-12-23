@@ -1,25 +1,36 @@
 package org.vetalguru.babylog.ui
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -34,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -211,7 +223,11 @@ fun NowScreen(
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text(state?.child?.name ?: stringResource(R.string.app_name)) }) }) { padding ->
+    var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(state?.child?.name ?: stringResource(R.string.app_name)) }) },
+        bottomBar = { if (state?.child != null) TabBar(tab) { tab = it } },
+    ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -225,121 +241,165 @@ fun NowScreen(
             }
             val child = s.child
             if (s.children.size > 1) ChildPicker(wide, s.children, child.id, onPickChild)
-            for (type in listOf("feeding", "sleep", "diaper", "walk")) {
-                val running = s.running.firstOrNull { it.type == type }
-                val last = s.latest[type]
-                Card(modifier = wide.testTag("since_$type")) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(typeTitle(type)), style = MaterialTheme.typography.titleMedium)
-                            val text = when {
-                                running != null -> stringResource(R.string.now_running, TimeAgo.of(tick - running.startedAt).text(res))
-                                last != null -> TimeAgo.of(tick - (last.endedAt ?: last.startedAt)).text(res)
-                                else -> stringResource(R.string.now_never)
-                            }
-                            Text(text, style = MaterialTheme.typography.headlineSmall)
-                            if (type == "feeding" && running == null && s.nextBreast != null) {
-                                Text(
-                                    stringResource(
-                                        R.string.now_next_breast,
-                                        stringResource(if (s.nextBreast == "left") R.string.next_side_left else R.string.next_side_right),
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.testTag("next_breast"),
-                                )
-                            }
-                        }
-                        if (running != null) {
-                            Button(onClick = { act { recorder.stop(running) } }, modifier = Modifier.testTag("stop_$type")) {
-                                Text(stringResource(R.string.now_stop))
-                            }
-                        }
-                    }
-                }
-            }
-            ButtonRow(wide) {
-                Big(R.string.now_breast_left, "breast_left") { act { recorder.startBreast(child.id, Recorder.Side.LEFT) } }
-                Big(R.string.now_breast_right, "breast_right") { act { recorder.startBreast(child.id, Recorder.Side.RIGHT) } }
-                Big(R.string.now_bottle, "bottle") { dialog = "bottle" }
-            }
-            ButtonRow(wide) {
-                Big(R.string.now_solid, "solid") { dialog = "solid" }
-                Big(R.string.now_pumping, "pumping") { dialog = "pumping" }
-            }
-            ButtonRow(wide) {
-                Big(R.string.now_sleep, "sleep") { act { recorder.startSleep(child.id) } }
-                Big(R.string.now_walk, "walk") { act { recorder.startWalk(child.id) } }
-            }
-            ButtonRow(wide) {
-                Big(R.string.now_health, "health") { dialog = "health" }
-                Big(R.string.now_growth, "growth") { dialog = "growth" }
-                Big(R.string.now_vaccine, "vaccine") { dialog = "vaccine" }
-                Big(R.string.now_medicine, "medicine") { dialog = "medicine" }
-            }
-            ButtonRow(wide) {
-                Big(R.string.now_wet, "wet") { act { recorder.diaper(child.id, wet = true, dirty = false) } }
-                Big(R.string.now_dirty, "dirty") { act { recorder.diaper(child.id, wet = false, dirty = true) } }
-                Big(R.string.now_both, "both") { act { recorder.diaper(child.id, wet = true, dirty = true) } }
-            }
             problem?.let { Text(stringResource(R.string.now_problem, it), color = MaterialTheme.colorScheme.error) }
             val context = LocalContext.current
-            TodayCard(wide, s.today, s.summary, zone, onShare = {
-                val text = DayReport.text(res, child.name, Day.of(tick, zone), s.today, s.summary, zone, Locale.getDefault())
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }) { editing = it }
-            if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
-            if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
-            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
-            if (s.plan.isNotEmpty()) {
-                VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
-            }
-            if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
-            TextButton(
-                onClick = {
-                    scope.launch {
-                        val at = now()
-                        val locale = Locale.getDefault()
-                        val input = DoctorReport.read(store, child, at, zone)
-                        val file = withContext(Dispatchers.IO) {
-                            val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
-                            DoctorPdf.file(context, child.name, day).also {
-                                DoctorPdf.write(
-                                    it,
-                                    DoctorReport.title(res, child, at, zone, locale),
-                                    DoctorReport.sections(res, input, at, zone, locale),
-                                )
+            when (tab) {
+                Tab.NOW -> {
+                    for (type in listOf("feeding", "sleep", "diaper", "walk")) {
+                        val running = s.running.firstOrNull { it.type == type }
+                        val last = s.latest[type]
+                        val accent = actionColor(Palette.actionOf(type) ?: Action.FEED)
+                        Card(modifier = wide.testTag("since_$type")) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(width = 6.dp, height = 44.dp).background(accent, RoundedCornerShape(3.dp)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(typeTitle(type)), style = MaterialTheme.typography.titleMedium)
+                                    val text = when {
+                                        running != null -> stringResource(
+                                            R.string.now_running,
+                                            TimeAgo.of(tick - running.startedAt).text(res),
+                                        )
+
+                                        last != null -> TimeAgo.of(tick - (last.endedAt ?: last.startedAt)).text(res)
+
+                                        else -> stringResource(R.string.now_never)
+                                    }
+                                    Text(text, style = MaterialTheme.typography.headlineSmall)
+                                    if (type == "feeding" && running == null && s.nextBreast != null) {
+                                        Text(
+                                            stringResource(
+                                                R.string.now_next_breast,
+                                                stringResource(
+                                                    if (s.nextBreast ==
+                                                        "left"
+                                                    ) {
+                                                        R.string.next_side_left
+                                                    } else {
+                                                        R.string.next_side_right
+                                                    },
+                                                ),
+                                            ),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.testTag("next_breast"),
+                                        )
+                                    }
+                                }
+                                if (running != null) {
+                                    Button(onClick = { act { recorder.stop(running) } }, modifier = Modifier.testTag("stop_$type")) {
+                                        Text(stringResource(R.string.now_stop))
+                                    }
+                                }
                             }
                         }
-                        context.startActivity(DoctorPdf.shareIntent(context, file))
                     }
-                },
-                modifier = Modifier.testTag("doctor_pdf"),
-            ) { Text(stringResource(R.string.report_button)) }
-            ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
-            if (s.pending > 0) {
-                Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
-            }
-            if (addingChild) {
-                AddChild(wide) { name, date ->
-                    addingChild = false
-                    act { onPickChild(recorder.addChild(name, date).id) }
+                    ButtonRow(wide) {
+                        Big(R.string.now_breast_left, "breast_left", Action.FEED) {
+                            act { recorder.startBreast(child.id, Recorder.Side.LEFT) }
+                        }
+                        Big(R.string.now_breast_right, "breast_right", Action.FEED) {
+                            act { recorder.startBreast(child.id, Recorder.Side.RIGHT) }
+                        }
+                        Big(R.string.now_bottle, "bottle", Action.FEED) { dialog = "bottle" }
+                    }
+                    ButtonRow(wide) {
+                        Big(R.string.now_solid, "solid", Action.FEED) { dialog = "solid" }
+                        Big(R.string.now_pumping, "pumping", Action.FEED) { dialog = "pumping" }
+                    }
+                    ButtonRow(wide) {
+                        Big(R.string.now_sleep, "sleep", Action.SLEEP) { act { recorder.startSleep(child.id) } }
+                        Big(R.string.now_walk, "walk", Action.WALK) { act { recorder.startWalk(child.id) } }
+                    }
+                    ButtonRow(wide) {
+                        Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
+                        Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" }
+                        Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" }
+                        Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
+                    }
+                    ButtonRow(wide) {
+                        Big(R.string.now_wet, "wet", Action.DIAPER) { act { recorder.diaper(child.id, wet = true, dirty = false) } }
+                        Big(R.string.now_dirty, "dirty", Action.DIAPER) { act { recorder.diaper(child.id, wet = false, dirty = true) } }
+                        Big(R.string.now_both, "both", Action.DIAPER) { act { recorder.diaper(child.id, wet = true, dirty = true) } }
+                    }
                 }
-            } else {
-                TextButton(onClick = { addingChild = true }, modifier = Modifier.testTag("add_child")) {
-                    Text(stringResource(R.string.child_add_another))
+
+                Tab.DIARY -> {
+                    TodayCard(wide, s.today, s.summary, zone, onShare = {
+                        val text = DayReport.text(res, child.name, Day.of(tick, zone), s.today, s.summary, zone, Locale.getDefault())
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }) { editing = it }
+                }
+
+                Tab.CHARTS -> {
+                    if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
+                    if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
+                }
+
+                Tab.HEALTH -> {
+                    ButtonRow(wide) {
+                        Big(R.string.now_growth, "growth", Action.GROWTH) { dialog = "growth" }
+                        Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" }
+                    }
+                    ButtonRow(wide) {
+                        Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
+                        Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
+                    }
+                    if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
+                    if (s.plan.isNotEmpty()) {
+                        VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
+                    }
+                    if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                val at = now()
+                                val locale = Locale.getDefault()
+                                val input = DoctorReport.read(store, child, at, zone)
+                                val file = withContext(Dispatchers.IO) {
+                                    val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
+                                    DoctorPdf.file(context, child.name, day).also {
+                                        DoctorPdf.write(
+                                            it,
+                                            DoctorReport.title(res, child, at, zone, locale),
+                                            DoctorReport.sections(res, input, at, zone, locale),
+                                        )
+                                    }
+                                }
+                                context.startActivity(DoctorPdf.shareIntent(context, file))
+                            }
+                        },
+                        modifier = Modifier.testTag("doctor_pdf"),
+                    ) { Text(stringResource(R.string.report_button)) }
+                }
+
+                Tab.MORE -> {
+                    ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
+                    if (s.pending > 0) {
+                        Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (addingChild) {
+                        AddChild(wide) { name, date ->
+                            addingChild = false
+                            act { onPickChild(recorder.addChild(name, date).id) }
+                        }
+                    } else {
+                        TextButton(onClick = { addingChild = true }, modifier = Modifier.testTag("add_child")) {
+                            Text(stringResource(R.string.child_add_another))
+                        }
+                    }
+                    ReminderSettings(wide, feedingReminder, onFeedingReminder)
+                    MedicineReminderSettings(wide)
+                    ThemeSettings(wide, themeMode, redNight, onTheme)
+                    Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.app_version, version),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("app_version"),
+                    )
+                    TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
                 }
             }
-            ReminderSettings(wide, feedingReminder, onFeedingReminder)
-            MedicineReminderSettings(wide)
-            ThemeSettings(wide, themeMode, redNight, onTheme)
-            Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
-            Text(
-                stringResource(R.string.app_version, version),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.testTag("app_version"),
-            )
-            TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
 
             contactDialog?.let { (existing, _) ->
                 ContactDialog(
@@ -457,9 +517,54 @@ private fun ButtonRow(modifier: Modifier, content: @Composable RowScope.() -> Un
 }
 
 @Composable
-private fun RowScope.Big(label: Int, tag: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.weight(1f).testTag("btn_$tag")) {
+private fun RowScope.Big(label: Int, tag: String, action: Action, onClick: () -> Unit) {
+    val color = actionColor(action)
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("btn_$tag"),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = color.copy(alpha = TILE_ALPHA),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
         Text(stringResource(label), maxLines = 1)
+    }
+}
+
+private const val TILE_ALPHA = 0.18f
+
+/** The screen's five parts, in the order of the bottom bar. */
+enum class Tab(val label: Int, val tag: String) {
+    NOW(R.string.tab_now, "tab_now"),
+    DIARY(R.string.tab_diary, "tab_diary"),
+    CHARTS(R.string.tab_charts, "tab_charts"),
+    HEALTH(R.string.tab_health, "tab_health"),
+    MORE(R.string.tab_more, "tab_more"),
+    ;
+
+    val icon get() = when (this) {
+        NOW -> TabIcons.now
+        DIARY -> TabIcons.diary
+        CHARTS -> TabIcons.charts
+        HEALTH -> TabIcons.health
+        MORE -> TabIcons.more
+    }
+}
+
+/** The bottom bar: always the same five tabs, each with an icon and a word. */
+@Composable
+fun TabBar(current: Tab, onPick: (Tab) -> Unit) {
+    NavigationBar(Modifier.testTag("tabs")) {
+        for (t in Tab.entries) {
+            NavigationBarItem(
+                selected = t == current,
+                onClick = { onPick(t) },
+                icon = { Icon(t.icon, contentDescription = null) },
+                label = { Text(stringResource(t.label), maxLines = 1) },
+                modifier = Modifier.testTag(t.tag),
+            )
+        }
     }
 }
 

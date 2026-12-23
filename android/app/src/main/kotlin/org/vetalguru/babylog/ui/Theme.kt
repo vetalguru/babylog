@@ -1,16 +1,13 @@
 package org.vetalguru.babylog.ui
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import org.vetalguru.babylog.settings.ThemeMode
 
 /** The palette the app shows. */
@@ -33,8 +30,49 @@ fun resolveLook(mode: ThemeMode, systemDark: Boolean, redNight: Boolean): Look {
     }
 }
 
-private val LightColors = lightColorScheme(primary = Color(0xFF5E4B8B))
-private val DarkColors = darkColorScheme(primary = Color(0xFFCDBDFF))
+/** Bright and friendly by day: violet with a soft lilac background, white cards. */
+val LightColors: ColorScheme = lightColorScheme(
+    primary = Palette.BRAND,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE4E1FF),
+    onPrimaryContainer = Color(0xFF1E1760),
+    secondary = Color(0xFFFF7A6B),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFE1DC),
+    onSecondaryContainer = Color(0xFF5C120A),
+    background = Palette.BACKGROUND,
+    onBackground = Color(0xFF1C1A29),
+    surface = Palette.BACKGROUND,
+    onSurface = Color(0xFF1C1A29),
+    surfaceVariant = Color(0xFFECE9F8),
+    onSurfaceVariant = Color(0xFF5A566E),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFF1EEFC),
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFFFFFFF),
+)
+
+/** The same colours, softer, on a deep violet for evenings. */
+val DarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFF9C96FF),
+    onPrimary = Color(0xFF16104A),
+    primaryContainer = Color(0xFF3A3480),
+    onPrimaryContainer = Color(0xFFE4E1FF),
+    secondary = Color(0xFFFF9A8E),
+    onSecondary = Color(0xFF4A0E06),
+    background = Color(0xFF13111C),
+    onBackground = Color(0xFFE7E4F2),
+    surface = Color(0xFF13111C),
+    onSurface = Color(0xFFE7E4F2),
+    surfaceVariant = Color(0xFF2A2740),
+    onSurfaceVariant = Color(0xFFC6C2DA),
+    surfaceContainerLowest = Color(0xFF0E0C15),
+    surfaceContainerLow = Color(0xFF1C1A29),
+    surfaceContainer = Color(0xFF201D2E),
+    surfaceContainerHigh = Color(0xFF262338),
+    surfaceContainerHighest = Color(0xFF2E2A42),
+)
 
 /**
  * Red night: black background and dim red everywhere, so the screen does
@@ -68,16 +106,16 @@ val RedNightColors: ColorScheme = darkColorScheme(
     onError = Color(0xFF000000),
 )
 
-/** Material 3; wallpaper colours on Android 12+ for light and dark. */
+/** Material 3 in the app's own colours, the same on every phone, and the look for [actionColor]. */
 @Composable
 fun BabylogTheme(mode: ThemeMode = ThemeMode.SYSTEM, redNight: Boolean = false, content: @Composable () -> Unit) {
     val look = resolveLook(mode, isSystemInDarkTheme(), redNight)
-    val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val context = LocalContext.current
     val colors = when (look) {
         Look.RED_NIGHT -> RedNightColors
-        Look.DARK -> if (dynamic) dynamicDarkColorScheme(context) else DarkColors
-        Look.LIGHT -> if (dynamic) dynamicLightColorScheme(context) else LightColors
+        Look.DARK -> DarkColors
+        Look.LIGHT -> LightColors
     }
-    MaterialTheme(colorScheme = colors, content = content)
+    CompositionLocalProvider(LocalLook provides look) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }
