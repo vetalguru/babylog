@@ -224,4 +224,21 @@
     <string name="report_week_diapers">Diapers: wet %1$s, dirty %2$s</string>
     <string name="doctor_health">Health, last 30 days</string>
     <string name="report_medicines">Medicines, last 30 days</string>
+    <string name="growth_from_scale">Weigh on the scale</string>
+    <string name="scale_title">Xiaomi scale</string>
+    <string name="scale_no_bluetooth">This phone has no Bluetooth.</string>
+    <string name="scale_bluetooth_off">Turn on Bluetooth, then try again.</string>
+    <string name="scale_not_allowed">Allow the app to find nearby devices to read the scale.</string>
+    <string name="scale_retry">Try again</string>
+    <string name="scale_step_adult">1. Step on the scale alone and stand still.</string>
+    <string name="scale_step_with_baby">2. Now step on again holding the baby.</string>
+    <string name="scale_step_done">Done: the baby\'s weight is the difference.</string>
+    <string name="scale_implausible">That difference isn\'t a baby\'s weight. Start over.</string>
+    <string name="scale_adult">Alone: %1$s</string>
+    <string name="scale_together">With the baby: %1$s</string>
+    <string name="scale_baby">Baby: %1$d g</string>
+    <string name="scale_failed">The scan stopped. Close and try again, or type the weight.</string>
+    <string name="scale_hint">Mi Body Composition Scale 2: the phone only listens to it, nothing is paired.</string>
+    <string name="scale_again">Start over</string>
+    <string name="scale_kg">%1$s kg</string>
 </resources>

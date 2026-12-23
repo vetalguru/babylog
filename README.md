@@ -26,9 +26,10 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 - **App**: time since the last feeding, sleep and diaper; which breast to
   offer next; today's records and totals, the last seven days, editing;
   photos of a record, marked as a problem and sent in Telegram; the
-  pediatrician's contacts; share the day as text; growth, the
-  vaccination plan by Ukraine's calendar with reminders, the
-  vaccination history and a PDF report for the doctor; pumping and solid food; more than one child; a
+  pediatrician's contacts; share the day as text; growth (weight from a
+  Xiaomi Mi Body Composition Scale 2 over Bluetooth), the vaccination plan
+  by Ukraine's calendar with reminders, the vaccination history and a PDF
+  report for the doctor; pumping and solid food; more than one child; a
   home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.
