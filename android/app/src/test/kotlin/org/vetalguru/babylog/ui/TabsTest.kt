@@ -225,9 +225,9 @@ class TabsTest {
         compose.onNodeWithTag("tab_more").performClick()
         compose.waitForTag("child_row")
         // Girl or boy can be added later, for the WHO percentiles.
-        compose.onNodeWithTag("child_edit").performClick()
+        compose.onNodeWithTag("child_edit").tapAction()
         compose.waitForTag("child_sex_female")
-        compose.onNodeWithTag("child_sex_male").performClick()
+        compose.onNodeWithTag("child_sex_male").tapAction()
         compose.onNodeWithTag("child_save").tapAction()
         // The row shows it once the screen has read the change back, so no save is left running.
         compose.waitForText("2026-10-01 · Boy")
@@ -251,7 +251,7 @@ class TabsTest {
         compose.onNodeWithTag("child_save").assertIsNotEnabled()
         compose.onNodeWithTag("child_name").performTextInput("Mila")
         compose.onNodeWithTag("child_birth_date").performTextInput("2026-11-20")
-        compose.onNodeWithTag("child_sex_female").performClick()
+        compose.onNodeWithTag("child_sex_female").tapAction()
         compose.onNodeWithTag("child_save").tapAction()
         compose.waitForTag("onboarding_start")
         compose.onNodeWithTag("onboarding_step_2").assertExists()
