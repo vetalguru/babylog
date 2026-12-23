@@ -50,7 +50,7 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 | `android/` | the Android app: Kotlin, Jetpack Compose, Material 3 |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
 | `deploy/` | `compose.yaml` and notes for running on the NAS |
-| `data/who-growth/` | WHO growth tables for percentiles, under the WHO's own licence |
+| `third_party/who-growth/` | WHO growth tables for percentiles, under the WHO's own licence |
 | `plans/` | roadmap and feature plans (`pending/`, `archive/`) |
 | `.github/` | CI: tests, lint, container image, APK |
 
@@ -199,6 +199,6 @@ One feature, one commit, written as
 
 ## License
 
-[MIT](LICENSE), except `data/who-growth/`: the WHO Child Growth Standards
+[MIT](LICENSE), except `third_party/who-growth/`: the WHO Child Growth Standards
 tables there are the WHO's, under CC BY-NC-SA 3.0 IGO (see its
-[LICENSE.md](data/who-growth/LICENSE.md)).
+[LICENSE.md](third_party/who-growth/LICENSE.md)).

@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 /**
  * Percentiles on the WHO Child Growth Standards (birth to five years), from
  * the WHO's LMS tables by day of age. The tables are data from the WHO
- * under their own licence and live outside the code, in data/who-growth
+ * under their own licence and live outside the code, in third_party/who-growth
  * (see its LICENSE.md); without them no percentile is shown.
  */
 object WhoGrowth {
@@ -76,7 +76,7 @@ object WhoGrowth {
         else -> "P${p.toInt()}"
     }
 
-    /** The asset path of one table: who-growth/wfa_male.csv and so on (data/who-growth in the repository). */
+    /** The asset path of one table: who-growth/wfa_male.csv and so on (third_party/who-growth in the repository). */
     fun path(indicator: Indicator, sex: String) = "who-growth/${indicator.file}_$sex.csv"
 
     /** Reads every table that [open] finds; a missing one is left out. */

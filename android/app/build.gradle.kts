@@ -44,8 +44,8 @@ android {
         buildConfig = true
     }
 
-    // The WHO growth tables (data/who-growth, under the WHO's own licence) ship as assets.
-    sourceSets["main"].assets.srcDir(rootProject.file("../data"))
+    // The WHO growth tables (third_party/who-growth, under the WHO's own licence) ship as assets.
+    sourceSets["main"].assets.srcDir(rootProject.file("../third_party"))
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 

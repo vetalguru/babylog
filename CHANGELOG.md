@@ -29,7 +29,7 @@ Conventional Commits messages of each release.
 - App: percentiles of weight, length and head circumference on the WHO
   Child Growth Standards (LMS method; restricted z-score for weight beyond
   ±3 SD), next to the latest values, for a child with sex and birth date.
-  The WHO's tables live in `data/who-growth` under their own licence (not
+  The WHO's tables live in `third_party/who-growth` under their own licence (not
   MIT) and are bundled into the app when present.
 - App: vaccination plan by Ukraine's calendar (MOZ order 595 as worded
   from 1 January 2026 by orders 396 and 1722): the doses due now and the
