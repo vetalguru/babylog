@@ -10,8 +10,8 @@
     <string name="signin_progress">Вход…</string>
     <string name="signin_problem_url_empty">Введите адрес сервера.</string>
     <string name="signin_problem_url_invalid">Это не похоже на адрес.</string>
-    <string name="signin_problem_url_scheme">Адрес должен начинаться с https://.</string>
-    <string name="signin_problem_url_https_only">Разрешены только адреса https://.</string>
+    <string name="signin_problem_url_scheme">Адрес должен начинаться с https:// или http://.</string>
+    <string name="signin_problem_url_https_only">Без https:// можно только адрес домашней сети, например http://192.168.1.20:8080. Иначе используйте https://.</string>
     <string name="signin_problem_unreachable">Сервер не отвечает. Проверьте адрес и сеть (Tailscale).</string>
     <string name="signin_problem_not_babylog">По этому адресу нет совместимого сервера babylog.</string>
     <string name="signin_problem_wrong_login_or_password">Неверный логин или пароль.</string>

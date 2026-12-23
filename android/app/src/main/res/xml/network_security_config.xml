@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain HTTP is allowed at the network level so that the app can reach the
+  server directly on the home network (option B, without Tailscale). Which
+  hosts may use it is decided in code: ServerUrl.isHomeNetwork allows HTTP
+  only to private IPv4 addresses and home-network names; every other host
+  must use HTTPS. Debug builds also allow the emulator's host.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

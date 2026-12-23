@@ -1,8 +1,8 @@
 # Option A: Tailscale in a container on the NAS, with HTTPS
 
 The phones and the iPad reach babylog at
-`https://babylog.<tailnet>.ts.net`, with a real certificate. The app's
-release build accepts only HTTPS, so it works as it is. Nothing changes on
+`https://babylog.<tailnet>.ts.net`, with a real certificate. This is the
+default: the app needs nothing more. Nothing changes on
 the router, and nothing is reachable from the internet.
 
 | | |

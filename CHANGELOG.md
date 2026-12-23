@@ -13,6 +13,15 @@ Conventional Commits messages of each release.
   from either phone, counting up with a Stop button.
 - App: a Quick Settings tile that starts or ends sleep, on while the child
   sleeps.
+- App: plain `http://` to a home-network address (a private IPv4 address,
+  a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
+  so the phones can reach the NAS directly without Tailscale. Every other
+  address still needs HTTPS.
+
+### Changed
+
+- CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
+  so coverage can't slip.
 
 ## [0.2.0] - 2026-12-23
 

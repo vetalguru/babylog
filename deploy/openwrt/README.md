@@ -10,16 +10,16 @@ address, `http://<nas-ip>:8080`.
 | Address for the app | `http://<nas-ip>:8080` (plain HTTP inside the tailnet) |
 | Encryption | WireGuard between the phone and the router; plain HTTP on the LAN |
 | Router needs | OpenWrt 23.05 or newer, about 30 MB free flash, 256 MB RAM or more |
-| App | **needs a change first**: release builds accept HTTPS only (below) |
+| App | plain HTTP is allowed to home-network addresses (below) |
 
 ## Before choosing this option
 
-The app's release build refuses plain HTTP (`allowHttp` is on only in
-debug builds, and Android blocks cleartext traffic unless the app's
-network security config allows it). Option B needs an app change that
-allows `http://` for the NAS's address. That is a decision about the
-app's security, so it is not made here. Option A (Tailscale container
-with HTTPS, `deploy/tailscale`) needs no app change.
+The app allows plain `http://` only to a home-network address: a private
+IPv4 address (`10.x`, `172.16.x` to `172.31.x`, `192.168.x`), a one-word
+host name like `nas`, or a `.local`, `.lan` or `.home.arpa` name. Every
+other address must use HTTPS. Over plain HTTP the password and the data
+cross the home Wi-Fi unencrypted, so option A (Tailscale container with
+HTTPS, `deploy/tailscale`) stays the default.
 
 ## On the router
 
