@@ -30,9 +30,11 @@ Status: Sprint 2, in daily use at home soon. Plan and backlog:
   Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's
   bar and totals, the last seven days, photos, growth with a weight line
-  and the vaccination history; a wall-panel mode for an always-on iPad.
+  and the vaccination history; the records as a CSV file; a wall-panel
+  mode for an always-on iPad.
 - **Server**: one Go binary with SQLite and a nightly backup, run in a
-  container on the NAS and reached over Tailscale.
+  container on the NAS and reached over Tailscale; a login is locked for
+  up to 15 minutes after ten wrong passwords.
 
 ## Layout
 

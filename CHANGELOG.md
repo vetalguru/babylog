@@ -7,6 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- Web: "Download records (CSV)" in the settings: every record of the
+  shown child, oldest first, in local time, one column per detail;
+  UTF-8 with a byte-order mark for Excel; text that a spreadsheet would
+  run as a formula is defused.
+
 ### Security
 
 - Sign-in: after ten wrong passwords for one login within 15 minutes, the
