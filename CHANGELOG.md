@@ -12,6 +12,10 @@ Conventional Commits messages of each release.
 - Server tests for failures: every store call on a broken database, a sync
   that fails at any step rolls back whole, password change and sign-out
   failures keep the old state, backup errors and restoring a copy.
+- App: plain `http://` to a home-network address (a private IPv4 address,
+  a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
+  so the phones can reach the NAS directly without Tailscale. Every other
+  address still needs HTTPS.
 
 ### Changed
 
