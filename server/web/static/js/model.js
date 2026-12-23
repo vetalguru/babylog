@@ -225,3 +225,19 @@ export function nextBreast(events, childId) {
     .sort(newestFirst)[0];
   return { left: "right", right: "left" }[last?.payload.side] ?? null;
 }
+
+/**
+ * The last seven local days, oldest first, each with its start and its
+ * summary; today counts up to now. Days follow the wall clock, so a day
+ * with a clock change is 23 or 25 hours long.
+ */
+export function week(events, childId, now) {
+  const days = [];
+  let { start, end } = localDay(now);
+  for (let i = 0; i < 7; i++) {
+    days.unshift({ start, summary: summary(events, childId, start, end, now) });
+    end = start;
+    start = localDay(start - 1).start;
+  }
+  return days;
+}

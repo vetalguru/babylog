@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -248,4 +248,33 @@ test("nextBreast: the other side than at the last breast feeding", () => {
   assert.equal(nextBreast([left, both], C), null);
   assert.equal(nextBreast([bottle], C), null);
   assert.equal(nextBreast([left], C2), null);
+});
+
+test("week: seven local days, oldest first, each summed on its own", () => {
+  const now = DAY + 12 * H; // 2026-12-23 12:00 Kyiv
+  const events = [
+    // A night's sleep across midnight counts on both days.
+    ev("sleep", DAY - 2 * H, DAY + 6 * H),
+    ev("feeding", DAY + H, DAY + H, { kind: "formula", amount_ml: 120 }),
+    ev("diaper", DAY - 3 * 24 * H, DAY - 3 * 24 * H, { wet: true, dirty: false }),
+    // Eight days ago: outside the week.
+    ev("diaper", DAY - 7 * 24 * H, DAY - 7 * 24 * H, { wet: true, dirty: false }),
+  ];
+  const w = week(events, C, now);
+  assert.equal(w.length, 7);
+  assert.deepEqual(w.map((d) => d.start), [6, 5, 4, 3, 2, 1, 0].map((k) => DAY - k * 24 * H));
+  assert.equal(w[6].summary.sleepMs, 6 * H);
+  assert.equal(w[5].summary.sleepMs, 2 * H);
+  assert.equal(w[6].summary.feedings, 1);
+  assert.equal(w[3].summary.diapers, 1);
+  assert.equal(w.reduce((n, d) => n + d.summary.diapers, 0), 1);
+});
+
+test("week: a day with the clock change is 25 hours, and still one day", () => {
+  // 2026-10-25 is the end of summer time in Kyiv; 2026-10-27 12:00 is "now".
+  const now = Date.UTC(2026, 9, 27, 10, 0, 0);
+  const w = week([], C, now);
+  const lengths = w.slice(1).map((d, i) => d.start - w[i].start);
+  assert.equal(lengths.filter((l) => l === 25 * H).length, 1);
+  assert.equal(lengths.filter((l) => l === 24 * H).length, 5);
 });

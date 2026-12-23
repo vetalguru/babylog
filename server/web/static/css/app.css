@@ -173,6 +173,26 @@ button.icon:hover { background: var(--surface-high); }
 .tile .value { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile .sub { color: var(--muted); font-size: .8rem; }
 
+/* ---- last 7 days ---- */
+.week {
+  background: var(--surface); border-radius: var(--radius);
+  padding: clamp(14px, 2vw, 22px);
+  display: flex; flex-direction: column; gap: calc(var(--gap) * .5);
+}
+.week h2 { font-size: 1.1rem; font-weight: 600; }
+.wgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wcol { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.wtrack {
+  position: relative; width: 100%; max-width: 3rem; height: 6rem;
+  background: var(--surface-top); border-radius: 8px; overflow: hidden;
+}
+.wbar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
+.wsleep { font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wfeed { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wday { font-size: .75rem; color: var(--muted); }
+.wlegend { color: var(--muted); font-size: .8rem; margin: 0; }
+.wlegend .dot { display: inline-block; vertical-align: middle; }
+
 /* ---- photos ---- */
 .events .photos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 2px; }
 .photo {
