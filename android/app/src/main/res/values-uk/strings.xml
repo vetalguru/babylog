@@ -189,4 +189,20 @@
     <string name="medicine_reminder_text">%1$s сьогодні не записано.</string>
     <string name="medicine_reminder_channel">Нагадування про ліки</string>
     <string name="widget_next_breast">далі: %1$s</string>
+    <string name="plan_title">План щеплень</string>
+    <string name="plan_dose">%1$s, доза %2$d</string>
+    <string name="plan_due">час з %1$s</string>
+    <string name="plan_next">далі: %1$s</string>
+    <string name="plan_given">Зроблено сьогодні</string>
+    <string name="plan_all_done">Усі планові щеплення записано.</string>
+    <string name="plan_remind">Нагадати, коли настане час</string>
+    <string name="plan_source">Календар щеплень МОЗ: %1$s</string>
+    <string name="plan_channel">Час щеплення</string>
+    <string name="plan_reminder_title">Час щеплення: %1$s</string>
+    <string name="series_hexa">АКДП-ІПВ-Hib-ГепB</string>
+    <string name="series_bcg">БЦЖ (туберкульоз)</string>
+    <string name="series_mmr">КПК (кір, паротит, краснуха)</string>
+    <string name="series_hpv">ВПЛ</string>
+    <string name="series_td">АДП-М (дифтерія, правець)</string>
+    <string name="series_dt_ipv">АДП та ІПВ (дифтерія, правець, поліомієліт)</string>
 </resources>
