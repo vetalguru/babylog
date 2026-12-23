@@ -103,6 +103,14 @@ class RecorderTest {
             rec.medicine(kid, " Vitamin D", " 1 drop ", "morning ").payload.toString(),
         )
         assertEquals("""{"name":"D3"}""", rec.medicine(kid, "D3", "  ", null).payload.toString())
+        val pumped = rec.pumping(kid, 90, Recorder.Side.RIGHT)
+        assertEquals("""{"amount_ml":90,"side":"right"}""", pumped.payload.toString())
+        assertEquals(pumped.startedAt, pumped.endedAt)
+        assertEquals("""{"amount_ml":60}""", rec.pumping(kid, 60, null).payload.toString())
+        val solid = rec.solid(kid, " Кабачок ")
+        assertEquals("feeding", solid.type)
+        assertEquals("""{"kind":"solid","food":"Кабачок"}""", solid.payload.toString())
+        assertEquals("""{"kind":"solid"}""", rec.solid(kid, " ").payload.toString())
     }
 
     @Test

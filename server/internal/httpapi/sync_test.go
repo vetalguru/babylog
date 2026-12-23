@@ -195,8 +195,8 @@ func TestSyncStoresEveryValidVector(t *testing.T) {
 		}
 		sent = append(sent, string(b))
 	}
-	if len(types) != 8 {
-		t.Fatalf("the vectors cover %d types, want all 8", len(types))
+	if len(types) != 9 {
+		t.Fatalf("the vectors cover %d types, want all 9", len(types))
 	}
 
 	srv, st := newServerDeps(t)

@@ -111,7 +111,21 @@ test("summary of a day: counts, clipped durations, ml and diapers", () => {
     wet: 2,
     dirty: 2,
     health: 1,
+    pumpedMl: 0,
   });
+});
+
+test("pumped milk adds up within the day and is not a feeding", () => {
+  const from = DAY;
+  const to = DAY + 24 * H;
+  const evs = [
+    ev("pumping", DAY + 1 * H, DAY + 1 * H, { amount_ml: 90 }),
+    ev("pumping", DAY + 2 * H, DAY + 2 * H, { amount_ml: 60, side: "left" }),
+    ev("pumping", DAY - 1 * H, DAY - 1 * H, { amount_ml: 500 }),
+  ];
+  const s = summary(evs, C, from, to, DAY + 3 * H);
+  assert.equal(s.pumpedMl, 150);
+  assert.equal(s.feedings, 0);
 });
 
 test("timeline: the day's events, newest first, with yesterday's overlap", () => {
@@ -306,12 +320,12 @@ test("toCSV: one row a record, oldest first, local times, payload in its columns
   const drops = ev("medicine", DAY + 4 * H, DAY + 4 * H, { name: "Vitamin D", amount: "1 drop" });
   const lines = toCSV([walk, rash, bottle, sleep, gone, other, drops], C).split("\r\n");
   assert.deepEqual(lines, [
-    "started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note",
-    "2026-12-22 22:00,2026-12-23 06:00,481,sleep,,,,,,,,,,,,,,",
-    "2026-12-23 01:00,2026-12-23 01:00,,feeding,formula,,120,,,,,,,,,,,",
-    '2026-12-23 02:00,2026-12-23 02:00,,health,rash,,,,,,37.6,,,,,,,"cheeks, chin"',
-    "2026-12-23 03:00,,,walk,,,,,,,,,,,,,,",
-    "2026-12-23 04:00,2026-12-23 04:00,,medicine,,,,,,,,,,,Vitamin D,,1 drop,",
+    "started,ended,minutes,type,kind,side,amount_ml,food,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note",
+    "2026-12-22 22:00,2026-12-23 06:00,481,sleep,,,,,,,,,,,,,,,",
+    "2026-12-23 01:00,2026-12-23 01:00,,feeding,formula,,120,,,,,,,,,,,,",
+    '2026-12-23 02:00,2026-12-23 02:00,,health,rash,,,,,,,37.6,,,,,,,"cheeks, chin"',
+    "2026-12-23 03:00,,,walk,,,,,,,,,,,,,,,",
+    "2026-12-23 04:00,2026-12-23 04:00,,medicine,,,,,,,,,,,,Vitamin D,,1 drop,",
     "",
   ]);
   assert.equal(localStamp(DAY), "2026-12-23 00:00");

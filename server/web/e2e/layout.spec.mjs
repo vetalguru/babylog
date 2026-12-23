@@ -132,7 +132,7 @@ test("settings download the records as CSV", async ({ page }) => {
   expect(download.suggestedFilename()).toMatch(/^babylog-Sofiia-\d{4}-\d{2}-\d{2}\.csv$/);
   const text = readFileSync(await download.path(), "utf8").replace(/^\uFEFF/, "");
   const lines = text.trimEnd().split("\r\n");
-  expect(lines[0]).toBe("started,ended,minutes,type,kind,side,amount_ml,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note");
+  expect(lines[0]).toBe("started,ended,minutes,type,kind,side,amount_ml,food,wet,dirty,color,temperature_c,weight_g,length_mm,head_mm,name,dose,amount,note");
   expect(lines.length).toBe(seed.events.length + 1);
   expect(lines.some((l) => l.includes(",vaccine,") && l.includes("Hexaxim"))).toBe(true);
   expect(errors).toEqual([]);

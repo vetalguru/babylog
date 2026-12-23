@@ -24,6 +24,7 @@ data class DaySummary(
     val wet: Int = 0,
     val dirty: Int = 0,
     val health: Int = 0,
+    val pumpedMl: Int = 0,
 )
 
 /** The same day rules as the web dashboard (server/web/static/js/model.js). */
@@ -94,6 +95,8 @@ object Day {
                 }
 
                 "health" -> if (inDay) s = s.copy(health = s.health + 1)
+
+                "pumping" -> if (inDay) s = s.copy(pumpedMl = s.pumpedMl + (p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0))
             }
         }
         return s
