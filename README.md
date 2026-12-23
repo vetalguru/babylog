@@ -19,23 +19,25 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 
 - **Records**: breast (left, right, both, with a timer), bottle and
   formula, solids, sleep and walks (timers that either phone can stop),
-  diapers, health notes with temperature, growth (weight, length, head)
-  and vaccinations.
+  diapers with stool colour, health notes with temperature, growth
+  (weight, length, head), vaccinations and medicines.
 - **Two phones, one history**: offline first; each phone syncs with the
   server and sees the other's records, photos and contacts.
 - **App**: time since the last feeding, sleep and diaper; which breast to
-  offer next; today's records and totals, the last seven days, editing; photos of a record,
-  marked as a problem and sent in Telegram; the pediatrician's contacts;
-  share the day as text; more than one child; a home screen widget; a
-  feeding reminder; light, dark and a red night theme; English,
-  Ukrainian and Russian.
+  offer next; today's records and totals, the last seven days, editing;
+  photos of a record, marked as a problem and sent in Telegram; the
+  pediatrician's contacts; share the day as text; growth and the
+  vaccination history; more than one child; a home screen widget;
+  feeding and daily medicine reminders; light, dark and a red night
+  theme; English, Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's
   bar and totals, the last seven days, photos, growth with a weight line
   and the vaccination history; the records as a CSV file; a wall-panel
   mode for an always-on iPad.
 - **Server**: one Go binary with SQLite and a nightly backup, run in a
-  container on the NAS and reached over Tailscale; a login is locked for
-  up to 15 minutes after ten wrong passwords.
+  container on the NAS and reached over Tailscale; `users` and `passwd`
+  commands; a login is locked for up to 15 minutes after ten wrong
+  passwords.
 
 ## Layout
 
