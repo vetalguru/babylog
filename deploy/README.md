@@ -54,19 +54,19 @@ ways, both without opening ports on the router:
 - **Subnet router on the OpenWRT router**: steps in
   [openwrt/README.md](openwrt/README.md). Tailscale on the router
   announces only the NAS; the phones use `http://<nas-ip>:8080`. Plain
-  HTTP inside the tailnet (WireGuard encrypts the traffic), so the app's
-  release build needs to allow HTTP for that address first.
+  HTTP inside the tailnet (WireGuard encrypts the traffic). The app allows
+  plain HTTP to home-network addresses such as `192.168.1.20`.
 - **Tailscale next to babylog on the NAS** (a second container,
   `tailscale serve`): steps in [tailscale/README.md](tailscale/README.md),
   compose file `tailscale/compose.tailscale.yaml`. The phones use
   `https://babylog.<tailnet>.ts.net` with a real certificate, so the
-  app's release build works as it is (HTTPS only).
+  app needs nothing more.
 
 | | Option A: container on the NAS | Option B: OpenWrt router |
 |---|---|---|
 | Address in the app | `https://babylog.<tailnet>.ts.net` | `http://<nas-ip>:8080` |
 | Certificate | yes (Let's Encrypt) | none, plain HTTP inside the tailnet |
-| App change | none | allow HTTP in release builds |
+| App change | none | none (HTTP to a home-network address) |
 | Runs on | NAS, +30 to 50 MB RAM | router, about 30 MB flash |
 | Also reaches | babylog only | the NAS's address (all its ports, unless filtered) |
 
