@@ -45,6 +45,7 @@ fun SignIn.Problem.message(): Int = when (this) {
     SignIn.Problem.NOT_BABYLOG -> R.string.signin_problem_not_babylog
     SignIn.Problem.WRONG_LOGIN_OR_PASSWORD -> R.string.signin_problem_wrong_login_or_password
     SignIn.Problem.LOGIN_FORMAT -> R.string.signin_problem_login_format
+    SignIn.Problem.TOO_MANY_ATTEMPTS -> R.string.signin_problem_too_many_attempts
     SignIn.Problem.SERVER_ERROR -> R.string.signin_problem_server_error
 }
 

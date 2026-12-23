@@ -20,6 +20,7 @@ type api struct {
 	now      func() time.Time
 	log      *slog.Logger
 	photoDir string
+	limit    *loginLimiter
 }
 
 // Option changes how NewHandler serves.
@@ -32,7 +33,7 @@ func WithPhotoDir(dir string) Option { return func(a *api) { a.photoDir = dir } 
 // NewHandler returns the HTTP handler of the server. now is the clock, so
 // tests can fix it.
 func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time, opts ...Option) http.Handler {
-	a := &api{store: st, now: now, log: log}
+	a := &api{store: st, now: now, log: log, limit: newLoginLimiter()}
 	for _, o := range opts {
 		o(a)
 	}

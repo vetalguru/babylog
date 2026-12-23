@@ -9,6 +9,7 @@ import org.vetalguru.babylog.net.User
 
 /** HTTP 422, which HttpURLConnection has no constant for. */
 private const val HTTP_UNPROCESSABLE = 422
+private const val HTTP_TOO_MANY_REQUESTS = 429
 
 /**
  * Signs this phone in: checks the address, that a babylog server with API
@@ -30,6 +31,7 @@ class SignIn(
         NOT_BABYLOG,
         WRONG_LOGIN_OR_PASSWORD,
         LOGIN_FORMAT,
+        TOO_MANY_ATTEMPTS,
         SERVER_ERROR,
     }
 
@@ -68,6 +70,7 @@ class SignIn(
                 when (e.status) {
                     HttpURLConnection.HTTP_UNAUTHORIZED -> Problem.WRONG_LOGIN_OR_PASSWORD
                     HTTP_UNPROCESSABLE -> Problem.LOGIN_FORMAT
+                    HTTP_TOO_MANY_REQUESTS -> Problem.TOO_MANY_ATTEMPTS
                     else -> Problem.SERVER_ERROR
                 },
             )

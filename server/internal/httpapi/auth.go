@@ -3,7 +3,9 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -61,11 +63,20 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	now := a.now()
+	if wait := a.limit.wait(login, now); wait > 0 {
+		a.log.Warn("sign-in refused: too many attempts", "login", login)
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		a.fail(w, http.StatusTooManyRequests, apiError{Error: "too_many_attempts", Message: "too many wrong passwords: try again later"})
+		return
+	}
+
 	ctx := r.Context()
 	u, hash, err := a.store.UserByLogin(ctx, login)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		_, _ = auth.VerifyPassword(req.Password, dummyHash)
+		a.limit.fail(login, now)
 		a.unauthorized(w, "wrong login or password")
 		return
 	case err != nil:
@@ -79,9 +90,11 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		a.log.Info("sign-in refused", "login", login)
+		a.limit.fail(login, now)
 		a.unauthorized(w, "wrong login or password")
 		return
 	}
+	a.limit.reset(login)
 
 	tok, sum, err := auth.NewToken()
 	if err != nil {

@@ -199,7 +199,7 @@ function signInView() {
       } catch (e) {
         state.busy = false;
         state.error = !(e instanceof api.ApiError) ? L("unreachable")
-          : e.status === 401 ? L("wrong_login") : L("server_error");
+          : e.status === 401 ? L("wrong_login") : e.status === 429 ? L("too_many") : L("server_error");
         render();
         pwInput.select();
       }

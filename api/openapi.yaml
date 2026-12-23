@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -72,6 +72,18 @@ paths:
           $ref: "#/components/responses/TooLarge"
         "422":
           $ref: "#/components/responses/Invalid"
+        "429":
+          description: |
+            Ten wrong passwords for this login (or an unknown login) within 15
+            minutes; the login is refused, even with the right password, until
+            the oldest of them is 15 minutes old. Retry-After gives the seconds.
+          headers:
+            Retry-After:
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/sync:
     post:
       summary: Push this device's changes and pull everything newer than the cursor
