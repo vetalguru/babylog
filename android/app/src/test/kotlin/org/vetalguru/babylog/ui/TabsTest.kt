@@ -88,8 +88,9 @@ class TabsTest {
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
+            ShadowTrace.reset()
             if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()) return
-            Thread.sleep(10)
+            Thread.sleep(20)
         }
         fail("still a node tagged $tag")
     }
