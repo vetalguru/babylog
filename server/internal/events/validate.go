@@ -71,10 +71,10 @@ func Validate(e Event, now time.Time) *FieldError {
 	moment := false
 	switch e.Type {
 	case "feeding", "sleep", "walk":
-	case "diaper", "health", "growth", "vaccine", "medicine":
+	case "diaper", "health", "growth", "vaccine", "medicine", "pumping":
 		moment = true
 	default:
-		return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine")
+		return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine, pumping")
 	}
 	if e.StartedAt < minTime || e.StartedAt > limit {
 		return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -122,7 +122,7 @@ func validatePayload(typ string, raw json.RawMessage) *FieldError {
 	var allowed []string
 	switch typ {
 	case "feeding":
-		allowed = []string{"kind", "side", "amount_ml"}
+		allowed = []string{"kind", "side", "amount_ml", "food"}
 	case "diaper":
 		allowed = []string{"wet", "dirty", "color"}
 	case "health":
@@ -133,6 +133,8 @@ func validatePayload(typ string, raw json.RawMessage) *FieldError {
 		allowed = []string{"name", "dose", "note"}
 	case "medicine":
 		allowed = []string{"name", "amount", "note"}
+	case "pumping":
+		allowed = []string{"amount_ml", "side"}
 	}
 	if k := unknownKey(o, allowed); k != "" {
 		return fail(k, "unknown field")
@@ -150,6 +152,8 @@ func validatePayload(typ string, raw json.RawMessage) *FieldError {
 		return vaccine(o)
 	case "medicine":
 		return medicine(o)
+	case "pumping":
+		return pumping(o)
 	}
 	return nil
 }
@@ -270,6 +274,45 @@ func feeding(o object) *FieldError {
 		return fail("amount_ml", "must be 1 to 500")
 	case !bottle && hasML:
 		return fail("amount_ml", "is only for bottle_breastmilk and formula")
+	}
+	food, hasFood, err := str(o, "food")
+	if err != nil {
+		return err
+	}
+	switch {
+	case hasFood && kind != "solid":
+		return fail("food", "is only for solid")
+	case hasFood && !trimmedLen(food, 1, maxFood):
+		return fail("food", "must be 1 to 64 characters, without spaces at the ends")
+	}
+	return nil
+}
+
+const maxFood = 64
+
+// trimmedLen is true for text of lo to hi characters with no spaces at the ends.
+func trimmedLen(s string, lo, hi int) bool {
+	n := utf8.RuneCountInString(s)
+	return n >= lo && n <= hi && n == utf8.RuneCountInString(strings.TrimSpace(s))
+}
+
+// pumping is milk pumped: the amount and optionally which breast.
+func pumping(o object) *FieldError {
+	ml, hasML, err := integer(o, "amount_ml")
+	if err != nil {
+		return err
+	}
+	side, hasSide, err := str(o, "side")
+	if err != nil {
+		return err
+	}
+	switch {
+	case !hasML:
+		return fail("amount_ml", "is required")
+	case ml < 1 || ml > maxML:
+		return fail("amount_ml", "must be 1 to 500")
+	case hasSide && !oneOf(side, "left", "right", "both"):
+		return fail("side", "must be one of left, right, both")
 	}
 	return nil
 }

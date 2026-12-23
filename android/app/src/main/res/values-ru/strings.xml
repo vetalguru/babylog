@@ -205,4 +205,9 @@
     <string name="series_hpv">ВПЧ</string>
     <string name="series_td">АДС-М (дифтерия, столбняк)</string>
     <string name="series_dt_ipv">АДС и ИПВ (дифтерия, столбняк, полиомиелит)</string>
+    <string name="now_solid">Прикорм</string>
+    <string name="now_pumping">Сцеживание</string>
+    <string name="solid_food">Что, необязательно</string>
+    <string name="desc_pumping">Сцежено %1$d мл</string>
+    <string name="report_pumped">Сцежено: %1$d мл</string>
 </resources>

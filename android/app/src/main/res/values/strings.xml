@@ -206,4 +206,9 @@
     <string name="series_hpv">HPV</string>
     <string name="series_td">Td (diphtheria, tetanus)</string>
     <string name="series_dt_ipv">DT and IPV (diphtheria, tetanus, polio)</string>
+    <string name="now_solid">Solid food</string>
+    <string name="now_pumping">Pumping</string>
+    <string name="solid_food">What, optional</string>
+    <string name="desc_pumping">Pumped %1$d ml</string>
+    <string name="report_pumped">Pumped: %1$d ml</string>
 </resources>
