@@ -188,4 +188,5 @@
     <string name="medicine_reminder_title">Ліки сьогодні?</string>
     <string name="medicine_reminder_text">%1$s сьогодні не записано.</string>
     <string name="medicine_reminder_channel">Нагадування про ліки</string>
+    <string name="widget_next_breast">далі: %1$s</string>
 </resources>

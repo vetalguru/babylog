@@ -189,4 +189,5 @@
     <string name="medicine_reminder_title">Medicine today?</string>
     <string name="medicine_reminder_text">%1$s is not recorded today.</string>
     <string name="medicine_reminder_channel">Medicine reminders</string>
+    <string name="widget_next_breast">next: %1$s</string>
 </resources>

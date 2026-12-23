@@ -2,6 +2,7 @@ package org.vetalguru.babylog.widget
 
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.record.BreastSide
 
 /**
  * What the home screen widget shows: when the child last ate, slept and
@@ -16,6 +17,8 @@ data class WidgetModel(
     val last: Map<String, Long?>,
     /** The running sleep's start, or null when the child is awake. */
     val sleepingSince: Long?,
+    /** "left" or "right": the breast to offer next (see BreastSide), or null. */
+    val nextBreast: String? = null,
 ) {
     companion object {
         val TYPES = listOf("feeding", "sleep", "diaper")
@@ -25,7 +28,7 @@ data class WidgetModel(
             val child = store.currentChild(childId) ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
             val last = TYPES.associateWith { type -> store.latest(child.id, type)?.let { lastMoment(it) } }
             val sleep = store.running(child.id).firstOrNull { it.type == "sleep" }
-            return WidgetModel(child.id, child.name, last, sleep?.startedAt)
+            return WidgetModel(child.id, child.name, last, sleep?.startedAt, BreastSide.next(store.ofType(child.id, "feeding")))
         }
 
         /** A finished sleep counts from its end, as "slept until"; the rest from their start. */
