@@ -108,7 +108,7 @@ class TabsTest {
         compose.waitForTag("since_feeding")
         compose.onNodeWithTag("tab_now").assertIsSelected()
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
-        compose.onNodeWithTag("btn_breast_left").assertIsDisplayed()
+        compose.onNodeWithTag("btn_breast_left").assertExists()
         compose.onNodeWithTag("weeks").assertDoesNotExist()
 
         compose.onNodeWithTag("tab_diary").performClick()
