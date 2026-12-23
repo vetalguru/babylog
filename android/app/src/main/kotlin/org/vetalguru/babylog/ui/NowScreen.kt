@@ -58,6 +58,7 @@ import org.vetalguru.babylog.photos.EventPhotos
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.DayRange
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Growth
@@ -80,6 +81,7 @@ data class NowState(
     val growth: LatestGrowth = LatestGrowth(),
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
+    val week: List<Pair<DayRange, DaySummary>> = emptyList(),
 )
 
 suspend fun loadNow(
@@ -104,6 +106,7 @@ suspend fun loadNow(
         Growth.latest(store.ofType(child.id, "growth")),
         store.ofType(child.id, "vaccine").asReversed(),
         BreastSide.next(store.ofType(child.id, "feeding")),
+        Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
     )
 }
 
@@ -235,6 +238,7 @@ fun NowScreen(
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
+            if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })

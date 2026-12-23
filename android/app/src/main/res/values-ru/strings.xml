@@ -164,4 +164,8 @@
     <string name="now_next_breast">Следующая грудь: %1$s</string>
     <string name="next_side_left">левая</string>
     <string name="next_side_right">правая</string>
+    <string name="week_title">Последние 7 дней</string>
+    <string name="week_sleep">Сон</string>
+    <string name="week_feedings">Кормления</string>
+    <string name="week_diapers">Подгузники</string>
 </resources>
