@@ -180,4 +180,7 @@
     <string name="stool_gray">серый</string>
     <string name="stool_show_doctor">Стоит показать педиатру.</string>
     <string name="stool_black_hint">Чёрный бывает нормой только в первые дни после рождения; позже покажите педиатру.</string>
+    <string name="now_medicine">Лекарство</string>
+    <string name="medicine_name">Название лекарства</string>
+    <string name="medicine_amount">Доза, например 1 капля</string>
 </resources>

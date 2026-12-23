@@ -64,15 +64,19 @@ class LoadNowTest {
         store.saveEvent(ev(anna.id, "feeding", now - 3_600_000, """{"kind":"breast","side":"left"}""", now - 3_000_000))
         store.saveEvent(ev(anna.id, "feeding", now - 600_000, """{"kind":"formula","amount_ml":90}"""))
         store.saveEvent(ev(bohdan.id, "growth", now - day, """{"head_mm":400}"""))
+        store.saveEvent(ev(anna.id, "medicine", now - 2 * day, """{"name":"Paracetamol"}"""))
+        store.saveEvent(ev(anna.id, "medicine", now - day, """{"name":"Vitamin D","amount":"1 drop"}"""))
 
         val a = loadNow(store, now, ZoneOffset.UTC, anna.id)
         assertEquals(LatestGrowth(Measured(now - 2 * day, 3900), Measured(now - 30 * day, 510), null), a.growth)
         assertEquals(listOf(hexa.id, bcg.id), a.vaccines.map { it.id })
         assertEquals("right", a.nextBreast)
+        assertEquals("Vitamin D", a.lastMedicine)
 
         val b = loadNow(store, now, ZoneOffset.UTC, bohdan.id)
         assertEquals(LatestGrowth(headMm = Measured(now - day, 400)), b.growth)
         assertEquals(emptyList(), b.vaccines)
         assertNull(b.nextBreast)
+        assertNull(b.lastMedicine)
     }
 }

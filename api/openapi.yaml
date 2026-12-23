@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -342,7 +342,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         child_id: {type: string, format: uuid}
-        type: {type: string, enum: [feeding, sleep, diaper, walk, health, growth, vaccine]}
+        type: {type: string, enum: [feeding, sleep, diaper, walk, health, growth, vaccine, medicine]}
         started_at:
           type: integer
           description: |
@@ -352,7 +352,7 @@ components:
           type: [integer, "null"]
           description: |
             Empty while a timer runs (feeding, sleep, walk); equal to started_at
-            for a moment (diaper, health, growth, vaccine). Never before started_at, at most
+            for a moment (diaper, health, growth, vaccine, medicine). Never before started_at, at most
             24 hours after it, and at most 24 hours ahead of the server's clock.
         payload:
           description: Depends on type.
@@ -362,6 +362,7 @@ components:
             - $ref: "#/components/schemas/HealthPayload"
             - $ref: "#/components/schemas/GrowthPayload"
             - $ref: "#/components/schemas/VaccinePayload"
+            - $ref: "#/components/schemas/MedicinePayload"
             - $ref: "#/components/schemas/EmptyPayload"
         author_user_id: {type: integer, readOnly: true}
         device_id: {type: string, minLength: 1, maxLength: 64}
@@ -410,6 +411,15 @@ components:
       properties:
         name: {type: string, minLength: 1, maxLength: 64, description: "The vaccine as on the record card; no spaces at the ends."}
         dose: {type: integer, minimum: 1, maximum: 10}
+        note: {type: string, maxLength: 2000}
+    MedicinePayload:
+      type: object
+      description: A dose of a medicine given (a moment), such as vitamin D drops.
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1, maxLength: 64, description: "No spaces at the ends."}
+        amount: {type: string, minLength: 1, maxLength: 32, description: "As written, such as \"1 drop\" or \"2.5 ml\"; no spaces at the ends."}
         note: {type: string, maxLength: 2000}
     EmptyPayload:
       type: object

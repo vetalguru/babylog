@@ -73,6 +73,51 @@ internal fun VaccineDialog(onDismiss: () -> Unit, onSave: (String, Int?, String?
     )
 }
 
+@Composable
+internal fun MedicineDialog(lastName: String?, onDismiss: () -> Unit, onSave: (String, String?, String?) -> Unit) {
+    var name by remember { mutableStateOf(lastName ?: "") }
+    var amount by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.now_medicine)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    name,
+                    { name = it.take(Rules.MAX_TEXT) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.medicine_name)) },
+                    modifier = Modifier.testTag("medicine_name"),
+                )
+                OutlinedTextField(
+                    amount,
+                    { amount = it.take(Rules.MAX_AMOUNT) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.medicine_amount)) },
+                    modifier = Modifier.testTag("medicine_amount"),
+                )
+                OutlinedTextField(
+                    note,
+                    { note = it.take(Rules.MAX_NOTE) },
+                    label = { Text(stringResource(R.string.health_note)) },
+                    modifier = Modifier.testTag("medicine_note"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(name, amount, note) },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.testTag("medicine_save"),
+            ) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
 /** Dose chips in the vaccine dialog; childhood series rarely go past five. */
 private const val VACCINE_DOSE_CHIPS = 5
 

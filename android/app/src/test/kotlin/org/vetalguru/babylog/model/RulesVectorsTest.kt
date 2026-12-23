@@ -34,7 +34,7 @@ class RulesVectorsTest {
     @Test
     fun validEvents() {
         val list = root["events"]!!.jsonObject["valid"]!!.jsonArray
-        assertEquals(23, list.size)
+        assertEquals(26, list.size)
         list.forEachIndexed { i, raw ->
             val e = WireJson.decodeFromJsonElement(Event.serializer(), raw)
             assertNull(Rules.validate(e, now), "events.valid[$i] $raw")
@@ -44,7 +44,7 @@ class RulesVectorsTest {
     @Test
     fun invalidEvents() {
         val list = root["events"]!!.jsonObject["invalid"]!!.jsonArray
-        assertEquals(68, list.size)
+        assertEquals(77, list.size)
         for (v in list) {
             val o = v.jsonObject
             val name = o["name"]!!.jsonPrimitive.content

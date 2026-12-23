@@ -98,6 +98,11 @@ class RecorderTest {
             rec.vaccine(kid, " Гексаксим ", 1, " ліве стегно ").payload.toString(),
         )
         assertEquals("""{"name":"BCG"}""", rec.vaccine(kid, "BCG", null, "  ").payload.toString())
+        assertEquals(
+            """{"name":"Vitamin D","amount":"1 drop","note":"morning"}""",
+            rec.medicine(kid, " Vitamin D", " 1 drop ", "morning ").payload.toString(),
+        )
+        assertEquals("""{"name":"D3"}""", rec.medicine(kid, "D3", "  ", null).payload.toString())
     }
 
     @Test

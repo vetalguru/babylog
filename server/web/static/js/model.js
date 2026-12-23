@@ -250,7 +250,7 @@ export function showDoctor(color) {
 export const CSV_COLUMNS = [
   "started", "ended", "minutes", "type",
   "kind", "side", "amount_ml", "wet", "dirty", "color", "temperature_c",
-  "weight_g", "length_mm", "head_mm", "name", "dose", "note",
+  "weight_g", "length_mm", "head_mm", "name", "dose", "amount", "note",
 ];
 
 const pad = (n) => String(n).padStart(2, "0");

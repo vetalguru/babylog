@@ -9,6 +9,10 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Medicine records (a moment): the name, the amount as written ("1
+  drop", "2.5 ml") and a note; the app's dialog starts with the last
+  medicine's name, for daily drops. API 0.9.0; the day report, the
+  dashboard and the CSV (a new "amount" column).
 - Stool colour on a dirty diaper: eight chips in the app's edit dialog,
   shown in the record's text in the app and on the dashboard. White,
   gray, red and black add "worth showing to the pediatrician" (for black:

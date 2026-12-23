@@ -82,6 +82,7 @@ data class NowState(
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
+    val lastMedicine: String? = null,
 )
 
 suspend fun loadNow(
@@ -107,6 +108,7 @@ suspend fun loadNow(
         store.ofType(child.id, "vaccine").asReversed(),
         BreastSide.next(store.ofType(child.id, "feeding")),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
+        store.latest(child.id, "medicine")?.let { nameOf(it) },
     )
 }
 
@@ -225,6 +227,7 @@ fun NowScreen(
                 Big(R.string.now_health, "health") { dialog = "health" }
                 Big(R.string.now_growth, "growth") { dialog = "growth" }
                 Big(R.string.now_vaccine, "vaccine") { dialog = "vaccine" }
+                Big(R.string.now_medicine, "medicine") { dialog = "medicine" }
             }
             ButtonRow(wide) {
                 Big(R.string.now_wet, "wet") { act { recorder.diaper(child.id, wet = true, dirty = false) } }
@@ -304,6 +307,11 @@ fun NowScreen(
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->
                     dialog = null
                     act { recorder.health(child.id, kind, temp, note) }
+                }
+
+                "medicine" -> MedicineDialog(s.lastMedicine, onDismiss = { dialog = null }) { name, amount, note ->
+                    dialog = null
+                    act { recorder.medicine(child.id, name, amount, note) }
                 }
 
                 "vaccine" -> VaccineDialog(onDismiss = { dialog = null }) { name, dose, note ->

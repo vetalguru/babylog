@@ -281,6 +281,48 @@
         "ended_at": 1797962400000,
         "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
         "payload": {
+          "name": "Аквадетрим"
+        },
+        "started_at": 1797962400000,
+        "type": "medicine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "name": "Vitamin D",
+          "amount": "1 drop",
+          "note": "with the morning feeding"
+        },
+        "started_at": 1797962400000,
+        "type": "medicine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "name": "Paracetamol",
+          "amount": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+        },
+        "started_at": 1797962400000,
+        "type": "medicine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
           "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
           "dose": 10
         },
@@ -377,7 +419,7 @@
           "updated_at": 1797969600000
         },
         "field": "type",
-        "message": "must be one of feeding, sleep, diaper, walk, health, growth, vaccine"
+        "message": "must be one of feeding, sleep, diaper, walk, health, growth, vaccine, medicine"
       },
       {
         "name": "start too old",
@@ -1178,6 +1220,174 @@
         },
         "field": "payload.head_mm",
         "message": "must be 200 to 600"
+      },
+      {
+        "name": "medicine running",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": null,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3"
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "ended_at",
+        "message": "must equal started_at"
+      },
+      {
+        "name": "medicine no name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "amount": "1 drop"
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "is required"
+      },
+      {
+        "name": "medicine blank name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": " "
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "medicine empty amount",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "amount": ""
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount",
+        "message": "must be 1 to 32 characters, without spaces at the ends"
+      },
+      {
+        "name": "medicine padded amount",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "amount": "1 drop "
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount",
+        "message": "must be 1 to 32 characters, without spaces at the ends"
+      },
+      {
+        "name": "medicine long amount",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "amount": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount",
+        "message": "must be 1 to 32 characters, without spaces at the ends"
+      },
+      {
+        "name": "medicine amount number",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "amount": 1
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.amount",
+        "message": "must be a string"
+      },
+      {
+        "name": "medicine long note",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.note",
+        "message": "must be at most 2000 characters"
+      },
+      {
+        "name": "medicine unknown",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "D3",
+            "dose": 1
+          },
+          "started_at": 1797962400000,
+          "type": "medicine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.dose",
+        "message": "unknown field"
       },
       {
         "name": "vaccine running",
