@@ -27,6 +27,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowTrace
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
@@ -57,7 +58,11 @@ class TabsTest {
         store = LocalStore(db) { now }
     }
 
-    @After fun close() = db.close()
+    @After
+    fun close() {
+        db.close()
+        ShadowTrace.reset()
+    }
 
     private var n = 0
 
@@ -76,8 +81,10 @@ class TabsTest {
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
+            // Robolectric keeps every trace section a frame opens; without this a slow run runs out of memory.
+            ShadowTrace.reset()
             if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()) return
-            Thread.sleep(10)
+            Thread.sleep(20)
         }
         fail("no node tagged $tag")
     }
