@@ -42,10 +42,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.contacts.ContactDialog
 import org.vetalguru.babylog.contacts.ContactsCard
@@ -69,6 +72,8 @@ import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
+import org.vetalguru.babylog.report.DoctorPdf
+import org.vetalguru.babylog.report.DoctorReport
 import org.vetalguru.babylog.settings.ThemeMode
 
 /** What the "now" screen shows; read from the phone's database. */
@@ -268,6 +273,27 @@ fun NowScreen(
                 VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
             }
             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        val at = now()
+                        val locale = Locale.getDefault()
+                        val input = DoctorReport.read(store, child, at, zone)
+                        val file = withContext(Dispatchers.IO) {
+                            val day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().toString()
+                            DoctorPdf.file(context, child.name, day).also {
+                                DoctorPdf.write(
+                                    it,
+                                    DoctorReport.title(res, child, at, zone, locale),
+                                    DoctorReport.sections(res, input, at, zone, locale),
+                                )
+                            }
+                        }
+                        context.startActivity(DoctorPdf.shareIntent(context, file))
+                    }
+                },
+                modifier = Modifier.testTag("doctor_pdf"),
+            ) { Text(stringResource(R.string.report_button)) }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)

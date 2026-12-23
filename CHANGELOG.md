@@ -33,6 +33,9 @@ Conventional Commits messages of each release.
   next one with its date, "Given today" to record one, and a reminder at
   10:00 when a dose comes due (once per dose, can be turned off). Sources
   in `docs/vaccine-calendar.md`.
+- App: "PDF for the doctor": an A4 report to share, with the child's age,
+  growth, the last week on average, health notes and medicines of the last
+  30 days, the vaccinations given and those due by the calendar.
 - App: weigh the baby on a Xiaomi Mi Body Composition Scale 2: the
   adult alone, then holding the baby, and the difference goes into the
   growth record. The phone only listens to the scale's Bluetooth
