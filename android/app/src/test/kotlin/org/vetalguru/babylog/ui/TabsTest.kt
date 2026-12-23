@@ -105,8 +105,8 @@ class TabsTest {
         fail("no text $text")
     }
 
-=======
 <<<<<<< HEAD
+=======
 >>>>>>> feat/redesign-now
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
@@ -117,13 +117,12 @@ class TabsTest {
         }
         fail("still a node tagged $tag")
     }
-=======
+
     /**
      * A tap through the node's click action: scrolling there would start an
      * animation, which never ends while the test clock is stopped.
      */
     private fun SemanticsNodeInteraction.tapAction() = performSemanticsAction(SemanticsActions.OnClick)
->>>>>>> feat/redesign-tabs
 
     private fun showScreen(signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
