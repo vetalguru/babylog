@@ -1,6 +1,6 @@
 # babylog
 
-[![CI](https://github.com/vetalguru/babylog/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/vetalguru/babylog/actions/workflows/ci.yml)
+[![CI](https://github.com/vetalguru/babylog/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vetalguru/babylog/actions/workflows/ci.yml)
 
 Baby tracker for two parents: feeding, sleep, diapers and walks, recorded on
 two Android phones and kept in sync through a small self-hosted server that
@@ -11,7 +11,28 @@ also serves a web page with statistics.
 - **App**: Kotlin, Jetpack Compose, Material 3; offline first, syncs later.
 - **Access from outside home**: through a VPN (Tailscale), no open ports.
 
-Status: Sprint 0, the skeleton. Plan and backlog: [`plans/`](plans/).
+Status: Sprint 2, in daily use at home soon. Plan and backlog:
+[`plans/`](plans/); what changed: [`CHANGELOG.md`](CHANGELOG.md).
+
+## What it does
+
+- **Records**: breast (left, right, both, with a timer), bottle and
+  formula, solids, sleep and walks (timers that either phone can stop),
+  diapers, health notes with temperature, growth (weight, length, head)
+  and vaccinations.
+- **Two phones, one history**: offline first; each phone syncs with the
+  server and sees the other's records, photos and contacts.
+- **App**: time since the last feeding, sleep and diaper; which breast to
+  offer next; today's records and totals, editing; photos of a record,
+  marked as a problem and sent in Telegram; the pediatrician's contacts;
+  share the day as text; more than one child; a home screen widget; a
+  feeding reminder; light, dark and a red night theme; English,
+  Ukrainian and Russian.
+- **Web dashboard and wall panel**: the same "time since" cards, today's
+  bar and totals, photos, growth with a weight line and the vaccination
+  history; a wall-panel mode for an always-on iPad.
+- **Server**: one Go binary with SQLite and a nightly backup, run in a
+  container on the NAS and reached over Tailscale.
 
 ## Layout
 
