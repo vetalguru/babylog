@@ -34,21 +34,37 @@ if [ "$count" -ne 2 ]; then
   exit 1
 fi
 
+# adb answers 255 when a phone that just booted drops off for a moment
+# ("device offline"); retry a command a few times before giving up.
+adbr() {
+  local serial="$1"; shift
+  local try
+  for try in 1 2 3 4 5; do
+    if adb -s "$serial" "$@"; then
+      return 0
+    fi
+    echo "::warning::adb -s $serial $* failed (try $try), waiting for the device"
+    adb -s "$serial" wait-for-device || true
+    sleep 3
+  done
+  adb -s "$serial" "$@"
+}
+
 # Both phones must be awake and unlocked, or an activity stops at STARTED
 # instead of RESUMED. The runner only does this for the first phone.
 prepare() {
   local serial="$1" power
-  adb -s "$serial" shell settings put global window_animation_scale 0
-  adb -s "$serial" shell settings put global transition_animation_scale 0
-  adb -s "$serial" shell settings put global animator_duration_scale 0
-  adb -s "$serial" shell svc power stayon true
-  adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
-  adb -s "$serial" shell wm dismiss-keyguard
-  adb -s "$serial" shell input keyevent 82
+  adbr "$serial" shell settings put global window_animation_scale 0
+  adbr "$serial" shell settings put global transition_animation_scale 0
+  adbr "$serial" shell settings put global animator_duration_scale 0
+  adbr "$serial" shell svc power stayon true
+  adbr "$serial" shell input keyevent KEYCODE_WAKEUP
+  adbr "$serial" shell wm dismiss-keyguard
+  adbr "$serial" shell input keyevent 82
   for _ in $(seq 1 30); do
     # Read the whole dump first: with pipefail, grep -q closing the pipe
     # early would fail adb with SIGPIPE on the long dumps of newer Androids.
-    power=$(adb -s "$serial" shell dumpsys power | tr -d '\r')
+    power=$(adbr "$serial" shell dumpsys power | tr -d '\r')
     if grep -qE '^ *mWakefulness(Raw)?=Awake' <<<"$power"; then
       return 0
     fi
@@ -69,8 +85,8 @@ test_apk=$(ls android/app/build/outputs/apk/androidTest/debug/*-debug-androidTes
 status=0
 for serial in $serials; do
   echo "::group::Instrumented tests on $serial"
-  adb -s "$serial" install -r -t "$app_apk"
-  adb -s "$serial" install -r -t "$test_apk"
+  adbr "$serial" install -r -t "$app_apk"
+  adbr "$serial" install -r -t "$test_apk"
   out=$(adb -s "$serial" shell am instrument -w -r \
     -e serverUrl http://10.0.2.2:8080 \
     org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
