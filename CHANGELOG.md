@@ -7,6 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: plain `http://` to a home-network address (a private IPv4 address,
+  a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
+  so the phones can reach the NAS directly without Tailscale. Every other
+  address still needs HTTPS.
+
 ### Changed
 
 - CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
