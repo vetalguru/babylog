@@ -38,12 +38,18 @@ type NewUser struct {
 
 func ms(t time.Time) int64 { return t.UnixMilli() }
 
+// sqliteCode is 0 for no error, SQLite's extended result code for an SQLite
+// error, and -1 for any other error (a closed handle, a cancelled context),
+// so that a caller's switch never takes a failure for success.
 func sqliteCode(err error) int {
+	if err == nil {
+		return 0
+	}
 	var e *sqlite.Error
 	if errors.As(err, &e) {
 		return e.Code()
 	}
-	return 0
+	return -1
 }
 
 // CreateHousehold adds a household and returns its id.
