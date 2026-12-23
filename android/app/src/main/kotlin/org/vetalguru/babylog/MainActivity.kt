@@ -16,6 +16,7 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.reminder.MedicineReminder
 import org.vetalguru.babylog.reminder.VaccineReminder
@@ -81,6 +82,8 @@ private fun App(
     var reminder by remember { mutableStateOf(settings.feedingReminderMinutes) }
     var childId by remember { mutableStateOf(settings.currentChildId) }
     var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
+    // The WHO growth tables, when the build has them (third_party/who-growth).
+    val who = remember { WhoGrowth.load { name -> runCatching { app.assets.open(name) }.getOrNull() } }
     BabylogTheme(themeMode, redNight) {
         var session by remember { mutableStateOf(settings.session) }
         val s = session
@@ -107,6 +110,7 @@ private fun App(
                     settings.chartPeriod = p
                     chartPeriod = p
                 },
+                who = who,
                 onPickChild = { id ->
                     settings.currentChildId = id
                     childId = id

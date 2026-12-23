@@ -190,6 +190,10 @@
     <string name="medicine_reminder_channel">Напоминания о лекарстве</string>
     <string name="widget_next_breast">дальше: %1$s</string>
     <string name="weeks_title">Сон и кормления</string>
+    <string name="timer_stop">Стоп</string>
+    <string name="timer_channel">Идущие таймеры</string>
+    <string name="tile_sleep">Сон</string>
+    <string name="tile_sleep_desc">Начать или закончить сон</string>
     <string name="weeks_legend">В среднем за день: сон · кормления</string>
     <string name="weeks_hours">%1$s ч</string>
     <string name="plan_title">План прививок</string>

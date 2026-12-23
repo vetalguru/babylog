@@ -22,6 +22,8 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.sync.SyncWorker
+import org.vetalguru.babylog.timer.RunningTimers
+import org.vetalguru.babylog.timer.SleepTile
 
 /**
  * The home screen widget: last feeding, sleep and diaper, the sleep running
@@ -65,8 +67,10 @@ class BabyWidget : AppWidgetProvider() {
 
         private fun store(context: Context) = LocalStore(BabyDatabase.get(context)) { System.currentTimeMillis() }
 
-        /** Redraws every widget on the home screens; call after a change. */
+        /** Redraws every widget on the home screens and the running-timer notifications; call after a change. */
         fun refresh(context: Context) {
+            RunningTimers.refresh(context)
+            SleepTile.requestUpdate(context)
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BabyWidget::class.java))
             if (ids.isEmpty()) return

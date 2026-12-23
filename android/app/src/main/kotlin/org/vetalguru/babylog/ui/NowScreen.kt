@@ -72,6 +72,7 @@ import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.record.VaccinePlan
+import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.report.DoctorPdf
@@ -99,6 +100,8 @@ data class NowState(
     val lastFood: String? = null,
     /** The vaccination plan (MOZ calendar): every routine dose and where it stands. */
     val plan: List<VaccinePlan.Item> = emptyList(),
+    /** Percentiles of the latest growth values on the WHO standards; empty without the tables. */
+    val percentiles: Map<WhoGrowth.Indicator, Double> = emptyMap(),
 )
 
 suspend fun loadNow(
@@ -107,12 +110,14 @@ suspend fun loadNow(
     zone: ZoneId = ZoneId.systemDefault(),
     childId: String? = null,
     period: ChartPeriod = ChartPeriod.DEFAULT,
+    who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
 ): NowState {
     val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
     val feedings = store.ofType(child.id, "feeding")
+    val growth = Growth.latest(store.ofType(child.id, "growth"))
     val vaccines = store.ofType(child.id, "vaccine")
     return NowState(
         child,
@@ -123,7 +128,7 @@ suspend fun loadNow(
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
         store.children(),
-        Growth.latest(store.ofType(child.id, "growth")),
+        growth,
         vaccines.asReversed(),
         BreastSide.next(feedings),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
@@ -131,6 +136,7 @@ suspend fun loadNow(
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
+        WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
     )
 }
 
@@ -166,6 +172,7 @@ fun NowScreen(
     onPickChild: (String) -> Unit = {},
     chartPeriod: ChartPeriod = ChartPeriod.DEFAULT,
     onChartPeriod: (ChartPeriod) -> Unit = {},
+    who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -182,7 +189,7 @@ fun NowScreen(
     var addingChild by remember { mutableStateOf(false) }
     suspend fun refresh() {
         tick = now()
-        state = loadNow(store, tick, zone, currentChildId, currentPeriod)
+        state = loadNow(store, tick, zone, currentChildId, currentPeriod, who)
     }
     LaunchedEffect(childId, chartPeriod) { refresh() }
     LaunchedEffect(Unit) {
@@ -283,7 +290,7 @@ fun NowScreen(
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
             if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
-            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
+            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
             if (s.plan.isNotEmpty()) {
                 VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
             }
