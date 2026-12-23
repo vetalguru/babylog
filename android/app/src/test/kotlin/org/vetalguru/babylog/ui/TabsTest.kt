@@ -14,9 +14,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
-
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,8 +100,6 @@ class TabsTest {
         }
         fail("no text $text")
     }
-
-<<<<<<< HEAD
 
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
