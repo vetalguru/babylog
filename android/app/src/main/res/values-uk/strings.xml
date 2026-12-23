@@ -157,4 +157,7 @@
     <string name="vaccine_name">Вакцина, як у картці</string>
     <string name="vaccine_dose">Доза</string>
     <string name="desc_vaccine_dose">доза %1$d</string>
+    <string name="growth_label_weight">Вага</string>
+    <string name="growth_label_length">Зріст</string>
+    <string name="growth_label_head">Обвід голови</string>
 </resources>

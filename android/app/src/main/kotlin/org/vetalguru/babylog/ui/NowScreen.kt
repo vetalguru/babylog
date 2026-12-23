@@ -60,6 +60,8 @@ import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
+import org.vetalguru.babylog.record.Growth
+import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.reminder.ReminderSettings
@@ -75,6 +77,7 @@ data class NowState(
     val summary: DaySummary = DaySummary(),
     val contacts: List<Contact> = emptyList(),
     val children: List<Child> = listOfNotNull(child),
+    val growth: LatestGrowth = LatestGrowth(),
 )
 
 suspend fun loadNow(
@@ -96,6 +99,7 @@ suspend fun loadNow(
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
         store.children(),
+        Growth.latest(store.ofType(child.id, "growth")),
     )
 }
 
@@ -217,6 +221,7 @@ fun NowScreen(
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
+            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {
                 Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)

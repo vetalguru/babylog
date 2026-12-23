@@ -102,6 +102,7 @@ val unitTests = listOf(
     "org.vetalguru.babylog.record.DayTest",
     "org.vetalguru.babylog.photos.PhotoSizingTest",
     "org.vetalguru.babylog.ui.GrowthTextTest",
+    "org.vetalguru.babylog.record.GrowthTest",
 )
 val testLevel = providers.gradleProperty("testLevel").orNull
 

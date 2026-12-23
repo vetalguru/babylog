@@ -9,6 +9,8 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: a growth card on the main screen with the latest weight, length
+  and head size, each with the day it was measured.
 - Web: photos on their records in the day's list (a red frame for a
   problem photo); a tap opens it large with the note, Escape or a tap
   closes it. Files are fetched with the sign-in token and kept as blob

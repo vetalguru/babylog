@@ -56,6 +56,18 @@ class LocalStoreTest {
     fun close() = db.close()
 
     @Test
+    fun ofTypeListsOneTypeOldestFirstWithoutDeleted() = runTest {
+        val h = 3_600_000L
+        store.saveEvent(diaper(3, now - 3 * h))
+        store.saveEvent(diaper(4, now - h, deleted = true))
+        store.saveEvent(diaper(5, now - 2 * h))
+        store.saveEvent(sleep(6, now - 4 * h, now))
+        assertEquals(listOf(id(3), id(5)), store.ofType(kid, "diaper").map { it.id })
+        assertEquals(listOf(id(6)), store.ofType(kid, "sleep").map { it.id })
+        assertEquals(emptyList(), store.ofType("other", "diaper"))
+    }
+
+    @Test
     fun savesAValidEventAsPending() = runTest {
         val e = Event(
             id = id(1),
