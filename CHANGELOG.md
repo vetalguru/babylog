@@ -13,6 +13,9 @@ Conventional Commits messages of each release.
   from either phone, counting up with a Stop button.
 - App: a Quick Settings tile that starts or ends sleep, on while the child
   sleeps.
+- App and dashboard: the last eight weeks as a chart, average hours of
+  sleep a day as bars on a 24-hour scale and average feedings a day, next
+  to the last seven days.
 - Server tests for failures: every store call on a broken database, a sync
   that fails at any step rolls back whole, password change and sign-out
   failures keep the old state, backup errors and restoring a copy.
