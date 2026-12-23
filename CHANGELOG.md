@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Server: `babylog users` lists the users with their signed-in devices
+  and when one was last used; `babylog passwd [-sign-out] LOGIN` sets a
+  new password (read from stdin) and can sign out every device.
 - Medicine records (a moment): the name, the amount as written ("1
   drop", "2.5 ml") and a note; the app's dialog starts with the last
   medicine's name, for daily drops. API 0.9.0; the day report, the

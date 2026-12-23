@@ -90,6 +90,15 @@ lower-cased: `a-z`, `0-9`, dot, dash, underscore. Passwords: 8 to 256
 characters, stored as argon2id hashes. Each phone gets its own token; the
 server keeps only its SHA-256.
 
+```bash
+# Who is there, and how many phones and browsers each has signed in
+docker exec babylog /babylog users
+# A new password; signed-in phones stay signed in
+docker exec -it babylog /babylog passwd parent1
+# A new password, and every phone and browser of parent1 must sign in again
+docker exec -it babylog /babylog passwd -sign-out parent1
+```
+
 ## Web dashboard
 
 The server also serves a dashboard at its own address, for example
