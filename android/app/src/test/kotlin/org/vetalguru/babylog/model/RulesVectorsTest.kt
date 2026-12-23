@@ -34,7 +34,7 @@ class RulesVectorsTest {
     @Test
     fun validEvents() {
         val list = root["events"]!!.jsonObject["valid"]!!.jsonArray
-        assertEquals(16, list.size)
+        assertEquals(23, list.size)
         list.forEachIndexed { i, raw ->
             val e = WireJson.decodeFromJsonElement(Event.serializer(), raw)
             assertNull(Rules.validate(e, now), "events.valid[$i] $raw")
@@ -44,7 +44,7 @@ class RulesVectorsTest {
     @Test
     fun invalidEvents() {
         val list = root["events"]!!.jsonObject["invalid"]!!.jsonArray
-        assertEquals(46, list.size)
+        assertEquals(68, list.size)
         for (v in list) {
             val o = v.jsonObject
             val name = o["name"]!!.jsonPrimitive.content
@@ -97,6 +97,29 @@ class RulesVectorsTest {
             val c = WireJson.decodeFromJsonElement(Contact.serializer(), o["record"]!!)
             val want = FieldError(o["field"]!!.jsonPrimitive.content, o["message"]!!.jsonPrimitive.content)
             assertEquals(want, Rules.validateContact(c, now), name)
+        }
+    }
+
+    @Test
+    fun validPhotos() {
+        val list = root["photos"]!!.jsonObject["valid"]!!.jsonArray
+        assertEquals(6, list.size)
+        list.forEachIndexed { i, raw ->
+            val p = WireJson.decodeFromJsonElement(Photo.serializer(), raw)
+            assertNull(Rules.validatePhoto(p, now), "photos.valid[$i] $raw")
+        }
+    }
+
+    @Test
+    fun invalidPhotos() {
+        val list = root["photos"]!!.jsonObject["invalid"]!!.jsonArray
+        assertEquals(12, list.size)
+        for (v in list) {
+            val o = v.jsonObject
+            val name = o["name"]!!.jsonPrimitive.content
+            val p = WireJson.decodeFromJsonElement(Photo.serializer(), o["record"]!!)
+            val want = FieldError(o["field"]!!.jsonPrimitive.content, o["message"]!!.jsonPrimitive.content)
+            assertEquals(want, Rules.validatePhoto(p, now), name)
         }
     }
 }

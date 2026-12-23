@@ -8,7 +8,9 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.InvalidRecordException
@@ -16,7 +18,9 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
+import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.model.WireJson
+import org.vetalguru.babylog.photos.PhotoFiles
 
 @RunWith(AndroidJUnit4::class)
 class RecorderTest {
@@ -28,6 +32,8 @@ class RecorderTest {
     private val kid = "00000000-0000-4000-8000-000000000000"
 
     private fun json(e: Event) = WireJson.encodeToString(Event.serializer(), e)
+
+    @get:Rule val tmp = TemporaryFolder()
 
     @Before
     fun open() {
@@ -83,6 +89,39 @@ class RecorderTest {
             rec.health(kid, "fever", 38.2, "  после прививки ").payload.toString(),
         )
         assertEquals("""{"kind":"rash"}""", rec.health(kid, "rash", null, "   ").payload.toString())
+        val g = rec.growth(kid, 3450, 525, 350)
+        assertEquals("""{"weight_g":3450,"length_mm":525,"head_mm":350}""", g.payload.toString())
+        assertEquals(g.startedAt, g.endedAt)
+        assertEquals("""{"head_mm":350}""", rec.growth(kid, null, null, 350).payload.toString())
+        assertEquals(
+            """{"name":"Гексаксим","dose":1,"note":"ліве стегно"}""",
+            rec.vaccine(kid, " Гексаксим ", 1, " ліве стегно ").payload.toString(),
+        )
+        assertEquals("""{"name":"BCG"}""", rec.vaccine(kid, "BCG", null, "  ").payload.toString())
+    }
+
+    @Test
+    fun aVaccineNeedsAName() = runTest {
+        assertEquals(
+            FieldError("payload.name", "must be 1 to 64 characters, without spaces at the ends"),
+            assertFailsWith<InvalidRecordException> { rec.vaccine(kid, "   ", 1, null) }.error,
+        )
+        assertEquals(
+            FieldError("payload.dose", "must be 1 to 10"),
+            assertFailsWith<InvalidRecordException> { rec.vaccine(kid, "BCG", 11, null) }.error,
+        )
+    }
+
+    @Test
+    fun aGrowthRecordNeedsAValueInRange() = runTest {
+        assertEquals(
+            FieldError("payload", "at least one of weight_g, length_mm and head_mm is required"),
+            assertFailsWith<InvalidRecordException> { rec.growth(kid, null, null, null) }.error,
+        )
+        assertEquals(
+            FieldError("payload.weight_g", "must be 300 to 30000"),
+            assertFailsWith<InvalidRecordException> { rec.growth(kid, 34_500, null, null) }.error,
+        )
     }
 
     @Test
@@ -189,5 +228,39 @@ class RecorderTest {
         val c = rec.addChild("  Малыш ", "2026-11-30")
         assertEquals(listOf(c), store.pendingChildren())
         assertEquals("Малыш", c.name)
+    }
+
+    @Test
+    fun aPhotoIsKeptThenMarkedThenDeleted() = runTest {
+        val files = PhotoFiles(tmp.newFolder("photos"))
+        val r = Recorder(store, deviceId = "dev-a", now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) }, photoFiles = files)
+        val jpeg = "abc".toByteArray()
+        val p = r.addPhoto("00000000-0000-4000-8000-000000000099", jpeg)
+        assertEquals(
+            Photo(
+                id = "00000000-0000-4000-8000-000000000001",
+                eventId = "00000000-0000-4000-8000-000000000099",
+                takenAt = 1_797_969_600_000L,
+                sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                size = 3,
+                deviceId = "dev-a",
+                updatedAt = 1_797_969_600_000L,
+            ),
+            p,
+        )
+        assertEquals(jpeg.toList(), files.read(p.sha256).toList())
+        assertEquals(listOf(p.copy(uploaded = false)), store.pendingPhotos())
+
+        clock += 60_000
+        val marked = r.markPhoto(p, problem = true, note = "  rash on the cheek ")
+        assertEquals(p.copy(problem = true, note = "rash on the cheek", updatedAt = 1_797_969_660_000L), marked)
+        clock += 60_000
+        assertEquals(p.copy(problem = false, note = null, updatedAt = 1_797_969_720_000L), r.markPhoto(marked, false, " "))
+
+        clock += 60_000
+        val gone = r.deletePhoto(p)
+        assertEquals(true, gone.deleted)
+        assertEquals(emptyList(), store.photos("00000000-0000-4000-8000-000000000099"))
+        assertEquals(emptySet(), store.liveShas())
     }
 }

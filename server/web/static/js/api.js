@@ -31,3 +31,12 @@ export function login(login, password, deviceName) {
 export function sync(token, since) {
   return call("api/v1/sync", { since, children: [], events: [] }, token);
 }
+
+/** A photo's JPEG as a Blob; ApiError when the server has no file for it. */
+export async function photoFile(token, id) {
+  const r = await fetch(`api/v1/photos/${encodeURIComponent(id)}/file`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!r.ok) throw new ApiError(r.status, null);
+  return r.blob();
+}

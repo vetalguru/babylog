@@ -113,4 +113,53 @@
     <string name="report_health">Health:</string>
     <string name="report_records">Records:</string>
     <string name="today_share">Share the day</string>
+
+    <!-- Photos of a record -->
+    <string name="photo_camera">Camera</string>
+    <string name="photo_gallery">Gallery</string>
+    <string name="photo_failed">That picture could not be read. Try another.</string>
+    <string name="photo_title">Photo</string>
+    <string name="photo_not_here">The photo comes with the next sync.</string>
+    <string name="photo_problem">Problem: show the doctor</string>
+    <string name="photo_note">Note</string>
+    <string name="photo_share">Send in Telegram</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Last feeding, sleep and diaper, and two buttons</string>
+    <string name="widget_no_child">Open babylog to add the child</string>
+    <string name="widget_feeding">Feeding: %1$s</string>
+    <string name="widget_sleep">Woke up: %1$s</string>
+    <string name="widget_diaper">Diaper: %1$s</string>
+    <string name="widget_sleeping">Sleeping: %s</string>
+    <string name="widget_wet">Wet diaper</string>
+    <string name="widget_sleep_start">Start sleep</string>
+    <string name="widget_wake">End sleep</string>
+
+    <!-- Feeding reminder -->
+    <string name="reminder_setting">Remind me to feed</string>
+    <string name="reminder_off">Off</string>
+    <string name="reminder_hours">%1$d h</string>
+    <string name="reminder_hours_minutes">%1$d h %2$02d min</string>
+    <string name="reminder_denied">Notifications are off for babylog: allow them in the phone’s settings.</string>
+    <string name="reminder_title">Time to feed?</string>
+    <string name="reminder_text">Last feeding at %2$s, %1$s.</string>
+    <string name="reminder_channel">Feeding reminders</string>
+
+    <!-- More than one child -->
+    <string name="child_add_another">Add another child</string>
+    <string name="now_growth">Growth</string>
+    <string name="growth_weight">Weight, g</string>
+    <string name="growth_length">Length, cm</string>
+    <string name="growth_head">Head, cm</string>
+    <string name="desc_growth_weight">%1$d g</string>
+    <string name="desc_growth_length">%1$s cm</string>
+    <string name="desc_growth_head">head %1$s cm</string>
+    <string name="now_vaccine">Vaccine</string>
+    <string name="vaccine_name">Vaccine, as on the record card</string>
+    <string name="vaccine_dose">Dose</string>
+    <string name="desc_vaccine_dose">dose %1$d</string>
+    <string name="growth_label_weight">Weight</string>
+    <string name="growth_label_length">Length</string>
+    <string name="growth_label_head">Head</string>
+    <string name="vaccines_title">Vaccinations</string>
 </resources>

@@ -86,6 +86,38 @@ for (const [size, viewport] of Object.entries(SIZES)) {
   });
 }
 
+test("growth shows the latest measurement and a weight line", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  const values = page.locator(".growth .tile .value");
+  await expect(values).toHaveText(["3450 g", "52.5 cm", "35.0 cm"]);
+  await expect(page.locator(".growth .spark polyline")).toHaveAttribute("points", /^0\.0,30\.0 100\.0,0\.0$/);
+  expect(errors).toEqual([]);
+});
+
+test("a problem photo shows on its record and opens large", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  const thumb = page.locator(".events .photo.problem img");
+  await expect(thumb).toHaveCount(1);
+  await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBe(8);
+  await page.locator(".events .photo.problem").click();
+  await expect(page.locator(".viewer p")).toHaveText("Problem: Red cheeks");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".viewer")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the wall panel leaves growth and vaccinations out", async ({ page }) => {
+  await open(page, { theme: "light", lang: "en", panel: true });
+  await expect(page.locator(".growth")).toHaveCount(0);
+  await expect(page.locator(".vaccines")).toHaveCount(0);
+});
+
+test("vaccinations list every one given", async ({ page }) => {
+  await open(page, { theme: "light", lang: "en" });
+  await expect(page.locator(".vaccines h2")).toHaveText("Vaccinations");
+  await expect(page.locator(".vaccines .what")).toHaveText(["Hexaxim, dose 1"]);
+});
+
 test("cards read the seeded day exactly", async ({ page }) => {
   await open(page, { theme: "light", lang: "en" });
   const card = (t) => page.locator(`.card[data-type="${t}"]`);
@@ -105,7 +137,7 @@ test("cards read the seeded day exactly", async ({ page }) => {
   const today = seed.events.filter((e) => e.started_at < day.end &&
     (e.ended_at == null || e.ended_at > day.start || (e.ended_at === e.started_at && e.started_at >= day.start)));
   expect(today.length).toBeGreaterThan(0);
-  await expect(page.locator(".events li")).toHaveCount(today.length);
+  await expect(page.locator(".list .events li")).toHaveCount(today.length);
 });
 
 for (const [lang, text] of [["uk", "2 год 50 хв тому"], ["ru", "2 ч 50 мин назад"]]) {

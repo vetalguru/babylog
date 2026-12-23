@@ -13,7 +13,7 @@
   --bg: #fef7ff; --surface: #f3edf7; --surface-high: #ece6f0; --surface-top: #ffffff;
   --on: #1d1b20; --muted: #49454f; --outline: #cac4d0;
   --primary: #5e4b8b; --on-primary: #ffffff; --primary-soft: #e9ddff;
-  --feeding: #b4256b; --sleep: #3f51b5; --diaper: #00796b; --walk: #2e7d32; --health: #c25e00;
+  --feeding: #b4256b; --sleep: #3f51b5; --diaper: #00796b; --walk: #2e7d32; --health: #c25e00; --growth: #6d4c41; --vaccine: #00838f;
   --error: #b3261e;
 }
 :root[data-look="dark"] {
@@ -21,7 +21,7 @@
   --bg: #141218; --surface: #211f26; --surface-high: #2b2930; --surface-top: #36343b;
   --on: #e6e0e9; --muted: #cac4d0; --outline: #49454f;
   --primary: #cdbdff; --on-primary: #2f1f5c; --primary-soft: #46386f;
-  --feeding: #ffb0cc; --sleep: #b9c3ff; --diaper: #7fd8c8; --walk: #9ed89a; --health: #ffb77c;
+  --feeding: #ffb0cc; --sleep: #b9c3ff; --diaper: #7fd8c8; --walk: #9ed89a; --health: #ffb77c; --growth: #d7b8a8; --vaccine: #80deea;
   --error: #f2b8b5;
 }
 /* Red night mode: black background, every colour a dim red (G and B at
@@ -31,7 +31,7 @@
   --bg: #000000; --surface: #120202; --surface-high: #1a0303; --surface-top: #220404;
   --on: #c04040; --muted: #a03030; --outline: #3a0808;
   --primary: #b3261e; --on-primary: #000000; --primary-soft: #3a0a08;
-  --feeding: #e06060; --sleep: #a03030; --diaper: #c04040; --walk: #8c1d18; --health: #ff5040;
+  --feeding: #e06060; --sleep: #a03030; --diaper: #c04040; --walk: #8c1d18; --health: #ff5040; --growth: #b04848; --vaccine: #d06060;
   --error: #ff5040;
 }
 
@@ -115,6 +115,8 @@ button.icon:hover { background: var(--surface-high); }
 .t-diaper { --accent: var(--diaper); }
 .t-walk { --accent: var(--walk); }
 .t-health { --accent: var(--health); }
+.t-growth { --accent: var(--growth); }
+.t-vaccine { --accent: var(--vaccine); }
 .dot { flex: none; width: .7em; height: .7em; border-radius: 50%; background: var(--accent); }
 .running .dot { animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
@@ -166,6 +168,41 @@ button.icon:hover { background: var(--surface-high); }
 .tile .label { color: var(--muted); font-size: .8rem; }
 .tile .value { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tile .sub { color: var(--muted); font-size: .8rem; }
+
+/* ---- photos ---- */
+.events .photos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 2px; }
+.photo {
+  padding: 0; border: 2px solid transparent; border-radius: 10px; background: var(--surface-top);
+  width: 64px; height: 64px; overflow: hidden; cursor: zoom-in;
+}
+.photo.problem { border-color: var(--health); }
+.thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.viewer {
+  position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .85);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: 16px; cursor: zoom-out;
+}
+.viewer img { max-width: 100%; max-height: calc(100% - 4rem); object-fit: contain; border-radius: 8px; }
+.viewer p { color: #fff; margin: 0; overflow-wrap: anywhere; text-align: center; }
+.viewer p.problem { color: #ff8a80; font-weight: 600; }
+
+/* ---- growth ---- */
+.growth {
+  background: var(--surface); border-radius: var(--radius);
+  padding: clamp(14px, 2vw, 22px);
+  display: flex; flex-direction: column; gap: var(--gap);
+}
+.growth h2, .vaccines h2 { font-size: 1.1rem; font-weight: 600; }
+.vaccines {
+  background: var(--surface); border-radius: var(--radius);
+  padding: clamp(14px, 2vw, 22px);
+  display: flex; flex-direction: column; gap: calc(var(--gap) * .5);
+}
+.spark { width: 100%; height: 3.5rem; display: block; }
+.spark polyline {
+  fill: none; stroke: var(--accent); stroke-width: 2;
+  vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round;
+}
 
 /* ---- timeline list ---- */
 .list { background: var(--surface); border-radius: var(--radius); padding: 8px clamp(10px, 1.5vw, 16px); }

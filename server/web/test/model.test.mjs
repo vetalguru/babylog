@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -180,4 +180,59 @@ test("resolveLook: twelve combinations, as the app", async () => {
     const [theme, red, sys] = k.split(",");
     assert.equal(resolveLook(theme, red === "true", sys === "true"), v, k);
   }
+});
+
+test("cm shows millimetres as centimetres with one decimal", () => {
+  assert.equal(cm(525), "52.5");
+  assert.equal(cm(350), "35.0");
+  assert.equal(cm(1300), "130.0");
+  assert.equal(cm(301), "30.1");
+});
+
+test("growthSeries: one key over time, oldest first, skips deleted and other children", () => {
+  const events = [
+    ev("growth", DAY + 3 * H, DAY + 3 * H, { weight_g: 3600 }),
+    ev("growth", DAY + H, DAY + H, { weight_g: 3450, length_mm: 525 }),
+    ev("growth", DAY + 2 * H, DAY + 2 * H, { head_mm: 350 }),
+    ev("growth", DAY + 4 * H, DAY + 4 * H, { weight_g: 9999 }, { deleted: true }),
+    ev("growth", DAY + 5 * H, DAY + 5 * H, { weight_g: 4000 }, { child_id: C2 }),
+    ev("health", DAY + 6 * H, DAY + 6 * H, { kind: "rash" }),
+  ];
+  assert.deepEqual(growthSeries(events, C, "weight_g"), [{ t: DAY + H, v: 3450 }, { t: DAY + 3 * H, v: 3600 }]);
+  assert.deepEqual(growthSeries(events, C, "length_mm"), [{ t: DAY + H, v: 525 }]);
+  assert.deepEqual(latestGrowth(events, C), {
+    weight_g: { t: DAY + 3 * H, v: 3600 },
+    length_mm: { t: DAY + H, v: 525 },
+    head_mm: { t: DAY + 2 * H, v: 350 },
+  });
+  assert.deepEqual(latestGrowth([], C), {});
+});
+
+test("sparkline spans the box: first point left, last right, highest at the top", () => {
+  assert.equal(sparkline([{ t: 0, v: 1 }], 100, 30), "");
+  assert.equal(sparkline([{ t: 0, v: 3000 }, { t: 5, v: 3500 }, { t: 10, v: 4000 }], 100, 30), "0.0,30.0 50.0,15.0 100.0,0.0");
+  assert.equal(sparkline([{ t: 0, v: 5 }, { t: 10, v: 5 }], 100, 30), "0.0,15.0 100.0,15.0");
+});
+
+test("photosOf: the event's uploaded photos, oldest first", () => {
+  const p = (id, event, taken, extra = {}) => [id, { id, event_id: event, taken_at: taken, uploaded: true, deleted: false, ...extra }];
+  const photos = new Map([
+    p("b", "e1", 20),
+    p("a", "e1", 10),
+    p("c", "e1", 5, { uploaded: false }),
+    p("d", "e1", 1, { deleted: true }),
+    p("e", "e2", 1),
+    p("f", "e1", 20),
+  ]);
+  assert.deepEqual(photosOf(photos, "e1").map((x) => x.id), ["a", "b", "f"]);
+  assert.deepEqual(photosOf(photos, "nope"), []);
+});
+
+test("vaccinesOf: the child's vaccinations, newest first, without deleted ones", () => {
+  const a = ev("vaccine", DAY - 50 * 24 * H, DAY - 50 * 24 * H, { name: "BCG" });
+  const b = ev("vaccine", DAY + H, DAY + H, { name: "Hexaxim", dose: 1 });
+  const gone = ev("vaccine", DAY + 2 * H, DAY + 2 * H, { name: "X" }, { deleted: true });
+  const other = ev("vaccine", DAY, DAY, { name: "Y" }, { child_id: C2 });
+  const health = ev("health", DAY, DAY, { kind: "rash" });
+  assert.deepEqual(vaccinesOf([a, b, gone, other, health], C).map((e) => e.payload.name), ["Hexaxim", "BCG"]);
 });

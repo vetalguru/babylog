@@ -9,6 +9,47 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Vaccination history: a card in the app and a section on the dashboard
+  with every vaccination given, newest first (a tap in the app opens the
+  record).
+- App: a growth card on the main screen with the latest weight, length
+  and head size, each with the day it was measured.
+- Web: photos on their records in the day's list (a red frame for a
+  problem photo); a tap opens it large with the note, Escape or a tap
+  closes it. Files are fetched with the sign-in token and kept as blob
+  URLs (the page's CSP now allows img-src blob:).
+- Web: a growth card with the latest weight, length and head size (each
+  with its date) and a line of the weight over time; left out of the wall
+  panel so the panel still fits one screen.
+- Vaccinations: a "vaccine" record (a moment) with the vaccine's name as on
+  the record card, the dose number if known (1 to 10) and a note. API
+  0.7.0; the app ("Vaccine" button and dialog), day report and wall panel.
+  No built-in national schedule yet.
+- Growth records: weight in grams, length and head circumference (typed
+  in centimetres, stored in millimetres), at least one of them; a new
+  record type "growth" (a moment, like diaper and health). Server rules,
+  API 0.6.0, the app ("Growth" button and dialog, in the day report) and
+  the wall panel. Database schema 4: the events table is rebuilt and its
+  list of types is left to the rules, so later types need no migration. No percentile charts yet.
+- App: more than one child. "Add another child" on the main screen, and
+  a chip per child at the top; each phone remembers the child it shows,
+  and the widget and the feeding reminder follow it.
+- App: a feeding reminder, off or 2 to 4 hours after the last feeding
+  began, once per feeding; it follows the records of both phones.
+- App: a home screen widget with the last feeding, sleep and diaper (as
+  times of day, so it is never out of date), a running sleep that counts
+  up, and two buttons: a wet diaper, and start or end sleep. Updated after
+  every change and every sync; light and dark.
+- App: photos of a record (a rash, a diaper) from the camera or the
+  gallery, stored at 2048 px without EXIF data; a photo can be marked as a
+  problem with a note and sent in Telegram. Both phones get the photo: the
+  record syncs, then the file goes up and the other phone fetches it.
+  Database version 3. E2E: phone B sends a photo, phone A gets the file.
+- Deploy, option A for the phones: Tailscale in a container next to
+  babylog, HTTPS on `babylog.<tailnet>.ts.net` (`deploy/tailscale`); CI
+  starts it with the same limits.
+- Deploy, option B: Tailscale on the OpenWrt router as a subnet router
+  for the NAS only (`deploy/openwrt`), and a comparison of both options.
 - CI: test levels in their own jobs (unit, integration, system, E2E);
   coverage gates (Go 75% of statements, Kotlin 60% of lines, with
   reports); golangci-lint, ktlint and detekt. The code is formatted and

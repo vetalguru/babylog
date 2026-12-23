@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -27,6 +27,8 @@ const state = {
   cursor: 0,
   children: new Map(),
   events: new Map(),
+  photos: new Map(),
+  photoOpen: null,
   loaded: false,
   online: true,
   lastSync: null,
@@ -114,6 +116,7 @@ async function syncNow() {
       const r = await api.sync(state.token, state.cursor);
       mergeRecords(state.children, r.children);
       mergeRecords(state.events, r.events);
+      mergeRecords(state.photos, r.photos ?? []);
       if (r.cursor > state.cursor) state.cursor = r.cursor;
       more = r.more;
     }
@@ -154,8 +157,10 @@ function signOut() {
   letSleep();
   Object.assign(state, {
     token: null, user: null, cursor: 0, loaded: false, settingsOpen: false,
-    children: new Map(), events: new Map(),
+    children: new Map(), events: new Map(), photos: new Map(), photoOpen: null,
   });
+  for (const url of photoUrls.values()) if (url !== "pending") URL.revokeObjectURL(url);
+  photoUrls.clear();
   save();
   render();
 }
@@ -225,6 +230,19 @@ function describe(e) {
     case "health": {
       const parts = [L(p.kind)];
       if (p.temperature_c != null) parts.push(L("temp", { t: p.temperature_c.toFixed(1) }));
+      if (p.note) parts.push(p.note);
+      return parts.join(", ");
+    }
+    case "growth": {
+      const parts = [];
+      if (p.weight_g != null) parts.push(L("grams", { n: p.weight_g }));
+      if (p.length_mm != null) parts.push(L("cm", { n: cm(p.length_mm) }));
+      if (p.head_mm != null) parts.push(L("head_cm", { n: cm(p.head_mm) }));
+      return parts.join(", ");
+    }
+    case "vaccine": {
+      const parts = [p.name];
+      if (p.dose != null) parts.push(L("dose", { n: p.dose }));
       if (p.note) parts.push(p.note);
       return parts.join(", ");
     }
@@ -303,8 +321,82 @@ function eventList(events, childId, day) {
       h("span", { class: "dot", "aria-hidden": "true" }),
       h("time", { text: time }),
       h("span", { class: "what" }, h("b", { text: L(e.type) }), ` ${e.type === "sleep" || e.type === "walk" ? "" : describe(e)}`),
-      h("span", { class: "dur", text: dur }));
+      h("span", { class: "dur", text: dur }),
+      photosOf(state.photos, e.id).length
+        ? h("span", { class: "photos" }, photosOf(state.photos, e.id).map(photoThumb))
+        : null);
   }));
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+/** The latest weight, length and head size, with a weight line when there are two or more. */
+function growthView(events, childId) {
+  const last = latestGrowth(events, childId);
+  if (!Object.keys(last).length) return null;
+  const date = (t) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(t);
+  const tile = (label, p, text) => h("div", { class: "tile" },
+    h("span", { class: "label", text: label }), h("span", { class: "value", text }),
+    h("span", { class: "sub", text: date(p.t) }));
+  const tiles = [];
+  if (last.weight_g) tiles.push(tile(L("growth_weight"), last.weight_g, L("grams", { n: last.weight_g.v })));
+  if (last.length_mm) tiles.push(tile(L("growth_length"), last.length_mm, L("cm", { n: cm(last.length_mm.v) })));
+  if (last.head_mm) tiles.push(tile(L("growth_head"), last.head_mm, L("cm", { n: cm(last.head_mm.v) })));
+  const points = sparkline(growthSeries(events, childId, "weight_g"), 100, 30);
+  let line = null;
+  if (points) {
+    line = document.createElementNS(SVG, "svg");
+    line.setAttribute("class", "spark t-growth");
+    line.setAttribute("viewBox", "-2 -2 104 34");
+    line.setAttribute("preserveAspectRatio", "none");
+    line.setAttribute("role", "img");
+    line.setAttribute("aria-label", L("growth_weight"));
+    const pl = document.createElementNS(SVG, "polyline");
+    pl.setAttribute("points", points);
+    line.append(pl);
+  }
+  return h("section", { class: "growth" }, h("h2", { text: L("growth") }), h("div", { class: "tiles" }, tiles), line);
+}
+
+// Photo files by sha256, as object URLs; fetched once each.
+const photoUrls = new Map();
+
+function photoThumb(p) {
+  const img = h("img", { class: "thumb", alt: p.problem ? L("photo_problem") : L("photo"), loading: "lazy" });
+  const url = photoUrls.get(p.sha256);
+  if (url && url !== "pending") img.src = url;
+  else if (!url) {
+    photoUrls.set(p.sha256, "pending");
+    api.photoFile(state.token, p.id)
+      .then((blob) => { photoUrls.set(p.sha256, URL.createObjectURL(blob)); render(); })
+      .catch(() => photoUrls.delete(p.sha256));
+  }
+  const open = () => { state.photoOpen = p.id; render(); };
+  return h("button", { type: "button", class: `photo${p.problem ? " problem" : ""}`, onclick: open,
+    title: p.note ?? "" }, img);
+}
+
+function photoViewer() {
+  const p = state.photos.get(state.photoOpen);
+  const url = p && photoUrls.get(p.sha256);
+  if (!p || !url || url === "pending") return null;
+  const close = () => { state.photoOpen = null; render(); };
+  return h("div", { class: "viewer", role: "dialog", "aria-modal": "true", onclick: close },
+    h("img", { src: url, alt: p.problem ? L("photo_problem") : L("photo") }),
+    p.problem || p.note ? h("p", { class: p.problem ? "problem" : "", text: [p.problem ? L("photo_problem") : "", p.note ?? ""].filter(Boolean).join(": ") }) : null);
+}
+
+/** Every vaccination given, newest first, with its date. */
+function vaccinesView(events, childId) {
+  const list = vaccinesOf(events, childId);
+  if (!list.length) return null;
+  const date = (t) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric" }).format(t);
+  return h("section", { class: "vaccines" }, h("h2", { text: L("vaccines") }),
+    h("ol", { class: "events" }, list.map((e) => h("li", { class: "t-vaccine" },
+      h("span", { class: "dot", "aria-hidden": "true" }),
+      h("time", { text: date(e.started_at) }),
+      h("span", { class: "what", text: describe(e) }),
+      h("span", { class: "dur" })))));
 }
 
 function settingsView() {
@@ -355,12 +447,15 @@ function dashboardView(now) {
 
   return h("div", { class: "shell" }, header,
     state.settingsOpen ? settingsView() : null,
+    photoViewer(),
     h("main", { class: "dash" },
       h("section", { class: "cards" }, TYPES.map((tp) => card(tp, events, child.id, now))),
       h("section", { class: "day" },
         h("h2", { text: `${L("today")}, ${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long" }).format(now)}` }),
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
+      state.panel ? null : growthView(events, child.id),
+      state.panel ? null : vaccinesView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));
 }
 
@@ -372,6 +467,10 @@ function render() {
   const view = state.token ? dashboardView(Date.now()) : signInView();
   if (app.firstChild !== view) app.replaceChildren(view);
 }
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && state.photoOpen) { state.photoOpen = null; render(); }
+});
 
 render();
 if (state.token) {

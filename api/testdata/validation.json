@@ -195,6 +195,103 @@
         "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
         "deleted": false,
         "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "weight_g": 3450,
+          "length_mm": 525,
+          "head_mm": 350
+        },
+        "started_at": 1797962400000,
+        "type": "growth",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "weight_g": 300
+        },
+        "started_at": 1797962400000,
+        "type": "growth",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "length_mm": 1300
+        },
+        "started_at": 1797962400000,
+        "type": "growth",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "head_mm": 200,
+          "weight_g": 30000
+        },
+        "started_at": 1797962400000,
+        "type": "growth",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "name": "Гексаксим"
+        },
+        "started_at": 1797962400000,
+        "type": "vaccine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "name": "BCG",
+          "dose": 1,
+          "note": "left shoulder"
+        },
+        "started_at": 1797962400000,
+        "type": "vaccine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
+          "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+          "dose": 10
+        },
+        "started_at": 1797962400000,
+        "type": "vaccine",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
         "ended_at": null,
         "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
         "payload": {},
@@ -280,7 +377,7 @@
           "updated_at": 1797969600000
         },
         "field": "type",
-        "message": "must be one of feeding, sleep, diaper, walk, health"
+        "message": "must be one of feeding, sleep, diaper, walk, health, growth, vaccine"
       },
       {
         "name": "start too old",
@@ -920,6 +1017,406 @@
         },
         "field": "ended_at",
         "message": "must equal started_at"
+      },
+      {
+        "name": "growth running",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": null,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_g": 3450
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "ended_at",
+        "message": "must equal started_at"
+      },
+      {
+        "name": "growth empty",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {},
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload",
+        "message": "at least one of weight_g, length_mm and head_mm is required"
+      },
+      {
+        "name": "growth light",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_g": 299
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.weight_g",
+        "message": "must be 300 to 30000"
+      },
+      {
+        "name": "growth heavy",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_g": 30001
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.weight_g",
+        "message": "must be 300 to 30000"
+      },
+      {
+        "name": "growth kg",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_g": 3.45
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.weight_g",
+        "message": "must be an integer"
+      },
+      {
+        "name": "growth short",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "length_mm": 299
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.length_mm",
+        "message": "must be 300 to 1300"
+      },
+      {
+        "name": "growth tall",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "length_mm": 1301
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.length_mm",
+        "message": "must be 300 to 1300"
+      },
+      {
+        "name": "growth head small",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_g": 3450,
+            "head_mm": 199
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.head_mm",
+        "message": "must be 200 to 600"
+      },
+      {
+        "name": "growth head big",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "head_mm": 601
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.head_mm",
+        "message": "must be 200 to 600"
+      },
+      {
+        "name": "vaccine running",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": null,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "ended_at",
+        "message": "must equal started_at"
+      },
+      {
+        "name": "vaccine no name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "dose": 1
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "is required"
+      },
+      {
+        "name": "vaccine empty name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": ""
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "vaccine blank name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "  "
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "vaccine padded name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": " BCG"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "vaccine long name",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be 1 to 64 characters, without spaces at the ends"
+      },
+      {
+        "name": "vaccine name number",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": 5
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.name",
+        "message": "must be a string"
+      },
+      {
+        "name": "vaccine dose 0",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG",
+            "dose": 0
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.dose",
+        "message": "must be 1 to 10"
+      },
+      {
+        "name": "vaccine dose 11",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG",
+            "dose": 11
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.dose",
+        "message": "must be 1 to 10"
+      },
+      {
+        "name": "vaccine dose text",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG",
+            "dose": "1"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.dose",
+        "message": "must be an integer"
+      },
+      {
+        "name": "vaccine long note",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG",
+            "note": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.note",
+        "message": "must be at most 2000 characters"
+      },
+      {
+        "name": "vaccine unknown",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "name": "BCG",
+            "date": "2026-12-22"
+          },
+          "started_at": 1797962400000,
+          "type": "vaccine",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.date",
+        "message": "unknown field"
+      },
+      {
+        "name": "growth unknown",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "weight_kg": 3
+          },
+          "started_at": 1797962400000,
+          "type": "growth",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.weight_kg",
+        "message": "unknown field"
       },
       {
         "name": "health kind",

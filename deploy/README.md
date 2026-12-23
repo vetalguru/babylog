@@ -51,14 +51,24 @@ the NAS. To restore: stop the container, put a copy in place of
 The NAS has no public address; the phones reach it over Tailscale. Two
 ways, both without opening ports on the router:
 
-- **Subnet router on the OpenWRT router.** Tailscale on the router
-  announces the home network; the phones use `http://<nas-ip>:8080`. Plain
+- **Subnet router on the OpenWRT router**: steps in
+  [openwrt/README.md](openwrt/README.md). Tailscale on the router
+  announces only the NAS; the phones use `http://<nas-ip>:8080`. Plain
   HTTP inside the tailnet (WireGuard encrypts the traffic), so the app's
-  release build needs to allow HTTP for that address.
-- **Tailscale next to babylog on the NAS** (a second container with
-  Tailscale's static 32-bit ARM build, `tailscale serve`). The phones use
+  release build needs to allow HTTP for that address first.
+- **Tailscale next to babylog on the NAS** (a second container,
+  `tailscale serve`): steps in [tailscale/README.md](tailscale/README.md),
+  compose file `tailscale/compose.tailscale.yaml`. The phones use
   `https://babylog.<tailnet>.ts.net` with a real certificate, so the
   app's release build works as it is (HTTPS only).
 
+| | Option A: container on the NAS | Option B: OpenWrt router |
+|---|---|---|
+| Address in the app | `https://babylog.<tailnet>.ts.net` | `http://<nas-ip>:8080` |
+| Certificate | yes (Let's Encrypt) | none, plain HTTP inside the tailnet |
+| App change | none | allow HTTP in release builds |
+| Runs on | NAS, +30 to 50 MB RAM | router, about 30 MB flash |
+| Also reaches | babylog only | the NAS's address (all its ports, unless filtered) |
+
 Which one to use is the owner's decision; nothing is installed on the NAS
-without it.
+or the router without it.

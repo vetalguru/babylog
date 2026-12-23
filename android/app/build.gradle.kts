@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.room.runtime)
     implementation(libs.work.runtime)
@@ -99,6 +100,9 @@ val unitTests = listOf(
     "org.vetalguru.babylog.ui.ThemeTest",
     "org.vetalguru.babylog.contacts.ContactLinksTest",
     "org.vetalguru.babylog.record.DayTest",
+    "org.vetalguru.babylog.photos.PhotoSizingTest",
+    "org.vetalguru.babylog.ui.GrowthTextTest",
+    "org.vetalguru.babylog.record.GrowthTest",
 )
 val testLevel = providers.gradleProperty("testLevel").orNull
 

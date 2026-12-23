@@ -57,6 +57,27 @@ data class ContactEntity(
     val pending: Boolean,
 )
 
+/**
+ * A photo of an event. The JPEG lives in the app's files (PhotoFiles);
+ * [uploaded] is the server's word that it holds the file of [sha256].
+ */
+@Entity(tableName = "photos", indices = [Index("eventId"), Index("pending")])
+data class PhotoEntity(
+    @PrimaryKey val id: String,
+    val eventId: String,
+    val takenAt: Long,
+    val problem: Boolean,
+    val note: String?,
+    val sha256: String,
+    val size: Long,
+    val uploaded: Boolean,
+    val deviceId: String,
+    val updatedAt: Long,
+    val deleted: Boolean,
+    val serverSeq: Long?,
+    val pending: Boolean,
+)
+
 /** One row: the cursor of the last sync. */
 @Entity(tableName = "sync_state")
 data class SyncState(@PrimaryKey val id: Int = 1, val cursor: Long)

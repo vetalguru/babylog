@@ -10,12 +10,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 // Migrations are written by hand and tested against the exact schema of the
 // version before (data/BabyDatabaseMigrationTest).
 @Database(
-    entities = [ChildEntity::class, EventEntity::class, ContactEntity::class, SyncState::class],
-    version = 2,
+    entities = [ChildEntity::class, EventEntity::class, ContactEntity::class, PhotoEntity::class, SyncState::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class BabyDatabase : RoomDatabase() {
     abstract fun records(): RecordsDao
+
+    abstract fun photos(): PhotosDao
 
     companion object {
         /** 2 (0.2.0): contacts. The cursor goes back to 0 so contacts added on the other phone come in. */
@@ -30,12 +32,27 @@ abstract class BabyDatabase : RoomDatabase() {
             }
         }
 
+        /** 3 (0.3.0): photos. The cursor goes back to 0 so photos added on the other phone come in. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `photos` (`id` TEXT NOT NULL, `eventId` TEXT NOT NULL, `takenAt` INTEGER NOT NULL, " +
+                        "`problem` INTEGER NOT NULL, `note` TEXT, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, " +
+                        "`uploaded` INTEGER NOT NULL, `deviceId` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`deleted` INTEGER NOT NULL, `serverSeq` INTEGER, `pending` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_photos_eventId` ON `photos` (`eventId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_photos_pending` ON `photos` (`pending`)")
+                db.execSQL("UPDATE sync_state SET cursor = 0")
+            }
+        }
+
         @Volatile private var instance: BabyDatabase? = null
 
         /** The app's one database, shared by the screens and the sync worker. */
         fun get(context: Context): BabyDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, BabyDatabase::class.java, "babylog.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }
     }

@@ -32,6 +32,17 @@ object Rules {
 
     /** Health notes, in characters. */
     const val MAX_NOTE = 2000
+
+    const val MAX_DOSE = 10L
+    const val MIN_WEIGHT_G = 300L
+    const val MAX_WEIGHT_G = 30_000L
+    const val MIN_LENGTH_MM = 300L
+    const val MAX_LENGTH_MM = 1_300L
+    const val MIN_HEAD_MM = 200L
+    const val MAX_HEAD_MM = 600L
+
+    /** The largest photo file the server keeps, in bytes. */
+    const val MAX_PHOTO_BYTES = 8L * 1024 * 1024
     const val MIN_TEMP_C = 34.0
     const val MAX_TEMP_C = 43.0
 
@@ -49,8 +60,8 @@ object Rules {
         if (!uuid.matches(e.childId)) return fail("child_id", "must be a lower-case UUID")
         val moment = when (e.type) {
             "feeding", "sleep", "walk" -> false
-            "diaper", "health" -> true
-            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health")
+            "diaper", "health", "growth", "vaccine" -> true
+            else -> return fail("type", "must be one of feeding, sleep, diaper, walk, health, growth, vaccine")
         }
         if (e.startedAt < MIN_TIME || e.startedAt > limit) {
             return fail("started_at", "must be between 2000-01-01 and 24 hours from now")
@@ -115,12 +126,34 @@ object Rules {
         return null
     }
 
+    private val sha256Re = Regex("^[0-9a-f]{64}$")
+
+    /** Checks a photo record (the file itself is checked by the server on upload). */
+    fun validatePhoto(p: Photo, nowMs: Long): FieldError? {
+        val limit = nowMs + DAY
+        if (!uuid.matches(p.id)) return fail("id", "must be a lower-case UUID")
+        if (!uuid.matches(p.eventId)) return fail("event_id", "must be a lower-case UUID")
+        if (p.takenAt < MIN_TIME || p.takenAt > limit) {
+            return fail("taken_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        if (p.note != null && chars(p.note) > MAX_CONTACT_NOTE) return fail("note", "must be at most 500 characters")
+        if (!sha256Re.matches(p.sha256)) return fail("sha256", "must be 64 lower-case hex digits")
+        if (p.size !in 1..MAX_PHOTO_BYTES) return fail("size", "must be 1 to 8388608 bytes")
+        if (chars(p.deviceId) !in 1..MAX_TEXT) return fail("device_id", "must be 1 to 64 characters")
+        if (p.updatedAt < MIN_TIME || p.updatedAt > limit) {
+            return fail("updated_at", "must be between 2000-01-01 and 24 hours from now")
+        }
+        return null
+    }
+
     private fun validatePayload(type: String, payload: JsonElement): FieldError? {
         val o = payload as? JsonObject ?: return fail("", "must be a JSON object")
         val allowed = when (type) {
             "feeding" -> setOf("kind", "side", "amount_ml")
             "diaper" -> setOf("wet", "dirty", "color")
             "health" -> setOf("kind", "temperature_c", "note")
+            "growth" -> GROWTH.map { it.key }.toSet()
+            "vaccine" -> setOf("name", "dose", "note")
             else -> emptySet()
         }
         o.keys.sorted().firstOrNull { it !in allowed }?.let { return fail(it, "unknown field") }
@@ -128,8 +161,55 @@ object Rules {
             "feeding" -> feeding(o)
             "diaper" -> diaper(o)
             "health" -> health(o)
+            "growth" -> growth(o)
+            "vaccine" -> vaccine(o)
             else -> null
         }
+    }
+
+    /** A growth field and its range: weight in grams, length and head in millimetres. */
+    data class GrowthRange(val key: String, val min: Long, val max: Long)
+
+    /** A premature newborn to a five-year-old, as on the server. */
+    val GROWTH = listOf(
+        GrowthRange("weight_g", MIN_WEIGHT_G, MAX_WEIGHT_G),
+        GrowthRange("length_mm", MIN_LENGTH_MM, MAX_LENGTH_MM),
+        GrowthRange("head_mm", MIN_HEAD_MM, MAX_HEAD_MM),
+    )
+
+    private fun vaccine(o: JsonObject): FieldError? {
+        when (val n = str(o, "name")) {
+            is Read.Wrong -> return n.error
+
+            Read.Absent -> return fail("name", "is required")
+
+            is Read.Present -> if (chars(n.value.trim()) !in 1..MAX_TEXT || n.value.trim() != n.value) {
+                return fail("name", "must be 1 to 64 characters, without spaces at the ends")
+            }
+        }
+        when (val d = integer(o, "dose")) {
+            is Read.Wrong -> return d.error
+            is Read.Present -> if (d.value !in 1L..MAX_DOSE) return fail("dose", "must be 1 to 10")
+            Read.Absent -> {}
+        }
+        return when (val n = str(o, "note")) {
+            is Read.Wrong -> n.error
+            is Read.Present -> if (chars(n.value) > MAX_NOTE) fail("note", "must be at most 2000 characters") else null
+            Read.Absent -> null
+        }
+    }
+
+    private fun growth(o: JsonObject): FieldError? {
+        var seen = 0
+        for (r in GROWTH) {
+            when (val v = integer(o, r.key)) {
+                is Read.Absent -> continue
+                is Read.Wrong -> return v.error
+                is Read.Present -> if (v.value !in r.min..r.max) return fail(r.key, "must be ${r.min} to ${r.max}")
+            }
+            seen++
+        }
+        return if (seen == 0) fail("", "at least one of weight_g, length_mm and head_mm is required") else null
     }
 
     /** A value read from the payload: absent, present, or of the wrong type. */

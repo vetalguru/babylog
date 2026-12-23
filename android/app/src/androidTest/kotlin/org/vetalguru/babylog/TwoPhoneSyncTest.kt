@@ -16,8 +16,10 @@ import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.net.ApiClient
 import org.vetalguru.babylog.net.SyncEngine
+import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
@@ -29,7 +31,10 @@ import org.vetalguru.babylog.settings.SignIn
  * 3. phone A syncs and gets B's diaper;
  * 4. phone A starts a walk and syncs;
  * 5. phone B sees the walk running and stops it;
- * 6. phone A sees the walk stopped by B.
+ * 6. phone A sees the walk stopped by B;
+ * 7. phone B attaches a photo to its diaper, marks it as a problem, syncs:
+ *    the record and then the file go up;
+ * 8. phone A gets the record and fetches the file, byte for byte.
  * The job runs each phase on its phone with "-e phase N"; without it the
  * tests are skipped, so the smoke run on every phone leaves them out.
  */
@@ -83,8 +88,10 @@ class TwoPhoneSyncTest {
         assertIs<SignIn.Outcome.SignedIn>(r, "sign in as $login")
     }
 
+    private val files by lazy { PhotoFiles.of(context) }
+
     private suspend fun sync(): SyncEngine.Report =
-        SyncEngine(store, ApiClient(settings.session!!.serverUrl, token = { settings.session?.token })).run()
+        SyncEngine(store, ApiClient(settings.session!!.serverUrl, token = { settings.session?.token }), files).run()
 
     @Test
     fun phase1_phoneARecordsOfflineThenSyncs(): Unit = runBlocking {
@@ -171,5 +178,76 @@ class TwoPhoneSyncTest {
         assertEquals(emptyList(), store.running(kid.id))
         assertEquals(walkStopped.copy(authorUserId = 2, serverSeq = 6), store.latest(kid.id, "walk"))
         assertEquals(emptyList(), store.pendingEvents())
+    }
+
+    private val photoId = "66666666-6666-4666-8666-666666666666"
+
+    // The server checks the JPEG magic, the size and the SHA-256, not the picture.
+    private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "babylog e2e photo".toByteArray()
+    private val photo = Photo(
+        id = photoId,
+        eventId = diaper.id,
+        takenAt = t0 + 700_000,
+        problem = true,
+        note = "rash",
+        sha256 = PhotoFiles.sha256(jpeg),
+        size = jpeg.size.toLong(),
+        deviceId = "e2e-b",
+        updatedAt = t0 + 760_000,
+    )
+
+    @Test
+    fun phase7_phoneBSendsAPhoto(): Unit = runBlocking {
+        phase(7)
+        var clock = t0 + 700_000
+        val rec = Recorder(store, deviceId = "e2e-b", now = { clock }, newId = { photoId }, photoFiles = files)
+        val added = rec.addPhoto(diaper.id, jpeg)
+        clock += 60_000
+        assertEquals(photo, rec.markPhoto(added, problem = true, note = "rash"))
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 1, pulled = 1, cursor = 7, uploaded = 1, downloaded = 0), sync())
+        assertEquals(photo.copy(uploaded = true, serverSeq = 7), store.photo(photoId))
+        assertEquals(emptyList(), store.pendingPhotos())
+    }
+
+    @Test
+    fun phase8_phoneAGetsThePhoto(): Unit = runBlocking {
+        phase(8)
+        // The upload gave the record a new server_seq (8), so A sees the file is there.
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 0, pulled = 1, cursor = 8, uploaded = 0, downloaded = 1), sync())
+        assertEquals(listOf(photo.copy(uploaded = true, serverSeq = 8)), store.photos(diaper.id))
+        assertEquals(jpeg.toList(), files.read(photo.sha256).toList())
+    }
+
+    private val growthId = "66666666-6666-4666-8666-666666666666"
+    private val vaccineId = "77777777-7777-4777-8777-777777777777"
+
+    @Test
+    fun phase9_phoneAMeasuresAndVaccinates(): Unit = runBlocking {
+        phase(9)
+        val ids = mutableListOf(growthId, vaccineId)
+        val rec = Recorder(store, deviceId = "e2e-a", now = { t0 + 900_000 }, newId = { ids.removeAt(0) }, photoFiles = files)
+        rec.growth(kid.id, weightG = 3450, lengthMm = 525, headMm = 350)
+        rec.vaccine(kid.id, "Hexaxim", dose = 1, note = null)
+        val r = sync()
+        assertEquals(2, r.pushed)
+        assertEquals(10, r.cursor)
+        assertEquals(emptyList(), store.pendingEvents())
+    }
+
+    @Test
+    fun phase10_phoneBSeesThem(): Unit = runBlocking {
+        phase(10)
+        val r = sync()
+        assertEquals(0, r.pushed)
+        assertEquals(10, r.cursor)
+        val growth = store.latest(kid.id, "growth")!!
+        assertEquals(growthId, growth.id)
+        assertEquals("""{"weight_g":3450,"length_mm":525,"head_mm":350}""", growth.payload.toString())
+        assertEquals(t0 + 900_000, growth.startedAt)
+        assertEquals(growth.startedAt, growth.endedAt)
+        val vaccine = store.latest(kid.id, "vaccine")!!
+        assertEquals(vaccineId, vaccine.id)
+        assertEquals("""{"name":"Hexaxim","dose":1}""", vaccine.payload.toString())
+        assertEquals(1, vaccine.authorUserId)
     }
 }

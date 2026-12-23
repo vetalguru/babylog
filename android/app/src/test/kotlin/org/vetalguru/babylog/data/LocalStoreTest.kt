@@ -16,6 +16,7 @@ import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
+import org.vetalguru.babylog.model.Photo
 
 @RunWith(AndroidJUnit4::class)
 class LocalStoreTest {
@@ -53,6 +54,18 @@ class LocalStoreTest {
 
     @After
     fun close() = db.close()
+
+    @Test
+    fun ofTypeListsOneTypeOldestFirstWithoutDeleted() = runTest {
+        val h = 3_600_000L
+        store.saveEvent(diaper(3, now - 3 * h))
+        store.saveEvent(diaper(4, now - h, deleted = true))
+        store.saveEvent(diaper(5, now - 2 * h))
+        store.saveEvent(sleep(6, now - 4 * h, now))
+        assertEquals(listOf(id(3), id(5)), store.ofType(kid, "diaper").map { it.id })
+        assertEquals(listOf(id(6)), store.ofType(kid, "sleep").map { it.id })
+        assertEquals(emptyList(), store.ofType("other", "diaper"))
+    }
 
     @Test
     fun savesAValidEventAsPending() = runTest {
@@ -231,5 +244,76 @@ class LocalStoreTest {
         assertEquals(true, LocalStore.olderThan(1, "a", 1, "b"))
         assertEquals(false, LocalStore.olderThan(1, "b", 1, "a"))
         assertEquals(false, LocalStore.olderThan(1, "a", 1, "a"))
+    }
+
+    private val sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+    private fun photo(n: Int, updated: Long = now, device: String = "s26", sha256: String = sha) = Photo(
+        id = id(n),
+        eventId = id(1),
+        takenAt = now - 60_000,
+        sha256 = sha256,
+        size = 3,
+        deviceId = device,
+        updatedAt = updated,
+    )
+
+    @Test
+    fun photosAreSavedPendingAndListedPerEvent() = runTest {
+        store.savePhoto(photo(22))
+        store.savePhoto(photo(21).copy(takenAt = now - 120_000))
+        store.savePhoto(photo(23).copy(eventId = id(2)))
+        assertEquals(listOf(id(21), id(22)), store.photos(id(1)).map { it.id })
+        assertEquals(listOf(id(21), id(22), id(23)), store.pendingPhotos().map { it.id })
+        assertEquals(listOf(false, false), store.photos(id(1)).map { it.uploaded })
+        assertEquals(setOf(sha), store.liveShas())
+    }
+
+    @Test
+    fun anInvalidPhotoIsRefused() = runTest {
+        val ex = assertFailsWith<InvalidRecordException> { store.savePhoto(photo(21, sha256 = "ABC")) }
+        assertEquals(FieldError("sha256", "must be 64 lower-case hex digits"), ex.error)
+        assertEquals(emptyList(), store.pendingPhotos())
+    }
+
+    @Test
+    fun aPhotoKeepsUploadedForTheSameFileOnly() = runTest {
+        store.savePhoto(photo(21))
+        store.markUploaded(id(21), sha)
+        assertEquals(true, store.photo(id(21))?.uploaded)
+        // Marked as a problem: same file, still on the server.
+        store.savePhoto(photo(21, updated = now + 1000).copy(problem = true))
+        assertEquals(true, store.photo(id(21))?.uploaded)
+        assertEquals(emptyList(), store.photosNotUploaded())
+        // A new file: not on the server.
+        val other = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        store.savePhoto(photo(21, updated = now + 2000, sha256 = other))
+        assertEquals(false, store.photo(id(21))?.uploaded)
+        assertEquals(listOf(id(21)), store.photosNotUploaded().map { it.id })
+        // markUploaded of the old file changes nothing.
+        store.markUploaded(id(21), sha)
+        assertEquals(false, store.photo(id(21))?.uploaded)
+    }
+
+    @Test
+    fun photosFromTheServerFollowTheSameRule() = runTest {
+        store.savePhoto(photo(21, updated = now + 5000).copy(problem = true))
+        store.applyFromServer(
+            emptyList(),
+            emptyList(),
+            7,
+            photos = listOf(
+                photo(21, updated = now, device = "s22").copy(uploaded = true, serverSeq = 6),
+                photo(22, device = "s22").copy(uploaded = true, serverSeq = 7, deleted = true),
+            ),
+        )
+        // The phone's newer change stays pending and as it was.
+        val mine = store.photo(id(21))!!
+        assertEquals(listOf(true, true), listOf(mine.problem, store.pendingPhotos().any { it.id == id(21) }))
+        // The deleted one is stored but not listed, and its file is not live.
+        assertEquals(listOf(id(21)), store.photos(id(1)).map { it.id })
+        assertEquals(true, store.photo(id(22))?.deleted)
+        assertEquals(emptyList<String>(), store.photosUploaded().map { it.id })
+        assertEquals(7L, store.cursor())
     }
 }

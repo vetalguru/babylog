@@ -112,4 +112,53 @@
     <string name="report_health">Здоров\'я:</string>
     <string name="report_records">Записи:</string>
     <string name="today_share">Надіслати день</string>
+
+    <!-- Photos of a record -->
+    <string name="photo_camera">Камера</string>
+    <string name="photo_gallery">Галерея</string>
+    <string name="photo_failed">Не вдалося прочитати це фото. Спробуйте інше.</string>
+    <string name="photo_title">Фото</string>
+    <string name="photo_not_here">Фото прийде з наступною синхронізацією.</string>
+    <string name="photo_problem">Проблема: показати лікарю</string>
+    <string name="photo_note">Примітка</string>
+    <string name="photo_share">Надіслати в Telegram</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_description">Останнє годування, сон і підгузок та дві кнопки</string>
+    <string name="widget_no_child">Відкрийте babylog, щоб додати дитину</string>
+    <string name="widget_feeding">Годування: %1$s</string>
+    <string name="widget_sleep">Пробудження: %1$s</string>
+    <string name="widget_diaper">Підгузок: %1$s</string>
+    <string name="widget_sleeping">Спить: %s</string>
+    <string name="widget_wet">Мокрий підгузок</string>
+    <string name="widget_sleep_start">Почати сон</string>
+    <string name="widget_wake">Кінець сну</string>
+
+    <!-- Feeding reminder -->
+    <string name="reminder_setting">Нагадати про годування</string>
+    <string name="reminder_off">Вимк.</string>
+    <string name="reminder_hours">%1$d год</string>
+    <string name="reminder_hours_minutes">%1$d год %2$02d хв</string>
+    <string name="reminder_denied">Сповіщення для babylog вимкнені: дозвольте їх у налаштуваннях телефона.</string>
+    <string name="reminder_title">Час годувати?</string>
+    <string name="reminder_text">Останнє годування о %2$s, %1$s.</string>
+    <string name="reminder_channel">Нагадування про годування</string>
+
+    <!-- More than one child -->
+    <string name="child_add_another">Додати ще дитину</string>
+    <string name="now_growth">Зріст і вага</string>
+    <string name="growth_weight">Вага, г</string>
+    <string name="growth_length">Зріст, см</string>
+    <string name="growth_head">Обвід голови, см</string>
+    <string name="desc_growth_weight">%1$d г</string>
+    <string name="desc_growth_length">%1$s см</string>
+    <string name="desc_growth_head">голова %1$s см</string>
+    <string name="now_vaccine">Щеплення</string>
+    <string name="vaccine_name">Вакцина, як у картці</string>
+    <string name="vaccine_dose">Доза</string>
+    <string name="desc_vaccine_dose">доза %1$d</string>
+    <string name="growth_label_weight">Вага</string>
+    <string name="growth_label_length">Зріст</string>
+    <string name="growth_label_head">Обвід голови</string>
+    <string name="vaccines_title">Щеплення</string>
 </resources>
