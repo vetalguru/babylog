@@ -187,7 +187,7 @@ class TabsTest {
         compose.onNodeWithTag("tab_more").performClick()
         compose.waitForTag("sign_out")
         compose.onNodeWithTag("app_version").assertExists()
-        compose.onNodeWithTag("sign_out").performClick()
+        compose.onNodeWithTag("sign_out").performScrollTo().performClick()
         compose.mainClock.advanceTimeByFrame()
         assertEquals(1, signedOut)
     }
