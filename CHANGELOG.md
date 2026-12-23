@@ -9,6 +9,8 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Widget: which breast to offer next, after the last feeding's time
+  ("Feeding: 17:00 · next: right").
 - App: a daily medicine reminder, off or at 09:00, 12:00, 18:00 or 21:00:
   once a day, when the child has had a medicine before and none is
   recorded today by either phone (for daily drops such as vitamin D).

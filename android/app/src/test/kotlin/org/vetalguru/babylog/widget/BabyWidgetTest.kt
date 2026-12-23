@@ -95,11 +95,14 @@ class BabyWidgetTest {
         store.saveEvent(event(1, "feeding", now - 3 * 3_600_000, now - 3 * 3_600_000 + 1_200_000, """{"kind":"breast","side":"left"}"""))
         store.saveEvent(event(2, "sleep", now - 2 * 3_600_000, now - 1_800_000))
         val model = WidgetModel.load(store)
-        assertEquals(WidgetModel(kid, "Малыш", mapOf("feeding" to now - 3 * 3_600_000, "sleep" to now - 1_800_000, "diaper" to null), null), model)
+        assertEquals(
+            WidgetModel(kid, "Малыш", mapOf("feeding" to now - 3 * 3_600_000, "sleep" to now - 1_800_000, "diaper" to null), null, "right"),
+            model,
+        )
         assertEquals(
             mapOf(
                 "title" to "Малыш",
-                "feeding" to "Feeding: 17:00",
+                "feeding" to "Feeding: 17:00 · next: right",
                 "sleep" to "Woke up: 19:30",
                 "sleeping" to null,
                 "diaper" to "Diaper: —",

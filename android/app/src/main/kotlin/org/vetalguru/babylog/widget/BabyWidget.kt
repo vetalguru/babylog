@@ -89,7 +89,22 @@ class BabyWidget : AppWidgetProvider() {
                 return v
             }
             v.setTextViewText(R.id.widget_title, model.childName)
-            v.setTextViewText(R.id.widget_feeding, line(context, R.string.widget_feeding, model.last["feeding"]))
+            val feeding = line(context, R.string.widget_feeding, model.last["feeding"])
+            val next = model.nextBreast?.let {
+                context.getString(
+                    R.string.widget_next_breast,
+                    context.getString(
+                        if (it ==
+                            "left"
+                        ) {
+                            R.string.next_side_left
+                        } else {
+                            R.string.next_side_right
+                        },
+                    ),
+                )
+            }
+            v.setTextViewText(R.id.widget_feeding, listOfNotNull(feeding, next).joinToString(" · "))
             v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"]))
             val since = model.sleepingSince
             if (since != null) {
