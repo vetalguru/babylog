@@ -169,4 +169,15 @@
     <string name="week_feedings">Кормления</string>
     <string name="week_diapers">Подгузники</string>
     <string name="signin_problem_too_many_attempts">Слишком много неверных паролей. Попробуйте позже (не дольше 15 минут).</string>
+    <string name="stool_color">Цвет</string>
+    <string name="stool_yellow">жёлтый</string>
+    <string name="stool_green">зелёный</string>
+    <string name="stool_brown">коричневый</string>
+    <string name="stool_orange">оранжевый</string>
+    <string name="stool_black">чёрный</string>
+    <string name="stool_red">красный</string>
+    <string name="stool_white">белый</string>
+    <string name="stool_gray">серый</string>
+    <string name="stool_show_doctor">Стоит показать педиатру.</string>
+    <string name="stool_black_hint">Чёрный бывает нормой только в первые дни после рождения; позже покажите педиатру.</string>
 </resources>

@@ -170,4 +170,15 @@
     <string name="week_feedings">Feedings</string>
     <string name="week_diapers">Diapers</string>
     <string name="signin_problem_too_many_attempts">Too many wrong passwords. Try again later (at most 15 minutes).</string>
+    <string name="stool_color">Color</string>
+    <string name="stool_yellow">yellow</string>
+    <string name="stool_green">green</string>
+    <string name="stool_brown">brown</string>
+    <string name="stool_orange">orange</string>
+    <string name="stool_black">black</string>
+    <string name="stool_red">red</string>
+    <string name="stool_white">white</string>
+    <string name="stool_gray">gray</string>
+    <string name="stool_show_doctor">Worth showing to the pediatrician.</string>
+    <string name="stool_black_hint">Black is expected only in the first days after birth; later, show it to the pediatrician.</string>
 </resources>

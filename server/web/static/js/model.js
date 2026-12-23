@@ -242,6 +242,11 @@ export function week(events, childId, now) {
   return days;
 }
 
+/** Stool colours worth showing to the pediatrician (as in the app's StoolColor). */
+export function showDoctor(color) {
+  return ["black", "red", "white", "gray"].includes(color);
+}
+
 export const CSV_COLUMNS = [
   "started", "ended", "minutes", "type",
   "kind", "side", "amount_ml", "wet", "dirty", "color", "temperature_c",

@@ -169,4 +169,15 @@
     <string name="week_feedings">Годування</string>
     <string name="week_diapers">Підгузки</string>
     <string name="signin_problem_too_many_attempts">Забагато неправильних паролів. Спробуйте пізніше (не більше ніж за 15 хвилин).</string>
+    <string name="stool_color">Колір</string>
+    <string name="stool_yellow">жовтий</string>
+    <string name="stool_green">зелений</string>
+    <string name="stool_brown">коричневий</string>
+    <string name="stool_orange">помаранчевий</string>
+    <string name="stool_black">чорний</string>
+    <string name="stool_red">червоний</string>
+    <string name="stool_white">білий</string>
+    <string name="stool_gray">сірий</string>
+    <string name="stool_show_doctor">Варто показати педіатру.</string>
+    <string name="stool_black_hint">Чорний буває нормою лише в перші дні після народження; пізніше покажіть педіатру.</string>
 </resources>

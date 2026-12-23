@@ -107,6 +107,52 @@ class TodayUiTest {
     }
 
     @Test
+    fun dirtyDiaperTakesAColorAndFlagsWhiteForTheDoctor() {
+        var saved: Saved? = null
+        compose.setContent { EditEventDialog(diaper, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }
+        compose.onNodeWithTag("edit_color_green").assertDoesNotExist()
+        compose.onNodeWithTag("edit_dirty").performClick()
+        compose.onNodeWithTag("edit_color_green").performClick()
+        compose.onNodeWithTag("edit_color_hint").assertDoesNotExist()
+        compose.onNodeWithTag("edit_color_white").performClick()
+        compose.onNodeWithTag("edit_color_hint").assertTextEquals("Worth showing to the pediatrician.")
+        compose.onNodeWithTag("edit_color_black").performClick()
+        compose.onNodeWithTag("edit_color_hint")
+            .assertTextEquals("Black is expected only in the first days after birth; later, show it to the pediatrician.")
+        compose.onNodeWithTag("edit_save").performClick()
+        assertEquals(
+            Saved(diaper.startedAt, diaper.endedAt, Json.parseToJsonElement("""{"wet":true,"dirty":true,"color":"black"}""")),
+            saved,
+        )
+    }
+
+    @Test
+    fun aColorGoesWithTheDirtyMarkAndASecondTapClearsIt() {
+        val brown = ev(9, "diaper", t18, t18, """{"wet":false,"dirty":true,"color":"brown"}""")
+        var saved: Saved? = null
+        compose.setContent { EditEventDialog(brown, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }
+        compose.onNodeWithTag("edit_color_brown").performClick()
+        compose.onNodeWithTag("edit_save").performClick()
+        assertEquals("""{"wet":false,"dirty":true}""", saved?.payload.toString())
+        compose.onNodeWithTag("edit_color_yellow").performClick()
+        compose.onNodeWithTag("edit_wet").performClick()
+        compose.onNodeWithTag("edit_dirty").performClick()
+        compose.onNodeWithTag("edit_save").performClick()
+        assertEquals("""{"wet":true,"dirty":false}""", saved?.payload.toString())
+    }
+
+    @Test
+    fun aGrowthRecordIsAMoment() {
+        val g = ev(10, "growth", t18, t18, """{"weight_g":3450}""")
+        var saved: Saved? = null
+        compose.setContent { EditEventDialog(g, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }
+        compose.onNodeWithTag("edit_end_value").assertDoesNotExist()
+        compose.onNodeWithTag("edit_start_5").performClick()
+        compose.onNodeWithTag("edit_save").performClick()
+        assertEquals(Saved(t18 + 5 * min, t18 + 5 * min, g.payload), saved)
+    }
+
+    @Test
     fun editBottleAmount() {
         var saved: Saved? = null
         compose.setContent { EditEventDialog(bottle, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }
