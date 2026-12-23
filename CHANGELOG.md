@@ -16,6 +16,10 @@ Conventional Commits messages of each release.
   (`food`, 1 to 64 characters); the app offers the last food again. API
   0.10.0, shared vectors 31 valid / 89 invalid; the CSV gains a `food`
   column.
+- App: plain `http://` to a home-network address (a private IPv4 address,
+  a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
+  so the phones can reach the NAS directly without Tailscale. Every other
+  address still needs HTTPS.
 
 ### Changed
 
