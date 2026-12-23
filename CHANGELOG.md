@@ -23,6 +23,10 @@ Conventional Commits messages of each release.
   a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
   so the phones can reach the NAS directly without Tailscale. Every other
   address still needs HTTPS.
+- App: weigh the baby on a Xiaomi Mi Body Composition Scale 2: the
+  adult alone, then holding the baby, and the difference goes into the
+  growth record. The phone only listens to the scale's Bluetooth
+  announcements (no pairing, no location); typing the weight still works.
 
 ### Changed
 
