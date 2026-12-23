@@ -98,6 +98,8 @@ test("a problem photo shows on its record and opens large", async ({ page }) => 
   const errors = await open(page, { theme: "light", lang: "en" });
   const thumb = page.locator(".events .photo.problem img");
   await expect(thumb).toHaveCount(1);
+  // The thumbnail loads lazily: WebKit waits until it's near the screen.
+  await thumb.scrollIntoViewIfNeeded();
   await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBe(8);
   await page.locator(".events .photo.problem").click();
   await expect(page.locator(".viewer p")).toHaveText("Problem: Red cheeks");
@@ -115,10 +117,19 @@ test("the wall panel leaves growth and vaccinations out", async ({ page }) => {
 
 test("the last seven days show a column a day, today last", async ({ page }) => {
   const errors = await open(page, { theme: "light", lang: "en" });
-  await expect(page.locator(".week .wcol")).toHaveCount(7);
+  await expect(page.locator(".week:not(.weeks) .wcol")).toHaveCount(7);
   const today = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(Date.now()));
-  await expect(page.locator(".week .wday").last()).toHaveText(today);
-  await expect(page.locator(".week .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  await expect(page.locator(".week:not(.weeks) .wday").last()).toHaveText(today);
+  await expect(page.locator(".week:not(.weeks) .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  expect(errors).toEqual([]);
+});
+
+test("eight weeks show an average day each, this week last", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  await expect(page.locator(".weeks h2")).toHaveText("Last 8 weeks");
+  await expect(page.locator(".weeks .wcol")).toHaveCount(8);
+  await expect(page.locator(".weeks .wsleep").last()).toHaveText(/^\d+\.\d h$/);
+  await expect(page.locator(".weeks .wfeed").last()).toHaveText(/^\d+\.\d$/);
   expect(errors).toEqual([]);
 });
 

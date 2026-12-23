@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, toCSV, showDoctor,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, weeks, toCSV, showDoctor,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -417,6 +417,25 @@ function weekView(events, childId, now) {
       h("span", { class: "dot t-sleep", "aria-hidden": "true" }), ` ${L("sum_sleep")} · # ${L("sum_feedings")}`));
 }
 
+/** The last eight weeks: average hours of sleep a day as bars on a 24-hour scale, and feedings a day. */
+function weeksView(events, childId, now) {
+  const blocks = weeks(events, childId, now);
+  const fmt = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" });
+  const cols = blocks.map((b) => {
+    const hours = b.summary.sleepMs / 3_600_000 / 7;
+    const bar = h("span", { class: "wbar t-sleep" });
+    bar.style.height = `${Math.min(100, (hours / 24) * 100).toFixed(1)}%`;
+    return h("div", { class: "wcol" },
+      h("div", { class: "wtrack", title: L("sum_sleep") }, bar),
+      h("span", { class: "wsleep", text: L("hours", { n: hours.toFixed(1) }) }),
+      h("span", { class: "wfeed", title: L("sum_feedings"), text: (b.summary.feedings / 7).toFixed(1) }),
+      h("span", { class: "wday", text: fmt.format(b.start) }));
+  });
+  return h("section", { class: "week weeks" }, h("h2", { text: L("weeks") }),
+    h("div", { class: "wgrid" }, cols),
+    h("p", { class: "wlegend" }, L("weeks_legend")));
+}
+
 /** Every vaccination given, newest first, with its date. */
 function vaccinesView(events, childId) {
   const list = vaccinesOf(events, childId);
@@ -502,6 +521,7 @@ function dashboardView(now) {
         dayBar(events, child.id, day, now),
         tiles(events, child.id, day, now)),
       state.panel ? null : weekView(events, child.id, now),
+      state.panel ? null : weeksView(events, child.id, now),
       state.panel ? null : growthView(events, child.id),
       state.panel ? null : vaccinesView(events, child.id),
       h("section", { class: "list" }, eventList(events, child.id, day))));

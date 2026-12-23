@@ -189,6 +189,9 @@
     <string name="medicine_reminder_text">%1$s сьогодні не записано.</string>
     <string name="medicine_reminder_channel">Нагадування про ліки</string>
     <string name="widget_next_breast">далі: %1$s</string>
+    <string name="weeks_title">Останні 8 тижнів</string>
+    <string name="weeks_legend">У середньому за день: сон · годування</string>
+    <string name="weeks_hours">%1$s год</string>
     <string name="plan_title">План щеплень</string>
     <string name="plan_dose">%1$s, доза %2$d</string>
     <string name="plan_due">час з %1$s</string>
