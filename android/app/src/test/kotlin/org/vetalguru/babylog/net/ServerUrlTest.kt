@@ -18,8 +18,8 @@ class ServerUrlTest {
 
     @Test
     fun httpOnlyWhereAllowed() {
-        assertEquals(Result.Error("https_only"), ServerUrl.parse("http://10.0.2.2:8080", allowHttp = false))
-        assertEquals(Result.Ok("http://10.0.2.2:8080"), ServerUrl.parse("http://10.0.2.2:8080", allowHttp = true))
+        assertEquals(Result.Error("https_only"), ServerUrl.parse("http://example.org:8080", allowHttp = false))
+        assertEquals(Result.Ok("http://example.org:8080"), ServerUrl.parse("http://example.org:8080", allowHttp = true))
     }
 
     @Test
@@ -44,7 +44,6 @@ class ServerUrlTest {
             "http://example.org",
             "http://nas.tail1234.ts.net",
             "http://evil.local.example.org",
-            "http://192.168.1",
             "http://256.168.1.1",
         )
         for (u in refused) assertEquals(Result.Error("https_only"), ServerUrl.parse(u, allowHttp = false), u)
@@ -55,7 +54,7 @@ class ServerUrlTest {
         for (h in listOf("192.168.0.1", "10.255.255.255", "172.20.1.1", "nas", "babylog.local", "nas.lan.")) {
             assertEquals(true, ServerUrl.isHomeNetwork(h), h)
         }
-        for (h in listOf("", "1.2.3.4", "192.168.1.1.1", "babylog.ts.net", ".local", "x.lanx", "0177.0.0.1")) {
+        for (h in listOf("", "1.2.3.4", "192.168.1.1.1", "babylog.ts.net", ".local", "x.lanx", "192.168.1", "0177.0.0.1")) {
             assertEquals(false, ServerUrl.isHomeNetwork(h), h)
         }
     }
