@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -212,4 +212,18 @@ test("sparkline spans the box: first point left, last right, highest at the top"
   assert.equal(sparkline([{ t: 0, v: 1 }], 100, 30), "");
   assert.equal(sparkline([{ t: 0, v: 3000 }, { t: 5, v: 3500 }, { t: 10, v: 4000 }], 100, 30), "0.0,30.0 50.0,15.0 100.0,0.0");
   assert.equal(sparkline([{ t: 0, v: 5 }, { t: 10, v: 5 }], 100, 30), "0.0,15.0 100.0,15.0");
+});
+
+test("photosOf: the event's uploaded photos, oldest first", () => {
+  const p = (id, event, taken, extra = {}) => [id, { id, event_id: event, taken_at: taken, uploaded: true, deleted: false, ...extra }];
+  const photos = new Map([
+    p("b", "e1", 20),
+    p("a", "e1", 10),
+    p("c", "e1", 5, { uploaded: false }),
+    p("d", "e1", 1, { deleted: true }),
+    p("e", "e2", 1),
+    p("f", "e1", 20),
+  ]);
+  assert.deepEqual(photosOf(photos, "e1").map((x) => x.id), ["a", "b", "f"]);
+  assert.deepEqual(photosOf(photos, "nope"), []);
 });

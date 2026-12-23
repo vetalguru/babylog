@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -27,6 +27,8 @@ const state = {
   cursor: 0,
   children: new Map(),
   events: new Map(),
+  photos: new Map(),
+  photoOpen: null,
   loaded: false,
   online: true,
   lastSync: null,
@@ -114,6 +116,7 @@ async function syncNow() {
       const r = await api.sync(state.token, state.cursor);
       mergeRecords(state.children, r.children);
       mergeRecords(state.events, r.events);
+      mergeRecords(state.photos, r.photos ?? []);
       if (r.cursor > state.cursor) state.cursor = r.cursor;
       more = r.more;
     }
@@ -154,8 +157,10 @@ function signOut() {
   letSleep();
   Object.assign(state, {
     token: null, user: null, cursor: 0, loaded: false, settingsOpen: false,
-    children: new Map(), events: new Map(),
+    children: new Map(), events: new Map(), photos: new Map(), photoOpen: null,
   });
+  for (const url of photoUrls.values()) if (url !== "pending") URL.revokeObjectURL(url);
+  photoUrls.clear();
   save();
   render();
 }
@@ -316,7 +321,10 @@ function eventList(events, childId, day) {
       h("span", { class: "dot", "aria-hidden": "true" }),
       h("time", { text: time }),
       h("span", { class: "what" }, h("b", { text: L(e.type) }), ` ${e.type === "sleep" || e.type === "walk" ? "" : describe(e)}`),
-      h("span", { class: "dur", text: dur }));
+      h("span", { class: "dur", text: dur }),
+      photosOf(state.photos, e.id).length
+        ? h("span", { class: "photos" }, photosOf(state.photos, e.id).map(photoThumb))
+        : null);
   }));
 }
 
@@ -348,6 +356,34 @@ function growthView(events, childId) {
     line.append(pl);
   }
   return h("section", { class: "growth" }, h("h2", { text: L("growth") }), h("div", { class: "tiles" }, tiles), line);
+}
+
+// Photo files by sha256, as object URLs; fetched once each.
+const photoUrls = new Map();
+
+function photoThumb(p) {
+  const img = h("img", { class: "thumb", alt: p.problem ? L("photo_problem") : L("photo"), loading: "lazy" });
+  const url = photoUrls.get(p.sha256);
+  if (url && url !== "pending") img.src = url;
+  else if (!url) {
+    photoUrls.set(p.sha256, "pending");
+    api.photoFile(state.token, p.id)
+      .then((blob) => { photoUrls.set(p.sha256, URL.createObjectURL(blob)); render(); })
+      .catch(() => photoUrls.delete(p.sha256));
+  }
+  const open = () => { state.photoOpen = p.id; render(); };
+  return h("button", { type: "button", class: `photo${p.problem ? " problem" : ""}`, onclick: open,
+    title: p.note ?? "" }, img);
+}
+
+function photoViewer() {
+  const p = state.photos.get(state.photoOpen);
+  const url = p && photoUrls.get(p.sha256);
+  if (!p || !url || url === "pending") return null;
+  const close = () => { state.photoOpen = null; render(); };
+  return h("div", { class: "viewer", role: "dialog", "aria-modal": "true", onclick: close },
+    h("img", { src: url, alt: p.problem ? L("photo_problem") : L("photo") }),
+    p.problem || p.note ? h("p", { class: p.problem ? "problem" : "", text: [p.problem ? L("photo_problem") : "", p.note ?? ""].filter(Boolean).join(": ") }) : null);
 }
 
 function settingsView() {
@@ -398,6 +434,7 @@ function dashboardView(now) {
 
   return h("div", { class: "shell" }, header,
     state.settingsOpen ? settingsView() : null,
+    photoViewer(),
     h("main", { class: "dash" },
       h("section", { class: "cards" }, TYPES.map((tp) => card(tp, events, child.id, now))),
       h("section", { class: "day" },
@@ -416,6 +453,10 @@ function render() {
   const view = state.token ? dashboardView(Date.now()) : signInView();
   if (app.firstChild !== view) app.replaceChildren(view);
 }
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && state.photoOpen) { state.photoOpen = null; render(); }
+});
 
 render();
 if (state.token) {

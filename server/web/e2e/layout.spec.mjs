@@ -94,6 +94,18 @@ test("growth shows the latest measurement and a weight line", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test("a problem photo shows on its record and opens large", async ({ page }) => {
+  const errors = await open(page, { theme: "light", lang: "en" });
+  const thumb = page.locator(".events .photo.problem img");
+  await expect(thumb).toHaveCount(1);
+  await expect.poll(() => thumb.evaluate((img) => img.naturalWidth)).toBe(8);
+  await page.locator(".events .photo.problem").click();
+  await expect(page.locator(".viewer p")).toHaveText("Problem: Red cheeks");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".viewer")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("the wall panel leaves growth out", async ({ page }) => {
   await open(page, { theme: "light", lang: "en", panel: true });
   await expect(page.locator(".growth")).toHaveCount(0);

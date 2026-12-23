@@ -205,3 +205,10 @@ export function sparkline(series, width, height) {
   const y = (v) => (hi === lo ? height / 2 : height - ((v - lo) / (hi - lo)) * height);
   return series.map((p) => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
 }
+
+/** The photos of an event that the server holds a file for, oldest first. */
+export function photosOf(photos, eventId) {
+  return [...photos.values()]
+    .filter((p) => !p.deleted && p.uploaded && p.event_id === eventId)
+    .sort((a, b) => a.taken_at - b.taken_at || (a.id < b.id ? -1 : 1));
+}
