@@ -183,4 +183,9 @@
     <string name="now_medicine">Ліки</string>
     <string name="medicine_name">Назва ліків</string>
     <string name="medicine_amount">Доза, наприклад 1 крапля</string>
+    <string name="medicine_reminder_setting">Нагадати про ліки</string>
+    <string name="medicine_reminder_hint">Раз на день о цій порі, якщо ліки, які давали раніше, сьогодні не записані.</string>
+    <string name="medicine_reminder_title">Ліки сьогодні?</string>
+    <string name="medicine_reminder_text">%1$s сьогодні не записано.</string>
+    <string name="medicine_reminder_channel">Нагадування про ліки</string>
 </resources>

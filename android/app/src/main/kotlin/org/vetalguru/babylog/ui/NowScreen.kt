@@ -65,6 +65,7 @@ import org.vetalguru.babylog.record.Growth
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.settings.ThemeMode
 
@@ -259,6 +260,7 @@ fun NowScreen(
                 }
             }
             ReminderSettings(wide, feedingReminder, onFeedingReminder)
+            MedicineReminderSettings(wide)
             ThemeSettings(wide, themeMode, redNight, onTheme)
             Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
             Text(

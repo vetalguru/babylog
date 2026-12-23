@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: a daily medicine reminder, off or at 09:00, 12:00, 18:00 or 21:00:
+  once a day, when the child has had a medicine before and none is
+  recorded today by either phone (for daily drops such as vitamin D).
 - Server: `babylog users` lists the users with their signed-in devices
   and when one was last used; `babylog passwd [-sign-out] LOGIN` sets a
   new password (read from stdin) and can sign out every device.
