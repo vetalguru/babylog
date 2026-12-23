@@ -49,11 +49,26 @@ class DescribeTest {
     }
 
     @Test
+    fun lastFoodIsTheNewestSolid() {
+        val older = ev("feeding", """{"kind":"solid","food":"Кабачок"}""").copy(startedAt = 1_000L)
+        val newer = ev("feeding", """{"kind":"solid","food":"Морква"}""").copy(startedAt = 2_000L)
+        val formula = ev("feeding", """{"kind":"formula","amount_ml":90}""").copy(startedAt = 3_000L)
+        assertEquals("Морква", lastFood(listOf(newer, older, formula)))
+        assertEquals(null, lastFood(listOf(formula)))
+        assertEquals(null, lastFood(listOf(newer.copy(deleted = true))))
+        val unnamed = ev("feeding", """{"kind":"solid"}""").copy(startedAt = 4_000L)
+        assertEquals(null, lastFood(listOf(older, unnamed)), "the newest solid named nothing")
+    }
+
+    @Test
     fun englishTexts() {
         val cases = listOf(
             ev("feeding", """{"kind":"breast","side":"both"}""") to "Breast, both",
             ev("feeding", """{"kind":"bottle_breastmilk","amount_ml":90}""") to "Bottle, breast milk, 90 ml",
             ev("feeding", """{"kind":"solid"}""") to "Solid food",
+            ev("feeding", """{"kind":"solid","food":"zucchini"}""") to "Solid food, zucchini",
+            ev("pumping", """{"amount_ml":90}""") to "Pumped 90 ml",
+            ev("pumping", """{"amount_ml":120,"side":"left"}""") to "Pumped 120 ml, Left",
             ev("diaper", """{"wet":false,"dirty":true,"color":"white"}""") to "Dirty, white",
             ev("health", """{"kind":"fever","temperature_c":38}""") to "Fever, 38.0 °C",
             ev("growth", """{"head_mm":355}""") to "head 35.5 cm",

@@ -12,6 +12,13 @@ Conventional Commits messages of each release.
 - Server tests for failures: every store call on a broken database, a sync
   that fails at any step rolls back whole, password change and sign-out
   failures keep the old state, backup errors and restoring a copy.
+- Pumping: a new moment type `pumping` with the amount in ml (1 to 500)
+  and optionally the breast; a Pumping button and dialog in the app, the
+  day's pumped total in the app, the day report and on the dashboard.
+- Solid food: a Solid food button, and a solid feeding can say what it was
+  (`food`, 1 to 64 characters); the app offers the last food again. API
+  0.10.0, shared vectors 31 valid / 89 invalid; the CSV gains a `food`
+  column.
 - App: plain `http://` to a home-network address (a private IPv4 address,
   a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
   so the phones can reach the NAS directly without Tailscale. Every other

@@ -31,6 +31,7 @@ object DayReport {
         if (summary.breastMs > 0) lines += res.getString(R.string.report_breast, durationText(res, summary.breastMs))
         if (summary.breastMilkMl > 0) lines += res.getString(R.string.report_breast_milk, summary.breastMilkMl)
         if (summary.formulaMl > 0) lines += res.getString(R.string.report_formula, summary.formulaMl)
+        if (summary.pumpedMl > 0) lines += res.getString(R.string.report_pumped, summary.pumpedMl)
         lines += res.getString(R.string.report_sleep, durationText(res, summary.sleepMs))
         lines += res.getString(R.string.report_diapers, summary.diapers, summary.wet, summary.dirty)
         if (summary.walkMs > 0) lines += res.getString(R.string.report_walks, durationText(res, summary.walkMs))

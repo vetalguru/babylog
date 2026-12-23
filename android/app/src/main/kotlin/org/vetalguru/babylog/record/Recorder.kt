@@ -164,6 +164,26 @@ class Recorder(
         },
     )
 
+    /** Milk pumped now: the amount and optionally which breast. */
+    suspend fun pumping(childId: String, ml: Int, side: Side?): Event = moment(
+        childId,
+        "pumping",
+        buildJsonObject {
+            put("amount_ml", JsonPrimitive(ml))
+            side?.let { put("side", JsonPrimitive(it.wire)) }
+        },
+    )
+
+    /** Solid food eaten now, optionally what it was ("zucchini"). */
+    suspend fun solid(childId: String, food: String?): Event = moment(
+        childId,
+        "feeding",
+        buildJsonObject {
+            put("kind", JsonPrimitive("solid"))
+            food?.trim()?.takeIf { it.isNotEmpty() }?.let { put("food", JsonPrimitive(it)) }
+        },
+    )
+
     /** A dose of a medicine: the name, the amount as written ("1 drop"), a note. */
     suspend fun medicine(childId: String, name: String, amount: String?, note: String?): Event = moment(
         childId,
