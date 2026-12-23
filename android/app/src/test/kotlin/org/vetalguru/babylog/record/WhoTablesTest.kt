@@ -33,7 +33,8 @@ class WhoTablesTest {
         assertEquals(3.3464, tables.at(Indicator.WEIGHT, "male", 0)!!.m, 1e-9)
         assertEquals(3.2322, tables.at(Indicator.WEIGHT, "female", 0)!!.m, 1e-9)
         assertEquals(50.0, tables.percentile(Indicator.WEIGHT, "male", 0, 3346)!!, 0.5)
-        assertEquals(50.0, tables.percentile(Indicator.LENGTH, "female", 0, 491)!!, 1.0)
+        // 49.1 cm is just under the girls' median of 49.1477 cm: z = -0.0256, the 49th percentile.
+        assertEquals(48.98, tables.percentile(Indicator.LENGTH, "female", 0, 491)!!, 0.01)
     }
 
     @Test
