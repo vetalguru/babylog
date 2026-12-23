@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: babylog API
-  version: 0.9.0
+  version: 0.10.0
   description: |
     The contract between the babylog Android app and the babylog server.
     The server and the app are both tested against this file.
@@ -342,7 +342,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         child_id: {type: string, format: uuid}
-        type: {type: string, enum: [feeding, sleep, diaper, walk, health, growth, vaccine, medicine]}
+        type: {type: string, enum: [feeding, sleep, diaper, walk, health, growth, vaccine, medicine, pumping]}
         started_at:
           type: integer
           description: |
@@ -352,7 +352,7 @@ components:
           type: [integer, "null"]
           description: |
             Empty while a timer runs (feeding, sleep, walk); equal to started_at
-            for a moment (diaper, health, growth, vaccine, medicine). Never before started_at, at most
+            for a moment (diaper, health, growth, vaccine, medicine, pumping). Never before started_at, at most
             24 hours after it, and at most 24 hours ahead of the server's clock.
         payload:
           description: Depends on type.
@@ -363,6 +363,7 @@ components:
             - $ref: "#/components/schemas/GrowthPayload"
             - $ref: "#/components/schemas/VaccinePayload"
             - $ref: "#/components/schemas/MedicinePayload"
+            - $ref: "#/components/schemas/PumpingPayload"
             - $ref: "#/components/schemas/EmptyPayload"
         author_user_id: {type: integer, readOnly: true}
         device_id: {type: string, minLength: 1, maxLength: 64}
@@ -377,6 +378,7 @@ components:
         kind: {type: string, enum: [breast, bottle_breastmilk, formula, solid]}
         side: {type: string, enum: [left, right, both], description: "Required for breast, absent otherwise."}
         amount_ml: {type: integer, minimum: 1, maximum: 500, description: "Required for bottle_breastmilk and formula."}
+        food: {type: string, minLength: 1, maxLength: 64, description: "Only for solid: what was eaten, such as \"zucchini\"; no spaces at the ends."}
     DiaperPayload:
       type: object
       required: [wet, dirty]
@@ -421,6 +423,14 @@ components:
         name: {type: string, minLength: 1, maxLength: 64, description: "No spaces at the ends."}
         amount: {type: string, minLength: 1, maxLength: 32, description: "As written, such as \"1 drop\" or \"2.5 ml\"; no spaces at the ends."}
         note: {type: string, maxLength: 2000}
+    PumpingPayload:
+      type: object
+      description: Milk pumped (a moment).
+      required: [amount_ml]
+      additionalProperties: false
+      properties:
+        amount_ml: {type: integer, minimum: 1, maximum: 500}
+        side: {type: string, enum: [left, right, both]}
     EmptyPayload:
       type: object
       additionalProperties: false
