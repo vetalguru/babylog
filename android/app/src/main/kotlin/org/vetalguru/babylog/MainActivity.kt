@@ -18,6 +18,7 @@ import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.reminder.MedicineReminder
+import org.vetalguru.babylog.reminder.VaccineReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
 import org.vetalguru.babylog.sync.SyncWorker
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
             BabyWidget.refresh(applicationContext)
             FeedingReminder.reschedule(applicationContext)
             MedicineReminder.reschedule(applicationContext)
+            VaccineReminder.reschedule(applicationContext)
             if (settings.session == null) return
             SyncWorker.schedulePeriodic(applicationContext)
             SyncWorker.syncSoon(applicationContext)
@@ -105,6 +107,7 @@ private fun App(
                     BabyWidget.refresh(app)
                     FeedingReminder.reschedule(app)
                     MedicineReminder.reschedule(app)
+                    VaccineReminder.reschedule(app)
                 },
                 feedingReminder = reminder,
                 onFeedingReminder = { minutes ->
