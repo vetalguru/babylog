@@ -244,6 +244,21 @@ class RecorderTest {
     }
 
     @Test
+    fun aChildsDetailsChangeAndGoToTheServer() = runTest {
+        val c = rec.addChild("Mila", null, "female")
+        assertEquals("female", c.sex)
+        clock += 60_000
+        val changed = rec.updateChild(c, " Mila ", "2026-11-20", "male")
+        assertEquals(c.id, changed.id)
+        assertEquals("Mila", changed.name)
+        assertEquals("2026-11-20", changed.birthDate)
+        assertEquals("male", changed.sex)
+        assertEquals(clock, changed.updatedAt)
+        assertEquals(listOf(changed), store.pendingChildren())
+        assertEquals(null, rec.updateChild(changed, "Mila", "2026-11-20", null).sex, "not said any more")
+    }
+
+    @Test
     fun aPhotoIsKeptThenMarkedThenDeleted() = runTest {
         val files = PhotoFiles(tmp.newFolder("photos"))
         val r = Recorder(store, deviceId = "dev-a", now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) }, photoFiles = files)

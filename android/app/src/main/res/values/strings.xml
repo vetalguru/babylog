@@ -276,4 +276,23 @@
     <string name="more_reminders">Reminders</string>
     <string name="more_look">Look</string>
     <string name="more_account">Account</string>
+    <string name="onboarding_welcome_title">Hello! This is Babylog</string>
+    <string name="onboarding_welcome_text">A diary of your baby\'s day, the same on both parents\' phones. One tap records a feeding, sleep, a diaper or a walk.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_tips_title">Good to know</string>
+    <string name="onboarding_tip_tiles">Tap a tile when something happens. The time since shows on it, and a running timer stays on top with a Stop button.</string>
+    <string name="onboarding_tip_second_phone">Sign in with the same account on the second phone: records appear on both within a minute, even after time offline.</string>
+    <string name="onboarding_tip_night">At night, turn on the red theme in More: it does not dazzle at 3 a.m.</string>
+    <string name="onboarding_start">Start</string>
+    <string name="child_sex">Girl or boy</string>
+    <string name="child_sex_female">Girl</string>
+    <string name="child_sex_male">Boy</string>
+    <string name="child_sex_why">For the WHO growth percentiles and the vaccination plan. You can leave it and add it later in More.</string>
+    <string name="child_edit">Change</string>
+    <string name="child_edit_title">Child</string>
+    <string name="child_no_details">Add the birth date for the vaccination plan</string>
+    <string name="hint_charts">Charts fill in as you record: feedings, sleep and diapers by day and by week.</string>
+    <string name="hint_growth">Add weight, length or head size, from the scale or by hand, to see growth on the WHO standards.</string>
+    <string name="hint_growth_who">Add the birth date and girl or boy in More to see the WHO percentiles.</string>
+    <string name="hint_plan">Add the birth date in More to see the vaccination plan.</string>
 </resources>

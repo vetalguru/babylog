@@ -28,8 +28,15 @@ class Recorder(
     enum class Side(val wire: String) { LEFT("left"), RIGHT("right"), BOTH("both") }
     enum class Bottle(val wire: String) { BREAST_MILK("bottle_breastmilk"), FORMULA("formula") }
 
-    suspend fun addChild(name: String, birthDate: String?): Child {
-        val c = Child(id = newId(), name = name.trim(), birthDate = birthDate, deviceId = deviceId, updatedAt = now())
+    suspend fun addChild(name: String, birthDate: String?, sex: String? = null): Child {
+        val c = Child(id = newId(), name = name.trim(), birthDate = birthDate, sex = sex, deviceId = deviceId, updatedAt = now())
+        store.saveChild(c)
+        return c
+    }
+
+    /** Changes a child's name, birth date or sex (female, male, or null for not said). */
+    suspend fun updateChild(child: Child, name: String, birthDate: String?, sex: String?): Child {
+        val c = child.copy(name = name.trim(), birthDate = birthDate, sex = sex, deviceId = deviceId, updatedAt = now())
         store.saveChild(c)
         return c
     }
