@@ -9,6 +9,14 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: five tabs at the bottom, Now, Diary, Charts, Health and More, so
+  each screen holds one thing: the time since and the buttons that record;
+  the day's records; the charts; growth, vaccinations and the report for
+  the doctor; contacts, children, reminders and settings.
+- App: a colour for each kind of record, feeding coral, sleep violet,
+  diapers amber, walks green, health pink and growth teal, on the buttons
+  and the time-since cards; softer in the dark theme and only reds in red
+  night.
 - App and dashboard: the sleep and feedings chart has a period to pick,
   a week (a row a day), 4 or 8 weeks, 3 or 6 months, a year, or the whole
   history from the birth date (from the first record without one). Long
@@ -55,6 +63,8 @@ Conventional Commits messages of each release.
 
 ### Changed
 
+- App: the light and dark themes use the app's own violet colours on every
+  phone instead of the wallpaper's.
 - Dashboard: the app's own colours, violet on a lilac background with
   white cards, and the same colour for each kind of record as on the phone;
   the time-since cards are tinted with it (only reds in red night).

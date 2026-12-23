@@ -254,4 +254,9 @@
     <string name="period_6m">Полгода</string>
     <string name="period_year">Год</string>
     <string name="period_all">Всё время</string>
+    <string name="tab_now">Сейчас</string>
+    <string name="tab_diary">Дневник</string>
+    <string name="tab_charts">Графики</string>
+    <string name="tab_health">Здоровье</string>
+    <string name="tab_more">Ещё</string>
 </resources>

@@ -255,4 +255,9 @@
     <string name="period_6m">6 months</string>
     <string name="period_year">Year</string>
     <string name="period_all">All</string>
+    <string name="tab_now">Now</string>
+    <string name="tab_diary">Diary</string>
+    <string name="tab_charts">Charts</string>
+    <string name="tab_health">Health</string>
+    <string name="tab_more">More</string>
 </resources>
