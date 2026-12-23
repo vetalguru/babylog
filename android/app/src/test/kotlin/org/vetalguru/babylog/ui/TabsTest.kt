@@ -219,7 +219,8 @@ class TabsTest {
         compose.waitForTag("child_sex_female")
         compose.onNodeWithTag("child_sex_male").performClick()
         compose.onNodeWithTag("child_save").tapAction()
-        compose.waitForTag("child_row")
+        // The row shows it once the screen has read the change back, so no save is left running.
+        compose.waitForText("2026-10-01 · Boy")
         assertEquals("male", runBlocking { store.children() }.single().sex)
         compose.waitForTag("sign_out")
         compose.onNodeWithTag("app_version").assertExists()
