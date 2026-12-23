@@ -132,8 +132,8 @@ CI runs every check in its own job, on each pull request:
 | System | the container image on amd64, with backups and the compose file | |
 | E2E | two emulators (Android 9, 12, 15) against the server container | |
 
-Coverage: Go adds unit and integration up and fails under **75%** of
-statements; Kotlin (Kover) fails under **60%** of lines
+Coverage: Go adds unit and integration up and fails under **80%** of
+statements; Kotlin (Kover) fails under **70%** of lines
 (`minLineCoverage` in `android/app/build.gradle.kts`). The reports are
 artifacts of each run.
 
