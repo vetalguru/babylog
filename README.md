@@ -12,7 +12,8 @@ also serves a web page with statistics.
 - **Access from outside home**: through a VPN (Tailscale), no open ports.
 
 Status: Sprint 2, in daily use at home soon. Plan and backlog:
-[`plans/`](plans/); what changed: [`CHANGELOG.md`](CHANGELOG.md).
+[`plans/`](plans/); what changed: [`CHANGELOG.md`](CHANGELOG.md); a guide
+for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 
 ## What it does
 
