@@ -65,6 +65,7 @@ import org.vetalguru.babylog.record.Growth
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
@@ -87,6 +88,8 @@ data class NowState(
     val lastMedicine: String? = null,
     /** What the last solid feeding was, to offer it again. */
     val lastFood: String? = null,
+    /** The vaccination plan (MOZ calendar): every routine dose and where it stands. */
+    val plan: List<VaccinePlan.Item> = emptyList(),
     /** Percentiles of the latest growth values on the WHO standards; empty without the tables. */
     val percentiles: Map<WhoGrowth.Indicator, Double> = emptyMap(),
 )
@@ -104,6 +107,7 @@ suspend fun loadNow(
     val today = store.day(child.id, day.start, day.end)
     val feedings = store.ofType(child.id, "feeding")
     val growth = Growth.latest(store.ofType(child.id, "growth"))
+    val vaccines = store.ofType(child.id, "vaccine")
     return NowState(
         child,
         latest,
@@ -114,11 +118,12 @@ suspend fun loadNow(
         store.contacts(),
         store.children(),
         growth,
-        store.ofType(child.id, "vaccine").asReversed(),
+        vaccines.asReversed(),
         BreastSide.next(feedings),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
+        VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
         WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
     )
 }
@@ -259,6 +264,9 @@ fun NowScreen(
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
             if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
+            if (s.plan.isNotEmpty()) {
+                VaccinePlanCard(wide, s.plan) { dose -> act { recorder.vaccine(child.id, dose.series.code, dose.number, null) } }
+            }
             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {

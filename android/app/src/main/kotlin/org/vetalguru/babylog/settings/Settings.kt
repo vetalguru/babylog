@@ -103,6 +103,20 @@ class Settings(context: Context) {
             prefs.edit().putString(KEY_MED_REMINDED, v).commit()
         }
 
+    /** Whether to remind on this phone when a vaccination of the plan comes due; on unless turned off. */
+    var vaccineReminder: Boolean
+        get() = prefs.getBoolean(KEY_VAX_REMIND, true)
+        set(v) {
+            prefs.edit().putBoolean(KEY_VAX_REMIND, v).commit()
+        }
+
+    /** The planned doses ("child id:dose id") already reminded about, so each comes once. */
+    var remindedVaccines: Set<String>
+        get() = prefs.getStringSet(KEY_VAX_REMINDED, emptySet()).orEmpty().toSet()
+        set(v) {
+            prefs.edit().putStringSet(KEY_VAX_REMINDED, v).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -123,5 +137,7 @@ class Settings(context: Context) {
         const val KEY_REMINDED_FOR = "reminded_for_feeding"
         const val KEY_MED_REMIND = "medicine_reminder_hour"
         const val KEY_MED_REMINDED = "reminded_medicine_day"
+        const val KEY_VAX_REMIND = "vaccine_reminder"
+        const val KEY_VAX_REMINDED = "reminded_vaccines"
     }
 }
