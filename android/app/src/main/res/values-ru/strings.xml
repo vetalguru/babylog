@@ -161,4 +161,7 @@
     <string name="growth_label_length">Рост</string>
     <string name="growth_label_head">Окружность головы</string>
     <string name="vaccines_title">Прививки</string>
+    <string name="now_next_breast">Следующая грудь: %1$s</string>
+    <string name="side_left">левая</string>
+    <string name="side_right">правая</string>
 </resources>

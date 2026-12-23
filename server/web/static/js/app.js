@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -266,9 +266,11 @@ function card(type, events, childId, now) {
       ? ` · ${durationText(lang(), s.event.ended_at - s.event.started_at)}` : "";
     detail = `${type === "feeding" || type === "diaper" ? describe(s.event) + " · " : ""}${hhmm(at)}${dur}`;
   }
+  const next = type === "feeding" && !s.running ? nextBreast(events, childId) : null;
   return h("article", { class: `card t-${type}${s.running ? " running" : ""}`, "data-type": type },
     h("h2", {}, h("span", { class: "dot", "aria-hidden": "true" }), L(type),
-      s.running ? h("span", { class: "badge", text: L("live") }) : null),
+      s.running ? h("span", { class: "badge", text: L("live") }) : null,
+      next ? h("span", { class: "badge next", text: L("next_breast", { side: L(`side_${next}`) }) }) : null),
     h("p", { class: "big", text: big }),
     h("p", { class: "detail", text: detail }));
 }

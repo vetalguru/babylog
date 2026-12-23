@@ -9,6 +9,9 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Which breast next: after a breast feeding on one side, the feeding card
+  in the app and on the dashboard shows the other side (nothing after
+  "both" or before the first breast feeding; bottles do not count).
 - Vaccination history: a card in the app and a section on the dashboard
   with every vaccination given, newest first (a tap in the app opens the
   record).

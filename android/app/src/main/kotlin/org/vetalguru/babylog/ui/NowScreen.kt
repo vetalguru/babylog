@@ -57,6 +57,7 @@ import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.photos.EventPhotos
 import org.vetalguru.babylog.photos.PhotoFiles
+import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayReport
 import org.vetalguru.babylog.record.DaySummary
@@ -79,6 +80,7 @@ data class NowState(
     val children: List<Child> = listOfNotNull(child),
     val growth: LatestGrowth = LatestGrowth(),
     val vaccines: List<Event> = emptyList(),
+    val nextBreast: String? = null,
 )
 
 suspend fun loadNow(
@@ -102,6 +104,7 @@ suspend fun loadNow(
         store.children(),
         Growth.latest(store.ofType(child.id, "growth")),
         store.ofType(child.id, "vaccine").asReversed(),
+        BreastSide.next(store.ofType(child.id, "feeding")),
     )
 }
 
@@ -188,6 +191,16 @@ fun NowScreen(
                                 else -> stringResource(R.string.now_never)
                             }
                             Text(text, style = MaterialTheme.typography.headlineSmall)
+                            if (type == "feeding" && running == null && s.nextBreast != null) {
+                                Text(
+                                    stringResource(
+                                        R.string.now_next_breast,
+                                        stringResource(if (s.nextBreast == "left") R.string.side_left else R.string.side_right),
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.testTag("next_breast"),
+                                )
+                            }
                         }
                         if (running != null) {
                             Button(onClick = { act { recorder.stop(running) } }, modifier = Modifier.testTag("stop_$type")) {

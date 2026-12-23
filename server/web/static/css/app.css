@@ -124,6 +124,10 @@ button.icon:hover { background: var(--surface-high); }
   margin-left: auto; font-size: .75rem; font-weight: 600; letter-spacing: .02em;
   color: var(--bg); background: var(--accent); border-radius: 999px; padding: .15em .7em;
 }
+.badge.next {
+  color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1px var(--accent);
+  white-space: nowrap; font-weight: 500;
+}
 .big {
   font-size: clamp(1.6rem, 4.2vw, 2.5rem);
   font-weight: 650;

@@ -1,0 +1,26 @@
+package org.vetalguru.babylog.record
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import org.vetalguru.babylog.model.Event
+
+/** Which breast to offer next: the other one than at the last breast feeding. */
+object BreastSide {
+    /**
+     * "right" after a left feeding, "left" after a right one; null when there
+     * is no breast feeding yet or the last one was on both sides.
+     */
+    fun next(feedings: List<Event>): String? {
+        val last = feedings
+            .filter { it.type == "feeding" && !it.deleted && field(it, "kind") == "breast" }
+            .maxWithOrNull(compareBy({ it.startedAt }, { it.id })) ?: return null
+        return when (field(last, "side")) {
+            "left" -> "right"
+            "right" -> "left"
+            else -> null
+        }
+    }
+
+    private fun field(e: Event, key: String): String? = (e.payload as? JsonObject)?.get(key)?.jsonPrimitive?.contentOrNull
+}
