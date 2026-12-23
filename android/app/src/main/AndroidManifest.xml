@@ -35,6 +35,26 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- The Stop button of a running timer's notification. -->
+        <receiver
+            android:name=".timer.RunningTimers$StopReceiver"
+            android:exported="false" />
+
+        <!-- Quick Settings tile: start or end sleep. -->
+        <service
+            android:name=".timer.SleepTile"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_foreground"
+            android:label="@string/tile_sleep"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- Photos: the camera writes into the cache, the share sheet reads a photo. -->
         <provider
             android:name="androidx.core.content.FileProvider"

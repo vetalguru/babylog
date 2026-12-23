@@ -7,6 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: a quiet notification for each running timer (feeding, sleep, walk),
+  from either phone, counting up with a Stop button.
+- App: a Quick Settings tile that starts or ends sleep, on while the child
+  sleeps.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
