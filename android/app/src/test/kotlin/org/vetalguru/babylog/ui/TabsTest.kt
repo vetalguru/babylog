@@ -87,6 +87,16 @@ class TabsTest {
         fail("no node tagged $tag")
     }
 
+    private fun SemanticsNodeInteractionsProvider.waitForTrue(check: () -> Boolean) {
+        repeat(300) {
+            compose.mainClock.advanceTimeByFrame()
+            ShadowTrace.reset()
+            if (check()) return
+            Thread.sleep(20)
+        }
+        fail("still not so")
+    }
+
     private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
         repeat(300) {
             compose.mainClock.advanceTimeByFrame()
@@ -151,8 +161,8 @@ class TabsTest {
         compose.waitForTag("btn_both")
         compose.onNodeWithTag("btn_both").performClick()
         compose.waitForGone("btn_both")
-        val diapers = runBlocking { store.day(anna.id, now - day, now + day) }.filter { it.type == "diaper" }
-        assertEquals(2, diapers.size)
+        // The record is saved after the dialog closes: wait for it.
+        compose.waitForTrue { runBlocking { store.day(anna.id, now - day, now + day) }.count { it.type == "diaper" } == 2 }
 
         // A tap on the next vaccination opens Health.
         compose.onNodeWithTag("next_vaccine").tapAction()
