@@ -28,6 +28,10 @@ Conventional Commits messages of each release.
   next one with its date, "Given today" to record one, and a reminder at
   10:00 when a dose comes due (once per dose, can be turned off). Sources
   in `docs/vaccine-calendar.md`.
+- App: weigh the baby on a Xiaomi Mi Body Composition Scale 2: the
+  adult alone, then holding the baby, and the difference goes into the
+  growth record. The phone only listens to the scale's Bluetooth
+  announcements (no pairing, no location); typing the weight still works.
 
 ### Changed
 
