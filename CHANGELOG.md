@@ -7,6 +7,8 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - Widget: which breast to offer next, after the last feeding's time
@@ -161,5 +163,6 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/vetalguru/babylog/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/vetalguru/babylog/releases/tag/v0.1.0
