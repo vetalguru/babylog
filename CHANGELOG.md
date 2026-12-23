@@ -71,6 +71,9 @@ Conventional Commits messages of each release.
 
 - App: the light and dark themes use the app's own violet colours on every
   phone instead of the wallpaper's.
+- Dashboard: the app's own colours, violet on a lilac background with
+  white cards, and the same colour for each kind of record as on the phone;
+  the time-since cards are tinted with it (only reds in red night).
 - CI: coverage floors raised to the current level, Go 81% and Kotlin 78%,
   so coverage can't slip.
 
