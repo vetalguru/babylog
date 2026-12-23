@@ -12,6 +12,10 @@ Conventional Commits messages of each release.
 - App and dashboard: the last eight weeks as a chart, average hours of
   sleep a day as bars on a 24-hour scale and average feedings a day, next
   to the last seven days.
+- App: plain `http://` to a home-network address (a private IPv4 address,
+  a one-word host like `nas`, or a `.local`, `.lan` or `.home.arpa` name),
+  so the phones can reach the NAS directly without Tailscale. Every other
+  address still needs HTTPS.
 
 ### Changed
 

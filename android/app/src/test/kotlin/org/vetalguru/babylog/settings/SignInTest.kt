@@ -61,7 +61,7 @@ class SignInTest {
         expect(Problem.URL_INVALID, "https://nas/?x")
         assertEquals(
             Outcome.Failed(Problem.URL_HTTPS_ONLY),
-            SignIn(settings, allowHttp = false, deviceName = "x").run("http://nas", "vetal", "pw"),
+            SignIn(settings, allowHttp = false, deviceName = "x").run("http://example.org", "vetal", "pw"),
         )
         expect(Problem.UNREACHABLE, "http://127.0.0.1:1")
 
