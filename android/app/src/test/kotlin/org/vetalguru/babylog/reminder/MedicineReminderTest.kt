@@ -96,7 +96,7 @@ class MedicineReminderTest {
 
     @Test
     fun remindsOnceADay() = runTest {
-        store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = 0))
+        store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = at("2026-12-22T00:00:00Z")))
         settings.medicineReminderHour = 9
         medicineAt(at("2026-12-22T07:05:00Z"))
         val nine = at("2026-12-23T07:00:00Z")
