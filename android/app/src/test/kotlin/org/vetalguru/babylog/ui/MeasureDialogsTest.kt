@@ -77,6 +77,31 @@ class MeasureDialogsTest {
     }
 
     @Test
+    fun solidStartsWithTheLastFood() {
+        var saved: String? = null
+        compose.setContent { SolidDialog("Кабачок", onDismiss = {}) { saved = it } }
+        compose.onNodeWithTag("solid_save").performClick()
+        assertEquals("Кабачок", saved)
+    }
+
+    @Test
+    fun pumpingNeedsAnAmountAndTakesASide() {
+        var saved: Pair<Int, org.vetalguru.babylog.record.Recorder.Side?>? = null
+        compose.setContent { PumpingDialog(onDismiss = {}) { ml, side -> saved = ml to side } }
+        compose.onNodeWithTag("pumping_save").assertIsNotEnabled()
+        compose.onNodeWithTag("pumping_ml").performTextInput("0")
+        compose.onNodeWithTag("pumping_save").assertIsNotEnabled()
+        compose.onNodeWithTag("pumping_left").performClick()
+        compose.onNodeWithTag("pumping_left").assertIsSelected()
+        compose.onNodeWithTag("pumping_both").performClick()
+        compose.onNodeWithTag("pumping_left").assertIsNotSelected()
+        compose.onNodeWithTag("pumping_ml").performTextInput("9")
+        compose.onNodeWithTag("pumping_save").assertIsEnabled()
+        compose.onNodeWithTag("pumping_save").performClick()
+        assertEquals(9 to org.vetalguru.babylog.record.Recorder.Side.BOTH, saved)
+    }
+
+    @Test
     fun medicineNeedsAName() {
         compose.setContent { MedicineDialog(null, onDismiss = {}) { _, _, _ -> } }
         compose.onNodeWithTag("medicine_save").assertIsNotEnabled()

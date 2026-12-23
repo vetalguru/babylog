@@ -56,6 +56,14 @@ private fun JsonObject.str(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 
 /** The name in a vaccine's or medicine's details. */
 fun nameOf(e: Event): String? = e.payload.obj().str("name")
+
+/** The food of the latest solid feeding, to offer it again; null when it named none. */
+fun lastFood(feedings: List<Event>): String? = feedings
+    .filter { !it.deleted && it.payload.obj().str("kind") == "solid" }
+    .maxByOrNull { it.startedAt }
+    ?.payload
+    ?.obj()
+    ?.str("food")
 private fun JsonObject.bool(k: String) = this[k]?.jsonPrimitive?.booleanOrNull == true
 
 /** "25 min", "2 h 05 min", as on the web dashboard. */
@@ -85,8 +93,10 @@ fun describe(res: Resources, e: Event): String {
 
             "formula" -> res.getString(R.string.desc_formula, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0)
 
-            else -> res.getString(R.string.desc_solid)
+            else -> listOfNotNull(res.getString(R.string.desc_solid), p.str("food")).joinToString(", ")
         }
+
+        "pumping" -> pumpingText(res, p)
 
         "diaper" -> listOfNotNull(
             res.getString(
@@ -123,6 +133,16 @@ fun describe(res: Resources, e: Event): String {
     }
 }
 
+private fun pumpingText(res: Resources, p: JsonObject): String = listOfNotNull(
+    res.getString(R.string.desc_pumping, p["amount_ml"]?.jsonPrimitive?.intOrNull ?: 0),
+    when (p.str("side")) {
+        "left" -> res.getString(R.string.side_left)
+        "right" -> res.getString(R.string.side_right)
+        "both" -> res.getString(R.string.side_both)
+        else -> null
+    },
+).joinToString(", ")
+
 val stoolColors = mapOf(
     "yellow" to R.string.stool_yellow,
     "green" to R.string.stool_green,
@@ -150,6 +170,7 @@ fun typeTitle(type: String): Int = when (type) {
     "growth" -> R.string.now_growth
     "vaccine" -> R.string.now_vaccine
     "medicine" -> R.string.now_medicine
+    "pumping" -> R.string.now_pumping
     else -> R.string.now_walk
 }
 
@@ -242,7 +263,7 @@ fun EditEventDialog(
     photos: @Composable () -> Unit = {},
 ) {
     val p = event.payload.obj()
-    val moment = event.type in setOf("diaper", "health", "growth", "vaccine", "medicine")
+    val moment = event.type in setOf("diaper", "health", "growth", "vaccine", "medicine", "pumping")
     var start by remember { mutableLongStateOf(event.startedAt) }
     var end by remember { mutableStateOf(event.endedAt) }
     var side by remember { mutableStateOf(p.str("side") ?: "left") }
@@ -272,7 +293,10 @@ fun EditEventDialog(
                     put("amount_ml", JsonPrimitive(ml.toIntOrNull() ?: 0))
                 }
 
-                else -> put("kind", JsonPrimitive(feedingKind ?: "solid"))
+                else -> {
+                    put("kind", JsonPrimitive(feedingKind ?: "solid"))
+                    p.str("food")?.let { put("food", JsonPrimitive(it)) }
+                }
             }
         }
 

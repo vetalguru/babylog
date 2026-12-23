@@ -222,7 +222,7 @@ function describe(e) {
   switch (e.type) {
     case "feeding": {
       if (p.kind === "breast") return L(`breast_${p.side}`);
-      if (p.kind === "solid") return L("solid");
+      if (p.kind === "solid") return [L("solid"), p.food].filter(Boolean).join(", ");
       return `${L(p.kind)}, ${L("ml", { n: p.amount_ml })}`;
     }
     case "diaper": {
@@ -246,6 +246,8 @@ function describe(e) {
     }
     case "medicine":
       return [p.name, p.amount, p.note].filter(Boolean).join(", ");
+    case "pumping":
+      return [L("pumped", { n: p.amount_ml }), p.side && L(`side_${p.side}`)].filter(Boolean).join(", ");
     case "vaccine": {
       const parts = [p.name];
       if (p.dose != null) parts.push(L("dose", { n: p.dose }));
@@ -312,6 +314,7 @@ function tiles(events, childId, day, now) {
   if (state.panel) return h("div", { class: "tiles" }, list);
   if (s.breastMilkMl) list.push(tile(L("sum_breast_milk"), L("ml", { n: s.breastMilkMl })));
   if (s.formulaMl) list.push(tile(L("sum_formula"), L("ml", { n: s.formulaMl })));
+  if (s.pumpedMl) list.push(tile(L("sum_pumped"), L("ml", { n: s.pumpedMl })));
   if (s.walkMs) list.push(tile(L("sum_walks"), durationText(lang(), s.walkMs)));
   if (s.health) list.push(tile(L("sum_health"), String(s.health)));
   return h("div", { class: "tiles" }, list);
