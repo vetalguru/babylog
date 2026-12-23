@@ -65,6 +65,7 @@ import org.vetalguru.babylog.record.Growth
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.settings.ThemeMode
@@ -84,6 +85,8 @@ data class NowState(
     val nextBreast: String? = null,
     val week: List<Pair<DayRange, DaySummary>> = emptyList(),
     val lastMedicine: String? = null,
+    /** Percentiles of the latest growth values on the WHO standards; empty without the tables. */
+    val percentiles: Map<WhoGrowth.Indicator, Double> = emptyMap(),
 )
 
 suspend fun loadNow(
@@ -91,11 +94,13 @@ suspend fun loadNow(
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault(),
     childId: String? = null,
+    who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
 ): NowState {
     val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
+    val growth = Growth.latest(store.ofType(child.id, "growth"))
     return NowState(
         child,
         latest,
@@ -105,11 +110,12 @@ suspend fun loadNow(
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
         store.children(),
-        Growth.latest(store.ofType(child.id, "growth")),
+        growth,
         store.ofType(child.id, "vaccine").asReversed(),
         BreastSide.next(store.ofType(child.id, "feeding")),
         Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
+        WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
     )
 }
 
@@ -132,6 +138,7 @@ fun NowScreen(
     onFeedingReminder: (Int) -> Unit = {},
     childId: String? = null,
     onPickChild: (String) -> Unit = {},
+    who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -147,7 +154,7 @@ fun NowScreen(
     var addingChild by remember { mutableStateOf(false) }
     suspend fun refresh() {
         tick = now()
-        state = loadNow(store, tick, zone, currentChildId)
+        state = loadNow(store, tick, zone, currentChildId, who)
     }
     LaunchedEffect(childId) { refresh() }
     LaunchedEffect(Unit) {
@@ -243,7 +250,7 @@ fun NowScreen(
                 context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { editing = it }
             if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
-            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone)
+            if (!s.growth.isEmpty) GrowthCard(wide, s.growth, zone, s.percentiles)
             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
             ContactsCard(wide, s.contacts, onAdd = { contactDialog = null to true }, onEdit = { contactDialog = it to true })
             if (s.pending > 0) {

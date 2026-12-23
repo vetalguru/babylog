@@ -26,8 +26,8 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 - **App**: time since the last feeding, sleep and diaper; which breast to
   offer next; today's records and totals, the last seven days, editing;
   photos of a record, marked as a problem and sent in Telegram; the
-  pediatrician's contacts; share the day as text; growth and the
-  vaccination history; more than one child; a home screen widget;
+  pediatrician's contacts; share the day as text; growth with WHO
+  percentiles and the vaccination history; more than one child; a home screen widget;
   feeding and daily medicine reminders; light, dark and a red night
   theme; English, Ukrainian and Russian.
 - **Web dashboard and wall panel**: the same "time since" cards, today's
@@ -47,6 +47,7 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 | `android/` | the Android app: Kotlin, Jetpack Compose, Material 3 |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
 | `deploy/` | `compose.yaml` and notes for running on the NAS |
+| `data/who-growth/` | WHO growth tables for percentiles, under the WHO's own licence |
 | `plans/` | roadmap and feature plans (`pending/`, `archive/`) |
 | `.github/` | CI: tests, lint, container image, APK |
 
@@ -195,4 +196,6 @@ One feature, one commit, written as
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except `data/who-growth/`: the WHO Child Growth Standards
+tables there are the WHO's, under CC BY-NC-SA 3.0 IGO (see its
+[LICENSE.md](data/who-growth/LICENSE.md)).
