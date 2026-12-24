@@ -39,6 +39,10 @@ import org.vetalguru.babylog.record.Recorder
 /** The five tabs at the bottom, and what each one shows (Robolectric, English). */
 @RunWith(AndroidJUnit4::class)
 class TabsTest {
+    private companion object {
+        const val WAIT_LIMIT_NS = 30_000_000_000L
+    }
+
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val now = 1_797_969_600_000L
@@ -79,47 +83,30 @@ class TabsTest {
         updatedAt = now,
     )
 
-    /** Frames by hand: the screen refreshes every 30 s, which an automatic clock would run for ever. */
-    private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) {
-        repeat(300) {
+    /**
+     * Frames by hand until [done]: the screen refreshes every 30 s, which an
+     * automatic clock would run for ever. The limit is wall time, because the
+     * records load on Room's own threads, slowly on a cold start under coverage.
+     */
+    private fun waitUntil(what: String, done: () -> Boolean) {
+        val deadline = System.nanoTime() + WAIT_LIMIT_NS
+        while (System.nanoTime() < deadline) {
             compose.mainClock.advanceTimeByFrame()
-            // Robolectric keeps every trace section a frame opens; without this a slow run runs out of memory.
+            // Robolectric keeps every trace section a frame opens; without this a long wait runs out of memory.
             ShadowTrace.reset()
-            if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()) return
+            if (done()) return
             Thread.sleep(20)
         }
-        fail("no node tagged $tag")
+        fail("waited 30 s: $what")
     }
 
-    private fun SemanticsNodeInteractionsProvider.waitForText(text: String) {
-        repeat(300) {
-            compose.mainClock.advanceTimeByFrame()
-            ShadowTrace.reset()
-            if (onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()) return
-            Thread.sleep(20)
-        }
-        fail("no text $text")
-    }
+    private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun SemanticsNodeInteractionsProvider.waitForTrue(check: () -> Boolean) {
-        repeat(300) {
-            compose.mainClock.advanceTimeByFrame()
-            ShadowTrace.reset()
-            if (check()) return
-            Thread.sleep(20)
-        }
-        fail("still not so")
-    }
+    private fun SemanticsNodeInteractionsProvider.waitForText(text: String) = waitUntil("the text $text") { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) {
-        repeat(300) {
-            compose.mainClock.advanceTimeByFrame()
-            ShadowTrace.reset()
-            if (onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()) return
-            Thread.sleep(20)
-        }
-        fail("still a node tagged $tag")
-    }
+    private fun SemanticsNodeInteractionsProvider.waitForTrue(check: () -> Boolean) = waitUntil("the check", check)
+
+    private fun SemanticsNodeInteractionsProvider.waitForGone(tag: String) = waitUntil("no node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty() }
 
     /**
      * A tap through the node's click action: scrolling there would start an
