@@ -114,11 +114,31 @@ def install(apk):
         shell("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS", check=False)
 
 
+def advance(*targets, timeout=90):
+    """Goes through what comes between (the welcome pages, a system "isn't
+    responding" dialog on a cold emulator) until one of [targets] shows."""
+    wanted = [t.lower() for t in targets]
+    passing = {"next", "start", "wait"}
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        nodes = screen()
+        for label, _, _, _, _ in nodes:
+            if label.lower() in wanted:
+                return label
+        for label, _, centre, _, _ in nodes:
+            if label.lower() in passing:
+                shell("input", "tap", str(centre[0]), str(centre[1]))
+                time.sleep(1.5)
+                break
+        else:
+            time.sleep(1)
+    show(f"none of {targets}")
+    raise SystemExit(f"Not on screen: {targets}")
+
+
 def start_without_server():
-    while tap_if("Next", timeout=8):
-        pass
-    tap_if("Start", timeout=5)
-    tap("Start without a server", timeout=60)
+    advance("Start without a server")
+    tap("Start without a server")
 
 
 def choose_folder():
@@ -183,7 +203,8 @@ def main(old_apk, new_apk, picture):
     launch()
     start_without_server()
     choose_folder()
-    tap("Child's name", timeout=60)
+    advance("Child's name")
+    tap("Child's name")
     shell("input", "text", "Upgrade")
     tap("Save")
     tap("Diaper", timeout=30)
@@ -220,10 +241,11 @@ def main(old_apk, new_apk, picture):
     launch()
     start_without_server()
     choose_folder()
-    if find("Load the copy?", timeout=30) is None:
-        show("no copy offered")
+    advance("Load the copy?")
     tap("Load", timeout=10)
     time.sleep(8)
+    # The welcome pages may follow; the child came with the copy.
+    advance("Now", "Diary", timeout=60)
     show("after loading")
     new = database("new app")
     for key in ("children", "events", "photos", "photo_files"):
