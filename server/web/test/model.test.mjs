@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, addSummaries, toCSV, csvCell, localStamp, showDoctor,
+  timeAgo, latestOf, runningOf, sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, addSummaries, toCSV, csvCell, localStamp, showDoctor, tempLevel, temperatures,
 } from "../static/js/model.js";
 
 const MIN = 60_000;
@@ -112,6 +112,8 @@ test("summary of a day: counts, clipped durations, ml and diapers", () => {
     dirty: 2,
     health: 1,
     pumpedMl: 0,
+    tempMax: null,
+    temps: 0,
   });
 });
 
@@ -399,4 +401,22 @@ test("chart, whole history: from the birth date, else the first record, else jus
 
 test("addSummaries adds every field", () => {
   assert.deepEqual(addSummaries({ feedings: 1, sleepMs: 2 }, { feedings: 3, sleepMs: 4 }), { feedings: 4, sleepMs: 6 });
+});
+
+test("a temperature measurement: its own record, not a health note; levels as in the app", () => {
+  const events = [
+    ev("health", DAY + 8 * H, DAY + 8 * H, { kind: "temperature", temperature_c: 36.6 }),
+    ev("health", DAY + 20 * H, DAY + 20 * H, { kind: "temperature", temperature_c: 38.2 }),
+    ev("health", DAY + 21 * H, DAY + 21 * H, { kind: "rash" }),
+    ev("health", DAY - 30 * H, DAY - 30 * H, { kind: "fever", temperature_c: 37.8 }),
+  ];
+  const s = summary(events, C, DAY, DAY + 24 * H, DAY + 23 * H);
+  assert.equal(s.health, 1, "only the rash is a health note");
+  assert.equal(s.temps, 2);
+  assert.equal(s.tempMax, 38.2);
+  assert.deepEqual(temperatures(events, C).map((r) => r.c), [37.8, 36.6, 38.2], "an older fever note with a number counts, oldest first");
+  assert.equal(tempLevel(36.6), "normal");
+  assert.equal(tempLevel(37.4), "normal");
+  assert.equal(tempLevel(37.5), "raised");
+  assert.equal(tempLevel(38.0), "fever");
 });

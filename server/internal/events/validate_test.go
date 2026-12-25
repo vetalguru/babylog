@@ -48,6 +48,7 @@ func validEvents() []Event {
 		ev("health", s, p(s), `{"kind":"fever","temperature_c":38.4,"note":"после прививки"}`),
 		ev("health", s, p(s), `{"kind":"other","temperature_c":34.0,"note":"`+strings.Repeat("я", 2000)+`"}`),
 		ev("health", s, p(s), `{"kind":"fever","temperature_c":43}`),
+		ev("health", s, p(s), `{"kind":"temperature","temperature_c":36.6}`),
 		ev("growth", s, p(s), `{"weight_g":3450,"length_mm":525,"head_mm":350}`),
 		ev("growth", s, p(s), `{"weight_g":300}`),
 		ev("growth", s, p(s), `{"length_mm":1300}`),
@@ -188,11 +189,12 @@ func invalidEvents() []invalidEvent {
 		{"vaccine long note", ev("vaccine", s, p(s), `{"name":"BCG","note":"`+strings.Repeat("я", 2001)+`"}`), "payload.note", "must be at most 2000 characters"},
 		{"vaccine unknown", ev("vaccine", s, p(s), `{"name":"BCG","date":"2026-12-22"}`), "payload.date", "unknown field"},
 		{"growth unknown", ev("growth", s, p(s), `{"weight_kg":3}`), "payload.weight_kg", "unknown field"},
-		{"health kind", ev("health", s, p(s), `{"kind":"headache"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, other"},
-		{"health no kind", ev("health", s, p(s), `{"note":"x"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, other"},
+		{"health kind", ev("health", s, p(s), `{"kind":"headache"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, temperature, other"},
+		{"health no kind", ev("health", s, p(s), `{"note":"x"}`), "payload.kind", "must be one of rash, fever, vomiting, cough, temperature, other"},
 		{"temp low", ev("health", s, p(s), `{"kind":"fever","temperature_c":33.9}`), "payload.temperature_c", "must be 34.0 to 43.0"},
 		{"temp high", ev("health", s, p(s), `{"kind":"fever","temperature_c":43.1}`), "payload.temperature_c", "must be 34.0 to 43.0"},
 		{"temp string", ev("health", s, p(s), `{"kind":"fever","temperature_c":"38"}`), "payload.temperature_c", "must be a number"},
+		{"measurement without number", ev("health", s, p(s), `{"kind":"temperature"}`), "payload.temperature_c", "is required for a temperature"},
 		{"note long", ev("health", s, p(s), `{"kind":"other","note":"`+strings.Repeat("я", 2001)+`"}`), "payload.note", "must be at most 2000 characters"},
 	}
 }

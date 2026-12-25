@@ -57,6 +57,8 @@ class DoctorReportTest {
         vaccines = listOf(ev("vaccine", now - 80 * day, """{"name":"BCG"}""")),
         health = listOf(
             ev("health", now - 3 * day, """{"kind":"fever","temperature_c":37.8,"note":"teething"}"""),
+            ev("health", now - 2 * day, """{"kind":"temperature","temperature_c":36.6}"""),
+            ev("health", now - day, """{"kind":"temperature","temperature_c":38.4}"""),
             ev("health", now - 40 * day, """{"kind":"rash","note":"old rash"}"""),
         ),
         medicines = listOf(
@@ -79,6 +81,7 @@ class DoctorReportTest {
                 "Child",
                 "Growth",
                 "Last 7 days, a day on average",
+                "Temperature, last 30 days",
                 "Health, last 30 days",
                 "Medicines, last 30 days",
                 "Vaccinations",
@@ -92,15 +95,20 @@ class DoctorReportTest {
         assertEquals(2, s[1].lines.size)
         // 1 feeding, 2 h of sleep and 1 wet diaper in the week: per day.
         assertEquals(listOf("Feedings: 0.1", "Sleep: 0.3 h", "Diapers: wet 0.1, dirty 0.0"), s[2].lines)
-        // Only the last 30 days, without deleted records.
-        assertEquals(1, s[3].lines.size)
-        assertTrue("teething" in s[3].lines[0], s[3].lines[0])
+        // Every reading counts (an older fever note too); the raised and high ones are listed, newest first.
+        assertEquals("Measurements: 3, highest 38.4 °C on 22 Dec 2026", s[3].lines[0])
+        assertEquals(3, s[3].lines.size)
+        assertTrue(s[3].lines[1].startsWith("22 Dec 2026 ") && s[3].lines[1].endsWith(": 38.4 °C, high"), s[3].lines[1])
+        assertTrue("37.8 °C" in s[3].lines[2], s[3].lines[2])
+        // Only the last 30 days, without deleted records; a measurement is not a health note.
         assertEquals(1, s[4].lines.size)
-        assertTrue("Vitamin D" in s[4].lines[0], s[4].lines[0])
-        assertTrue("BCG" in s[5].lines.single())
+        assertTrue("teething" in s[4].lines[0], s[4].lines[0])
+        assertEquals(1, s[5].lines.size)
+        assertTrue("Vitamin D" in s[5].lines[0], s[5].lines[0])
+        assertTrue("BCG" in s[6].lines.single())
         // The plan: the first six-in-one dose due since Dec 1, then where it comes from.
-        assertEquals("DTaP-IPV-Hib-HepB, dose 1: due since 1 Dec 2026", s[6].lines[0])
-        assertTrue(s[6].lines.last().startsWith("Ukraine's vaccination calendar: "))
+        assertEquals("DTaP-IPV-Hib-HepB, dose 1: due since 1 Dec 2026", s[7].lines[0])
+        assertTrue(s[7].lines.last().startsWith("Ukraine's vaccination calendar: "))
         assertEquals("Sofiia, report of 23 Dec 2026", DoctorReport.title(res, child, now, kyiv, Locale.UK))
     }
 

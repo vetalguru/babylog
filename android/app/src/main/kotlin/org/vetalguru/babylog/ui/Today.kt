@@ -56,6 +56,7 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.StoolColor
+import org.vetalguru.babylog.record.Temperature
 import org.vetalguru.babylog.record.When
 
 private const val MIN = 60_000L
@@ -118,11 +119,7 @@ fun describe(res: Resources, e: Event): String {
             p.str("color")?.let { c -> stoolColors[c]?.let { res.getString(it) } },
         ).joinToString(", ")
 
-        "health" -> buildList {
-            add(res.getString(healthKinds.firstOrNull { it.first == p.str("kind") }?.second ?: R.string.health_other))
-            p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { add(String.format(Locale.ROOT, "%.1f °C", it)) }
-            p.str("note")?.let { add(it) }
-        }.joinToString(", ")
+        "health" -> healthText(res, p)
 
         "growth" -> buildList {
             p["weight_g"]?.jsonPrimitive?.intOrNull?.let { add(res.getString(R.string.desc_growth_weight, it)) }
@@ -140,6 +137,21 @@ fun describe(res: Resources, e: Event): String {
 
         else -> res.getString(typeTitle(e.type))
     }
+}
+
+/** A health record: a measurement as the number and what it means, a symptom with its temperature and note. */
+private fun healthText(res: Resources, p: JsonObject): String {
+    val locale = res.configuration.locales[0]
+    val celsius = p["temperature_c"]?.jsonPrimitive?.doubleOrNull
+    if (p.str("kind") == Temperature.KIND && celsius != null) {
+        val what = Temperature.text(celsius, locale) + ", " + res.getString(levelRes(Temperature.level(celsius)))
+        return listOfNotNull(what, p.str("note")).joinToString(", ")
+    }
+    return buildList {
+        add(res.getString(healthKinds.firstOrNull { it.first == p.str("kind") }?.second ?: R.string.health_other))
+        celsius?.let { add(Temperature.text(it, locale)) }
+        p.str("note")?.let { add(it) }
+    }.joinToString(", ")
 }
 
 private fun pumpingText(res: Resources, p: JsonObject): String = listOfNotNull(
@@ -170,6 +182,9 @@ val healthKinds = listOf(
     "cough" to R.string.health_cough,
     "other" to R.string.health_other,
 )
+
+/** A record's title: a temperature measurement is "Temperature", not a health note. */
+fun titleOf(e: Event): Int = if (Temperature.isMeasurement(e)) R.string.now_temperature else typeTitle(e.type)
 
 fun typeTitle(type: String): Int = when (type) {
     "feeding" -> R.string.now_feeding
@@ -242,7 +257,7 @@ fun TodayCard(
                     )
                     Text(time, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(typeTitle(e.type)), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(titleOf(e)), style = MaterialTheme.typography.bodyLarge)
                         if (e.type != "sleep" && e.type != "walk") {
                             Text(describe(res, e), style = MaterialTheme.typography.bodySmall)
                         }
@@ -343,7 +358,7 @@ fun EditEventDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isNew) R.string.add_title else R.string.edit_title, stringResource(typeTitle(event.type)))) },
+        title = { Text(stringResource(if (isNew) R.string.add_title else R.string.edit_title, stringResource(titleOf(event)))) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (isNew) {
@@ -393,7 +408,7 @@ fun EditEventDialog(
 
                     null -> When.overlaps(event.type, event.id, start, end, others, timeNow).firstOrNull()?.let { o ->
                         Text(
-                            stringResource(R.string.edit_overlap, stringResource(typeTitle(o.type)), hhmm(o.startedAt, zone)),
+                            stringResource(R.string.edit_overlap, stringResource(titleOf(o)), hhmm(o.startedAt, zone)),
                             color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.testTag("edit_overlap"),
                         )
@@ -454,6 +469,13 @@ fun EditEventDialog(
                         label = { Text(stringResource(R.string.solid_food)) },
                         modifier = Modifier.testTag("edit_food"),
                     )
+
+                    event.type == "health" && healthKind == Temperature.KIND -> {
+                        TemperatureStepper(Temperature.parse(temp) ?: Temperature.USUAL) {
+                            temp = String.format(Locale.ROOT, "%.1f", it)
+                        }
+                        OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
+                    }
 
                     event.type == "health" -> {
                         for (row in healthKinds.chunked(3)) {

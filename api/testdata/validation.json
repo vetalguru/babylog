@@ -198,6 +198,20 @@
         "ended_at": 1797962400000,
         "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
         "payload": {
+          "kind": "temperature",
+          "temperature_c": 36.6
+        },
+        "started_at": 1797962400000,
+        "type": "health",
+        "updated_at": 1797969600000
+      },
+      {
+        "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+        "deleted": false,
+        "device_id": "s26",
+        "ended_at": 1797962400000,
+        "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+        "payload": {
           "weight_g": 3450,
           "length_mm": 525,
           "head_mm": 350
@@ -1937,7 +1951,7 @@
           "updated_at": 1797969600000
         },
         "field": "payload.kind",
-        "message": "must be one of rash, fever, vomiting, cough, other"
+        "message": "must be one of rash, fever, vomiting, cough, temperature, other"
       },
       {
         "name": "health no kind",
@@ -1955,7 +1969,7 @@
           "updated_at": 1797969600000
         },
         "field": "payload.kind",
-        "message": "must be one of rash, fever, vomiting, cough, other"
+        "message": "must be one of rash, fever, vomiting, cough, temperature, other"
       },
       {
         "name": "temp low",
@@ -2013,6 +2027,24 @@
         },
         "field": "payload.temperature_c",
         "message": "must be a number"
+      },
+      {
+        "name": "measurement without number",
+        "record": {
+          "child_id": "5f6e7d8c-9b0a-4c1d-8e2f-3a4b5c6d7e8f",
+          "deleted": false,
+          "device_id": "s26",
+          "ended_at": 1797962400000,
+          "id": "0b8a4c52-3e1f-4f7a-9d2e-1c5b6a7d8e9f",
+          "payload": {
+            "kind": "temperature"
+          },
+          "started_at": 1797962400000,
+          "type": "health",
+          "updated_at": 1797969600000
+        },
+        "field": "payload.temperature_c",
+        "message": "is required for a temperature"
       },
       {
         "name": "note long",

@@ -36,7 +36,20 @@ object DayReport {
         lines += res.getString(R.string.report_diapers, summary.diapers, summary.wet, summary.dirty)
         if (summary.walkMs > 0) lines += res.getString(R.string.report_walks, durationText(res, summary.walkMs))
         val inOrder = events.filter { !it.deleted }.sortedWith(compareBy({ it.startedAt }, { it.id }))
-        val health = inOrder.filter { it.type == "health" }
+        val temps = Temperature.readings(inOrder.filter(Temperature::isMeasurement))
+        if (temps.isNotEmpty()) {
+            lines += res.getString(R.string.report_temperature) + " " + temps.joinToString(", ") {
+                "${hhmm.format(Instant.ofEpochMilli(it.at))} ${Temperature.text(it.celsius, locale)}" +
+                    if (Temperature.level(it.celsius) ==
+                        Temperature.Level.NORMAL
+                    ) {
+                        ""
+                    } else {
+                        " (${res.getString(org.vetalguru.babylog.ui.levelRes(Temperature.level(it.celsius)))})"
+                    }
+            }
+        }
+        val health = inOrder.filter { it.type == "health" && !Temperature.isMeasurement(it) }
         if (health.isNotEmpty()) {
             lines += ""
             lines += res.getString(R.string.report_health)
@@ -52,7 +65,7 @@ object DayReport {
             }
             val what = when (e.type) {
                 "sleep", "walk" -> res.getString(org.vetalguru.babylog.ui.typeTitle(e.type))
-                else -> "${res.getString(org.vetalguru.babylog.ui.typeTitle(e.type))}: ${describe(res, e)}"
+                else -> "${res.getString(org.vetalguru.babylog.ui.titleOf(e))}: ${describe(res, e)}"
             }
             val dur = e.endedAt?.takeIf { it > e.startedAt }?.let { ", ${durationText(res, it - e.startedAt)}" } ?: ""
             lines += "$time $what$dur"
