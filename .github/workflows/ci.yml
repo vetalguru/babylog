@@ -498,7 +498,7 @@ jobs:
     # The update a parent does: the previous release and this build are
     # signed with different debug keys (as published until a release key
     # exists), so it goes copy, uninstall, install, load the copy.
-    name: "Upgrade: previous release → this build (Android ${{ matrix.api }})"
+    name: "Upgrade: release -${{ matrix.back }} → this build (Android ${{ matrix.api }})"
     needs: detect
     if: needs.detect.outputs.android == 'true'
     runs-on: ubuntu-24.04
@@ -507,16 +507,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - api: 28  # minSdk, Android 9
-            target: default
-          - api: 35  # Android 15
-            target: google_apis
+          - { api: 28, target: default, back: 1 }      # minSdk, Android 9
+          - { api: 35, target: google_apis, back: 1 }  # Android 15
+          - { api: 35, target: google_apis, back: 2 }
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # The release [back] versions before this one; from 0.5.0 on (the first with the automatic copy).
+      - name: Which release
+        id: pick
+        env:
+          BACK: ${{ matrix.back }}
+        run: |
+          tag=$(git tag -l 'v*' --sort=-v:refname | grep -vx "v$(cat VERSION)" | sed -n "${BACK}p")
+          if [ -n "$tag" ] && [ "$(printf '%s\nv0.5.0\n' "$tag" | sort -V | head -1)" = "v0.5.0" ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "From $tag to $(cat VERSION)"
+          else
+            echo "No release $BACK back from 0.5.0 on (${tag:-none}): nothing to check"
+          fi
+
       - name: Enable KVM for the emulator
+        if: steps.pick.outputs.tag != ''
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -524,11 +538,14 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - uses: ./.github/actions/setup-android
+        if: steps.pick.outputs.tag != ''
 
-      - name: Build this version and the previous release, each signed with its own throwaway key
+      - name: Build this version and the earlier release, each signed with its own throwaway key
+        if: steps.pick.outputs.tag != ''
+        env:
+          PREV: ${{ steps.pick.outputs.tag }}
         run: |
-          prev=$(git tag -l 'v*' --sort=-v:refname | grep -vx "v$(cat VERSION)" | head -1)
-          echo "Previous release: $prev, this build: $(cat VERSION)"
+          prev="$PREV"
           (cd android && ./gradlew assembleDebug)
           cp android/app/build/outputs/apk/debug/*.apk /tmp/new.apk
           git worktree add /tmp/old "$prev"
@@ -545,6 +562,7 @@ jobs:
           python3 .github/scripts/upgrade_e2e.py --picture /tmp/picture.png
 
       - name: Update on the emulator and check every record
+        if: steps.pick.outputs.tag != ''
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

@@ -315,6 +315,11 @@ def main(old_apk, new_apk, picture):
     after = copies()
     own = [n for n in after.split() if n.startswith("babylog-auto-") and n not in listing.split()]
     print(f"the new app's copies: {own}")
+    # The copy keeps its name (0.6.0 got "….json.gz.json" from the file provider), and nothing changed since
+    # the copy after loading, so "Save now" wrote no second one.
+    assert own, "the new app saved no copy"
+    assert all(n.endswith(".json.gz") for n in own), f"a copy's name was changed by the folder: {own}"
+    assert len(own) == 1, f"a copy was written with nothing changed: {own}"
     for line in listing.split():
         if line.startswith("babylog-auto-"):
             assert line in after, f"the old copy {line} is gone"
