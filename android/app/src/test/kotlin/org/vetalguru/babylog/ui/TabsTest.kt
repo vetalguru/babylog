@@ -182,7 +182,7 @@ class TabsTest {
         seed()
         showScreen()
         compose.waitForTag("since_temperature")
-        compose.onNodeWithTag("since_temperature_since").assertTextEquals("not yet")
+        compose.onNodeWithTag("since_temperature_since", useUnmergedTree = true).assertTextEquals("not yet")
         compose.onNodeWithTag("since_temperature").tapAction()
         compose.waitForTag("temp_plus")
         // It starts at the usual 36.6, which reads as normal, not as an illness.

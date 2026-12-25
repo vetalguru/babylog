@@ -144,11 +144,7 @@ private fun healthText(res: Resources, p: JsonObject): String {
     val locale = res.configuration.locales[0]
     val celsius = p["temperature_c"]?.jsonPrimitive?.doubleOrNull
     if (p.str("kind") == Temperature.KIND && celsius != null) {
-        val what = res.getString(
-            R.string.desc_temperature,
-            Temperature.text(celsius, locale),
-            res.getString(levelRes(Temperature.level(celsius))),
-        )
+        val what = Temperature.text(celsius, locale) + ", " + res.getString(levelRes(Temperature.level(celsius)))
         return listOfNotNull(what, p.str("note")).joinToString(", ")
     }
     return buildList {
