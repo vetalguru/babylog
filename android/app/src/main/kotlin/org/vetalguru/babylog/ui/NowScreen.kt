@@ -1,7 +1,11 @@
 package org.vetalguru.babylog.ui
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -93,11 +97,13 @@ import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.When
 import org.vetalguru.babylog.record.WhoGrowth
+import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.report.DoctorPdf
 import org.vetalguru.babylog.report.DoctorReport
 import org.vetalguru.babylog.settings.Language
+import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.ThemeMode
 
 /** What the "now" screen shows; read from the phone's database. */
@@ -124,6 +130,9 @@ data class NowState(
     val percentiles: Map<WhoGrowth.Indicator, Double> = emptyMap(),
     /** Every temperature measured, oldest first. */
     val temperatures: List<Temperature.Reading> = emptyList(),
+    /** The growth measurements and the medicines given, newest first, to open and fix. */
+    val growthRecords: List<Event> = emptyList(),
+    val medicines: List<Event> = emptyList(),
 )
 
 suspend fun loadNow(
@@ -162,6 +171,8 @@ suspend fun loadNow(
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
         WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
         temperatures,
+        growthEvents.filter { !it.deleted }.sortedByDescending { it.startedAt },
+        store.ofType(child.id, "medicine").filter { !it.deleted }.sortedByDescending { it.startedAt },
     )
 }
 
@@ -234,6 +245,18 @@ fun NowScreen(
             delay(30_000)
         }
     }
+    // A running timer shows in the notification shade with a Stop button; Android 13+ asks first, once, at the first timer.
+    val context0 = LocalContext.current
+    var notificationsOff by remember { mutableStateOf(!FeedingReminder.allowed(context0)) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> notificationsOff = !ok }
+    fun timerStarting() {
+        val settings = Settings(context0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && notificationsOff && !settings.timerNotificationsAsked) {
+            settings.timerNotificationsAsked = true
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     fun act(block: suspend () -> Unit) {
         scope.launch {
             problem = try {
@@ -241,7 +264,7 @@ fun NowScreen(
                 onChanged()
                 null
             } catch (e: InvalidRecordException) {
-                "${e.error.field}: ${e.error.message}"
+                problemText(res, e.error)
             }
             refresh()
         }
@@ -295,6 +318,14 @@ fun NowScreen(
                 Tab.NOW -> {
                     backupWarning(tick, localOnly)?.let { BackupWarning(wide, stringResource(it)) { tab = Tab.MORE } }
                     for (r in s.running) RunningBanner(wide, r, tick) { act { recorder.stop(r) } }
+                    if (s.running.isNotEmpty() && notificationsOff && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Text(
+                            stringResource(R.string.timer_no_notifications),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = wide.testTag("timer_no_notifications"),
+                        )
+                    }
                     @Composable
                     fun tile(m: Modifier, type: String, action: Action, onClick: () -> Unit) {
                         val running = s.running.firstOrNull { it.type == type }
@@ -316,6 +347,7 @@ fun NowScreen(
                     }
                     fun toggle(type: String, start: suspend () -> Unit) {
                         val running = s.running.firstOrNull { it.type == type }
+                        if (running == null) timerStarting()
                         act { if (running != null) recorder.stop(running) else start() }
                     }
                     Row(wide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -393,6 +425,7 @@ fun NowScreen(
                                 EmptyHint(wide, R.string.hint_growth, "hint_growth", Action.GROWTH)
                             } else {
                                 GrowthCard(wide, s.growth, zone, s.percentiles)
+                                RecordList(wide, R.string.growth_history, s.growthRecords, zone, "growth_list") { editing = it }
                                 if (child.sex == null || child.birthDate == null) {
                                     EmptyHint(wide, R.string.hint_growth_who, "hint_growth_who", Action.GROWTH)
                                 }
@@ -414,7 +447,8 @@ fun NowScreen(
                             if (child.birthDate == null) EmptyHint(wide, R.string.hint_plan, "hint_plan", Action.HEALTH)
                             if (s.plan.isNotEmpty()) {
                                 VaccinePlanCard(wide, s.plan) { dose ->
-                                    act { recorder.vaccine(child.id, dose.series.code, dose.number, null) }
+                                    // Often given in the maternity hospital days ago: the form opens on now, with the date to move.
+                                    draft = vaccineDraft(child.id, dose.series.code, dose.number, now())
                                 }
                             }
                             if (s.vaccines.isNotEmpty()) VaccinesCard(wide, s.vaccines, zone) { editing = it }
@@ -428,6 +462,7 @@ fun NowScreen(
                             s.lastMedicine?.let {
                                 Text(stringResource(R.string.health_last_medicine, it), modifier = Modifier.testTag("last_medicine"))
                             }
+                            RecordList(wide, R.string.medicine_history, s.medicines, zone, "medicine_list") { editing = it }
                             MedicineReminderSettings(wide)
                         }
 
@@ -602,8 +637,16 @@ fun NowScreen(
                     onDismiss = { dialog = null },
                 ) { pick ->
                     dialog = when (pick) {
-                        "breast_left" -> null.also { act { recorder.startBreast(child.id, Recorder.Side.LEFT) } }
-                        "breast_right" -> null.also { act { recorder.startBreast(child.id, Recorder.Side.RIGHT) } }
+                        "breast_left" -> null.also {
+                            timerStarting()
+                            act { recorder.startBreast(child.id, Recorder.Side.LEFT) }
+                        }
+
+                        "breast_right" -> null.also {
+                            timerStarting()
+                            act { recorder.startBreast(child.id, Recorder.Side.RIGHT) }
+                        }
+
                         else -> pick
                     }
                 }
