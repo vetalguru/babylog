@@ -68,7 +68,9 @@ class TabsTest {
     @Before
     fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ -> queries.add("${Thread.currentThread().name}: ${sql.take(90)}") }, Runnable::run)
+            .build()
         store = LocalStore(db) { now }
     }
 
@@ -81,6 +83,7 @@ class TabsTest {
     private var n = 0
     private val effectsStarted = java.util.concurrent.atomic.AtomicInteger()
     private val effectTicks = java.util.concurrent.atomic.AtomicInteger()
+    private val queries = java.util.concurrent.ConcurrentLinkedDeque<String>()
 
     private fun ev(type: String, at: Long, payload: String) = Event(
         id = "00000000-0000-4000-8000-%012d".format(++n),
@@ -140,6 +143,7 @@ class TabsTest {
         compose.mainClock.advanceTimeByFrame()
         runCatching { compose.waitForIdle() }
         val afterLooper = runCatching(done).getOrDefault(false)
+        queries.add("---- the wait ran out here; what follows is the test's own direct load ----")
         // Does the database answer the same load right now, outside the screen?
         val t0 = System.nanoTime()
         val direct = runCatching {
@@ -157,10 +161,12 @@ class TabsTest {
         runCatching { compose.waitForIdle() }
         val afterRefresh = runCatching(done).getOrDefault(false)
         val ticksAfter = effectTicks.get()
+        val log = queries.toList()
+        val queryLog = "STALL-QUERIES ${log.size} in all; the last ones:\n" + log.takeLast(25).joinToString("\n") { "STALL-Q $it" }
         val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
         return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
             "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh (probe ticks then $ticksAfter); roots: $title; " +
-            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$threads"
+            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$queryLog\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

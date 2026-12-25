@@ -39,7 +39,7 @@ jobs:
               echo "run $run: FAILED"
               grep -E -A3 " FAILED$|^e: " /tmp/run-$run.log | cut -c1-300 | head -30
               awk '/waited 120 s/{p=1} p&&/Text =|Tag:/{print} /STALL main/{p=0}' /tmp/run-$run.log | cut -c1-160 | head -30
-              grep -E "STALL" /tmp/run-$run.log | grep -vE "STALL-THREAD (Signal Dispatcher|Finalizer|Reference Handler|Common-Cleaner|Notification Thread)" | cut -c1-700 | head -120
+              grep -E "STALL" /tmp/run-$run.log | grep -vE "STALL-THREAD (Signal Dispatcher|Finalizer|Reference Handler|Common-Cleaner|Notification Thread)" | grep -v "STALL-THREAD" | cut -c1-400 | head -80
             fi
           done
           pkill yes || true
