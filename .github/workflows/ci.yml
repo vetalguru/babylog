@@ -417,6 +417,14 @@ jobs:
       - uses: ./.github/actions/setup-android
       - run: ./gradlew testDebugUnitTest -PtestLevel=integration
         working-directory: android
+      # Pictures of the main screens and dialogs (ScreenshotsTest), to look at a change.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: android/app/build/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -169,6 +169,27 @@ class TabsTest {
     }
 
     @Test
+    fun aForgottenRecordGoesInFromTheNowTabAndTheDiary() {
+        seed()
+        showScreen()
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("btn_add_past").tapAction()
+        compose.waitForTag("add_diaper")
+        compose.onNodeWithTag("add_diaper").tapAction()
+        compose.waitForTag("add_ago_20")
+        compose.onNodeWithTag("add_ago_20").tapAction()
+        compose.onNodeWithTag("edit_save").tapAction()
+        compose.waitForTrue {
+            runBlocking { store.day(anna.id, now - day, now + day) }.any { it.type == "diaper" && it.startedAt == now - 20 * 60_000L }
+        }
+        compose.onNodeWithTag("tab_diary").performClick()
+        compose.waitForTag("diary_add")
+        compose.onNodeWithTag("diary_add").tapAction()
+        compose.waitForTag("add_growth")
+        compose.onNodeWithTag("add_when_date").assertExists()
+    }
+
+    @Test
     fun theBarHasFiveTabsAndEachShowsItsOwnPart() {
         seed()
         var signedOut = 0

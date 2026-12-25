@@ -338,4 +338,18 @@
     <string name="auto_drop">В последней копии записей намного меньше, чем в предыдущей (%2$d вместо %1$d). Полная копия осталась в папке.</string>
     <string name="auto_drop_ok">Это я удалил</string>
     <string name="warn_drop">Записей стало намного меньше, чем в прошлой копии. Подробности в Ещё → Данные.</string>
+    <string name="add_title">Новая запись: %1$s</string>
+    <string name="add_ago">Было</string>
+    <string name="add_now">Сейчас</string>
+    <string name="add_min_ago">%1$d мин назад</string>
+    <string name="edit_end_before_start">Конец раньше начала.</string>
+    <string name="edit_in_future">Время ещё не наступило.</string>
+    <string name="edit_overlap">Пересекается с другой записью: %1$s в %2$s. Сохранить всё равно можно.</string>
+    <string name="edit_resume">Продолжить таймер</string>
+    <string name="add_breast">Грудь</string>
+    <string name="add_record">Добавить запись</string>
+    <string name="add_when">Когда</string>
+    <string name="add_what">Что</string>
+    <string name="add_past">+ Добавить забытую запись</string>
+    <string name="edit_set_end">Указать, когда закончилось</string>
 </resources>

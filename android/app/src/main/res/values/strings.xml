@@ -339,4 +339,18 @@
     <string name="auto_drop">The last copy holds far fewer records than the one before (%2$d instead of %1$d). The fuller copy stays in the folder.</string>
     <string name="auto_drop_ok">I deleted them myself</string>
     <string name="warn_drop">Far fewer records than in the last copy. See More → Data.</string>
+    <string name="add_title">New: %1$s</string>
+    <string name="add_ago">It was</string>
+    <string name="add_now">Now</string>
+    <string name="add_min_ago">%1$d min ago</string>
+    <string name="edit_end_before_start">The end is before the start.</string>
+    <string name="edit_in_future">The time is in the future.</string>
+    <string name="edit_overlap">Overlaps another record: %1$s at %2$s. You can still save it.</string>
+    <string name="edit_resume">Continue the timer</string>
+    <string name="add_breast">Breast</string>
+    <string name="add_record">Add a record</string>
+    <string name="add_when">When</string>
+    <string name="add_what">What</string>
+    <string name="add_past">+ Add a record I forgot</string>
+    <string name="edit_set_end">Set when it ended</string>
 </resources>
