@@ -304,7 +304,7 @@
     <string name="more_data">Data</string>
     <string name="backup_title">Copy of the data</string>
     <string name="backup_hint">Children, records and contacts in one file, photos not included. Load it to bring the records back.</string>
-    <string name="backup_hint_local">Without a server this phone holds the only copy. Save one to a file now and then, and always before installing a new version.</string>
+    <string name="backup_hint_local">Without a server this phone holds the only copy. The automatic copy below keeps one in a folder by itself; here you can also save one to a file by hand.</string>
     <string name="backup_save">Save a copy</string>
     <string name="backup_load">Load a copy</string>
     <string name="backup_saved">Saved: %1$d records.</string>
@@ -316,4 +316,24 @@
     <string name="local_connect">Connect a server</string>
     <string name="child_merge">Merge %1$s into another child</string>
     <string name="child_merge_title">Move all records of %1$s to:</string>
+    <string name="auto_title">Automatic copy</string>
+    <string name="auto_hint">The app saves a copy by itself into a folder on the phone, a minute after each change, photos included. The folder stays after the app is removed, so a new install can load the copy.</string>
+    <string name="auto_pick">Choose a folder</string>
+    <string name="auto_change">Change folder</string>
+    <string name="auto_folder">Folder: %1$s</string>
+    <string name="auto_last">Last copy: %1$s</string>
+    <string name="auto_never">No copy yet.</string>
+    <string name="auto_failed">The last copy failed (%1$s). If the folder was moved or deleted, choose it again.</string>
+    <string name="auto_save_now">Save now</string>
+    <string name="auto_restore">Load the newest copy</string>
+    <string name="auto_none_found">There are no copies in this folder.</string>
+    <string name="setup_title">Where to keep the copies?</string>
+    <string name="setup_text">Without a server the records live only on this phone. Choose a folder, for example make a folder babylog in Documents, and the app will save a copy there by itself. If the folder already has copies, you can load the newest one.</string>
+    <string name="setup_later">Later</string>
+    <string name="found_title">Load the copy?</string>
+    <string name="found_text">Found a copy from %1$s: children %2$d, records %3$d, photos %4$d. It is merged with what is on the phone.</string>
+    <string name="found_load">Load</string>
+    <string name="found_skip">Don\'t load</string>
+    <string name="warn_no_folder">Copies are not being saved. Choose a folder in More → Data.</string>
+    <string name="warn_failed">The automatic copy failed. Open More → Data.</string>
 </resources>

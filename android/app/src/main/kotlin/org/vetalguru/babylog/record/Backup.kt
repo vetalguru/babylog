@@ -9,12 +9,17 @@ import org.vetalguru.babylog.data.BackupStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.Photo
 
 /**
- * A copy of everything on the phone in one JSON file: children, records and
- * contacts, deleted ones too, in the same form the server uses. Photos stay
- * out (they are files of their own). Without a server this file is the only
- * second copy, and the way to carry the records to a new install.
+ * A copy of everything on the phone in one JSON file: children, records,
+ * contacts and photo records, deleted ones too, in the same form the server
+ * uses. The photo files themselves are not in it: the automatic copy keeps
+ * them next to it (photos/<sha256>.jpg). Without a server this file is the
+ * only second copy, and the way to carry the records to a new install.
+ *
+ * Version 1 since 0.4.0; [photos] came in 0.5.0 and is optional, so a 0.4.0
+ * file reads as one without photos, and 0.4.0 skips the field.
  */
 @Serializable
 data class BackupFile(
@@ -24,6 +29,7 @@ data class BackupFile(
     val children: List<Child> = emptyList(),
     val events: List<Event> = emptyList(),
     val contacts: List<Contact> = emptyList(),
+    val photos: List<Photo> = emptyList(),
 )
 
 object Backup {
@@ -41,8 +47,8 @@ object Backup {
     class NotABackup(message: String) : Exception(message)
 
     suspend fun export(store: BackupStore, now: Long): BackupFile {
-        val (children, events, contacts) = store.everything()
-        return BackupFile(exportedAt = now, children = children, events = events, contacts = contacts)
+        val all = store.everything()
+        return BackupFile(exportedAt = now, children = all.children, events = all.events, contacts = all.contacts, photos = all.photos)
     }
 
     fun encode(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
@@ -57,8 +63,9 @@ object Backup {
         throw NotABackup(problem)
     }
 
-    suspend fun restore(store: BackupStore, file: BackupFile): BackupStore.Restored =
-        store.restore(file.children, file.events, file.contacts)
+    /** Restores [file]; a photo record goes in only if [hasFile] says the phone holds its file. */
+    suspend fun restore(store: BackupStore, file: BackupFile, hasFile: (String) -> Boolean): BackupStore.Restored =
+        store.restore(file.children, file.events, file.contacts, file.photos, hasFile)
 
     /** The file's suggested name: babylog-2026-12-25.json, by the phone's date. */
     fun fileName(now: Long, zone: ZoneId): String = "babylog-${Instant.ofEpochMilli(now).atZone(zone).toLocalDate()}.json"

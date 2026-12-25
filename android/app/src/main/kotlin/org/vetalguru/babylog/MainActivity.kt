@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import org.vetalguru.babylog.backup.AutoBackupWorker
+import org.vetalguru.babylog.backup.BackupPrefs
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Rules
@@ -24,6 +26,7 @@ import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
 import org.vetalguru.babylog.sync.SyncWorker
 import org.vetalguru.babylog.ui.BabylogTheme
+import org.vetalguru.babylog.ui.BackupSetupScreen
 import org.vetalguru.babylog.ui.NowScreen
 import org.vetalguru.babylog.ui.SignInScreen
 import org.vetalguru.babylog.widget.BabyWidget
@@ -54,6 +57,8 @@ class MainActivity : ComponentActivity() {
             FeedingReminder.reschedule(applicationContext)
             MedicineReminder.reschedule(applicationContext)
             VaccineReminder.reschedule(applicationContext)
+            // The automatic copy, if a folder was picked: a minute after the change.
+            AutoBackupWorker.soon(applicationContext)
             if (settings.session == null) return
             SyncWorker.schedulePeriodic(applicationContext)
             SyncWorker.syncSoon(applicationContext)
@@ -83,6 +88,8 @@ private fun App(
     var childId by remember { mutableStateOf(settings.currentChildId) }
     var localOnly by remember { mutableStateOf(settings.localOnly) }
     var connecting by remember { mutableStateOf(false) }
+    val backupPrefs = remember { BackupPrefs(app) }
+    var backupAsked by remember { mutableStateOf(backupPrefs.asked || backupPrefs.folder != null) }
     var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
     // The WHO growth tables, when the build has them (third_party/who-growth).
     val who = remember { WhoGrowth.load { name -> runCatching { app.assets.open(name) }.getOrNull() } }
@@ -109,6 +116,12 @@ private fun App(
                 localOnly = false
                 connecting = false
                 session = settings.session
+                syncNow()
+            }
+        } else if (s == null && !backupAsked) {
+            // Without a server: where the copies go, and the newest one loaded after a new install.
+            BackupSetupScreen {
+                backupAsked = true
                 syncNow()
             }
         } else {

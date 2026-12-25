@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.data.BackupStore
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.photos.PhotoFiles
 import org.vetalguru.babylog.record.Backup
 
 /** Writes a copy of everything to a file the person picks; the count of records written. */
@@ -49,7 +50,8 @@ suspend fun loadBackup(context: Context, uri: Uri, store: LocalStore): BackupSto
     val text = withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: throw IOException("can't read")
     }
-    return Backup.restore(store.backups(), Backup.decode(text))
+    // A copy saved by hand carries no photo files: a photo goes in only if its file is already here.
+    return Backup.restore(store.backups(), Backup.decode(text), PhotoFiles.of(context)::has)
 }
 
 /**

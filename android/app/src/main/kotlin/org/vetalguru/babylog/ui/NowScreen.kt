@@ -63,6 +63,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.vetalguru.babylog.R
+import org.vetalguru.babylog.backup.BackupPrefs
 import org.vetalguru.babylog.contacts.ContactDialog
 import org.vetalguru.babylog.contacts.ContactsCard
 import org.vetalguru.babylog.data.InvalidRecordException
@@ -271,6 +272,7 @@ fun NowScreen(
             val context = LocalContext.current
             when (tab) {
                 Tab.NOW -> {
+                    backupWarning(tick, localOnly)?.let { BackupWarning(wide, stringResource(it)) { tab = Tab.MORE } }
                     for (r in s.running) RunningBanner(wide, r, tick) { act { recorder.stop(r) } }
                     @Composable
                     fun tile(m: Modifier, type: String, action: Action, onClick: () -> Unit) {
@@ -448,6 +450,7 @@ fun NowScreen(
                     ThemeSettings(wide, themeMode, redNight, onTheme)
                     SectionTitle(wide, R.string.more_data)
                     BackupCard(wide, store, now, zone, localOnly) { scope.launch { refresh() } }
+                    AutoBackupCard(wide, zone) { scope.launch { refresh() } }
                     SectionTitle(wide, R.string.more_account)
                     if (localOnly) {
                         LocalOnlyCard(wide, onConnectServer)
@@ -661,6 +664,20 @@ private fun SectionTitle(modifier: Modifier, label: Int) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(top = 8.dp),
     )
+}
+
+/** The warning for the Now tab when copies are not being saved; read again each [tick]. */
+@Composable
+private fun backupWarning(tick: Long, localOnly: Boolean): Int? {
+    val context = LocalContext.current
+    val prefs = remember { BackupPrefs(context) }
+    return tick.let {
+        when {
+            prefs.folder != null && prefs.problem != null -> R.string.warn_failed
+            localOnly && prefs.folder == null -> R.string.warn_no_folder
+            else -> null
+        }
+    }
 }
 
 /** The screen's five parts, in the order of the bottom bar. */

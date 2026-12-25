@@ -14,4 +14,7 @@ interface BackupDao {
 
     @Query("SELECT * FROM contacts ORDER BY id")
     suspend fun allContacts(): List<ContactEntity>
+
+    @Query("SELECT * FROM photos ORDER BY takenAt, id")
+    suspend fun allPhotos(): List<PhotoEntity>
 }

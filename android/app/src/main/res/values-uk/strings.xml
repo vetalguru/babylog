@@ -303,7 +303,7 @@
     <string name="more_data">Дані</string>
     <string name="backup_title">Копія даних</string>
     <string name="backup_hint">Діти, записи й контакти в одному файлі, без фото. Завантажте його, щоб повернути записи.</string>
-    <string name="backup_hint_local">Без сервера єдина копія лише на цьому телефоні. Зберігайте копію у файл час від часу й обовʼязково перед встановленням нової версії.</string>
+    <string name="backup_hint_local">Без сервера єдина копія лише на цьому телефоні. Автокопія нижче сама зберігає її в теці; тут можна зберегти копію у файл вручну.</string>
     <string name="backup_save">Зберегти копію</string>
     <string name="backup_load">Завантажити копію</string>
     <string name="backup_saved">Збережено записів: %1$d.</string>
@@ -315,4 +315,24 @@
     <string name="local_connect">Підключити сервер</string>
     <string name="child_merge">Обʼєднати %1$s з іншою дитиною</string>
     <string name="child_merge_title">Перенести всі записи %1$s до:</string>
+    <string name="auto_title">Автокопія</string>
+    <string name="auto_hint">Застосунок сам зберігає копію в теку на телефоні через хвилину після кожної зміни, разом із фото. Тека лишається після видалення застосунку, і нове встановлення завантажить копію з неї.</string>
+    <string name="auto_pick">Вибрати теку</string>
+    <string name="auto_change">Змінити теку</string>
+    <string name="auto_folder">Тека: %1$s</string>
+    <string name="auto_last">Остання копія: %1$s</string>
+    <string name="auto_never">Копії ще немає.</string>
+    <string name="auto_failed">Остання копія не збереглася (%1$s). Якщо теку перенесли або видалили, виберіть її знову.</string>
+    <string name="auto_save_now">Зберегти зараз</string>
+    <string name="auto_restore">Завантажити останню копію</string>
+    <string name="auto_none_found">У цій теці немає копій.</string>
+    <string name="setup_title">Де зберігати копії?</string>
+    <string name="setup_text">Без сервера записи є лише на цьому телефоні. Виберіть теку, наприклад створіть теку babylog у Documents, і застосунок сам зберігатиме туди копію. Якщо в теці вже є копії, можна завантажити останню.</string>
+    <string name="setup_later">Пізніше</string>
+    <string name="found_title">Завантажити копію?</string>
+    <string name="found_text">Знайшлася копія від %1$s: дітей %2$d, записів %3$d, фото %4$d. Вона обʼєднається з тим, що є на телефоні.</string>
+    <string name="found_load">Завантажити</string>
+    <string name="found_skip">Не завантажувати</string>
+    <string name="warn_no_folder">Копії не зберігаються. Виберіть теку в Ще → Дані.</string>
+    <string name="warn_failed">Автокопія не збереглася. Відкрийте Ще → Дані.</string>
 </resources>
