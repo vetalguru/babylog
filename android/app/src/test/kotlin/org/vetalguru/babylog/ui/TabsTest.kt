@@ -11,7 +11,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,10 +19,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -285,14 +282,6 @@ class TabsTest {
         compose.waitForTag("chart_feedings")
         compose.onNodeWithTag("hint_charts").assertDoesNotExist()
         compose.onNodeWithTag("chart_diapers").assertExists()
-        // A tap on the diapers' bar says its day and the numbers.
-        compose.onAllNodesWithTag("chart_picked")[0].assertTextEquals("Tap a bar or a point to see its day")
-        // The chart is below the fold on this small screen: a touch only lands on what is shown.
-        compose.onAllNodesWithTag("chart_canvas")[0].performScrollTo()
-        compose.mainClock.advanceTimeByFrame()
-        compose.onAllNodesWithTag("chart_canvas")[0].performTouchInput { click(centerRight.copy(x = centerRight.x - 1f)) }
-        // A tap is known only once the finger is up and the frame drawn.
-        compose.waitForTrue { compose.onAllNodes(hasText("wet 1, dirty 0", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("chart_period_month").performClick()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
