@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -299,6 +300,9 @@ class TabsTest {
         compose.onNodeWithTag("chart_diapers").assertExists()
         // A tap on the diapers' bar says its day and the numbers.
         compose.onAllNodesWithTag("chart_picked")[0].assertTextEquals("Tap a bar or a point to see its day")
+        // The chart is below the fold on this small screen: a touch only lands on what is shown.
+        compose.onAllNodesWithTag("chart_canvas")[0].performScrollTo()
+        compose.mainClock.advanceTimeByFrame()
         compose.onAllNodesWithTag("chart_canvas")[0].performTouchInput { click(centerRight.copy(x = centerRight.x - 1f)) }
         // A tap is known only once the finger is up and the frame drawn.
         compose.waitForTrue { compose.onAllNodes(hasText("wet 1, dirty 0", substring = true)).fetchSemanticsNodes().isNotEmpty() }
