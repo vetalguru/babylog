@@ -282,7 +282,10 @@ class TabsTest {
         compose.waitForTrue {
             runBlocking { store.day(anna.id, now - day, now + day) }.any { it.type == "diaper" && it.startedAt == now - 20 * 60_000L }
         }
-        compose.onNodeWithTag("tab_diary").performClick()
+        // The record is saved before its dialog closes: the tab bar is pressed once the dialog has gone.
+        compose.waitForGone("edit_save")
+        compose.waitForTag("tab_diary")
+        compose.onNodeWithTag("tab_diary").tapAction()
         compose.waitForTag("diary_add")
         compose.onNodeWithTag("diary_add").tapAction()
         compose.waitForTag("add_growth")
