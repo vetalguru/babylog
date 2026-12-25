@@ -34,6 +34,7 @@ val addKinds: List<Pair<String, Int>> = listOf(
     "sleep" to R.string.now_sleep,
     "walk" to R.string.now_walk,
     "diaper" to R.string.now_diaper,
+    "temperature" to R.string.add_temperature,
     "health" to R.string.now_health,
     "medicine" to R.string.now_medicine,
     "vaccine" to R.string.now_vaccine,
@@ -47,7 +48,7 @@ private val defaultMinutes = mapOf("breast" to 15L, "sleep" to 60L, "walk" to 30
 /**
  * The record a kind starts from when entered afterwards, at [at]: a
  * timer gets a usual length that ends by [now]. Null for the kinds that
- * have a dialog of their own (pumping, medicine, vaccine, growth).
+ * have a dialog of their own (pumping, temperature, medicine, vaccine, growth).
  */
 fun draftOf(kind: String, childId: String, at: Long, now: Long): Event? {
     val (type, payload) = when (kind) {

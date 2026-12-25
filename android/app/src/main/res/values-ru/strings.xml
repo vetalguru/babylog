@@ -354,4 +354,23 @@
     <string name="edit_set_end">Указать, когда закончилось</string>
     <string name="language_title">Язык</string>
     <string name="language_system">Как в телефоне</string>
+    <string name="now_temperature">Температура</string>
+    <string name="temp_measure">Измерить</string>
+    <string name="temp_normal">в норме</string>
+    <string name="temp_raised">повышенная</string>
+    <string name="temp_fever">высокая</string>
+    <string name="temp_fever_hint">С 38,0 °C это жар. Ребёнку до 3 месяцев звоните врачу.</string>
+    <string name="temp_none">Измерений пока нет</string>
+    <string name="temp_last">Последняя: %1$s, %2$s</string>
+    <string name="temp_at">Когда измерили</string>
+    <string name="temp_days_7">7 дней</string>
+    <string name="temp_days_30">30 дней</string>
+    <string name="temp_all">Всё время</string>
+    <string name="temp_chart">Температура по времени: измерений %1$d, самая высокая %2$s</string>
+    <string name="temp_recent">Последние измерения</string>
+    <string name="report_temperature">Температура:</string>
+    <string name="doctor_temperature">Температура за 30 дней</string>
+    <string name="doctor_temperature_summary">Измерений: %1$d, самая высокая %2$s (%3$s)</string>
+    <string name="add_temperature">Температура</string>
+    <string name="health_temp">Температура</string>
 </resources>

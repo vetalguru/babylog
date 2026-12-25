@@ -161,6 +161,17 @@ class Recorder(
         },
     )
 
+    /** A temperature measurement, in °C to one decimal, now or at [at]. */
+    suspend fun temperature(childId: String, celsius: Double, at: Long? = null): Event = moment(
+        childId,
+        "health",
+        buildJsonObject {
+            put("kind", JsonPrimitive(Temperature.KIND))
+            put("temperature_c", JsonPrimitive(Temperature.round1(celsius)))
+        },
+        at,
+    )
+
     /** A growth measurement: weight in grams, length and head circumference in millimetres. */
     suspend fun growth(childId: String, weightG: Int?, lengthMm: Int?, headMm: Int?, at: Long? = null): Event = moment(
         childId,

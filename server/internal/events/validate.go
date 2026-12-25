@@ -350,8 +350,8 @@ func health(o object) *FieldError {
 	if err != nil {
 		return err
 	}
-	if !oneOf(kind, "rash", "fever", "vomiting", "cough", "other") {
-		return fail("kind", "must be one of rash, fever, vomiting, cough, other")
+	if !oneOf(kind, "rash", "fever", "vomiting", "cough", "temperature", "other") {
+		return fail("kind", "must be one of rash, fever, vomiting, cough, temperature, other")
 	}
 	temp, hasTemp, err := number(o, "temperature_c")
 	if err != nil {
@@ -359,6 +359,10 @@ func health(o object) *FieldError {
 	}
 	if hasTemp && (temp < minTempC || temp > maxTempC) {
 		return fail("temperature_c", "must be 34.0 to 43.0")
+	}
+	// A measurement is its number; a symptom may come without one.
+	if kind == "temperature" && !hasTemp {
+		return fail("temperature_c", "is required for a temperature")
 	}
 	note, _, err := str(o, "note")
 	if err != nil {

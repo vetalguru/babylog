@@ -49,6 +49,20 @@ class DescribeTest {
     }
 
     @Test
+    fun aTemperatureMeasurementReadsAsTheNumberAndWhatItMeans() {
+        assertEquals("36.6 °C, normal", describe(res, ev("health", """{"kind":"temperature","temperature_c":36.6}""")))
+        assertEquals("37.6 °C, raised", describe(res, ev("health", """{"kind":"temperature","temperature_c":37.6}""")))
+        assertEquals("38.4 °C, high, after the vaccine", describe(res, ev("health", """{"kind":"temperature","temperature_c":38.4,"note":"after the vaccine"}""")))
+        assertEquals("Fever, 38.4 °C", describe(res, ev("health", """{"kind":"fever","temperature_c":38.4}""")), "a symptom stays a symptom")
+    }
+
+    @Test
+    @Config(qualifiers = "ru")
+    fun inRussianTheDecimalIsAComma() {
+        assertEquals("36,6 °C, в норме", describe(res, ev("health", """{"kind":"temperature","temperature_c":36.6}""")))
+    }
+
+    @Test
     fun lastFoodIsTheNewestSolid() {
         val older = ev("feeding", """{"kind":"solid","food":"Кабачок"}""").copy(startedAt = 1_000L)
         val newer = ev("feeding", """{"kind":"solid","food":"Морква"}""").copy(startedAt = 2_000L)

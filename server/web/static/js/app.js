@@ -4,7 +4,7 @@
 
 import * as api from "./api.js";
 import {
-  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, DEFAULT_PERIOD, toCSV, showDoctor,
+  sinceOf, localDay, summary, timeline, segments, liveChildren, mergeRecords, ageOf, resolveLook, cm, growthSeries, latestGrowth, sparkline, photosOf, vaccinesOf, nextBreast, week, chartBlocks, firstDay, PERIODS, DEFAULT_PERIOD, toCSV, showDoctor, tempLevel,
 } from "./model.js";
 import { t, pickLang, agoText, durationText, ageText, LANGS } from "./i18n.js";
 
@@ -52,6 +52,8 @@ function save() {
 }
 
 const lang = () => (state.lang === "auto" ? pickLang(navigator.languages ?? [navigator.language]) : state.lang);
+/** A number with one decimal, as the chosen language writes it: 36.6 or 36,6. */
+const num1 = (n) => new Intl.NumberFormat(lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 const L = (key, vars) => t(lang(), key, vars);
 const locale = () => ({ en: "en-GB", uk: "uk-UA", ru: "ru-RU" })[lang()];
 const hhmm = (ms) => new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(ms);
@@ -233,8 +235,13 @@ function describe(e) {
       return parts.join(", ");
     }
     case "health": {
+      if (p.kind === "temperature" && p.temperature_c != null) {
+        const parts = [L("temp", { t: num1(p.temperature_c) }), L(`temp_${tempLevel(p.temperature_c)}`)];
+        if (p.note) parts.push(p.note);
+        return parts.join(", ");
+      }
       const parts = [L(p.kind)];
-      if (p.temperature_c != null) parts.push(L("temp", { t: p.temperature_c.toFixed(1) }));
+      if (p.temperature_c != null) parts.push(L("temp", { t: num1(p.temperature_c) }));
       if (p.note) parts.push(p.note);
       return parts.join(", ");
     }
@@ -317,6 +324,7 @@ function tiles(events, childId, day, now) {
   if (s.formulaMl) list.push(tile(L("sum_formula"), L("ml", { n: s.formulaMl })));
   if (s.pumpedMl) list.push(tile(L("sum_pumped"), L("ml", { n: s.pumpedMl })));
   if (s.walkMs) list.push(tile(L("sum_walks"), durationText(lang(), s.walkMs)));
+  if (s.tempMax != null) list.push(tile(L("sum_temp_max"), L("temp", { t: num1(s.tempMax) }), L(`temp_${tempLevel(s.tempMax)}`)));
   if (s.health) list.push(tile(L("sum_health"), String(s.health)));
   return h("div", { class: "tiles" }, list);
 }

@@ -355,4 +355,23 @@
     <string name="edit_set_end">Set when it ended</string>
     <string name="language_title">Language</string>
     <string name="language_system">As on the phone</string>
+    <string name="now_temperature">Temperature</string>
+    <string name="temp_measure">Measure</string>
+    <string name="temp_normal">normal</string>
+    <string name="temp_raised">raised</string>
+    <string name="temp_fever">high</string>
+    <string name="temp_fever_hint">From 38.0 °C it is a fever. For a baby under 3 months, call the doctor.</string>
+    <string name="temp_none">No measurements yet</string>
+    <string name="temp_last">Last: %1$s, %2$s</string>
+    <string name="temp_at">Measured</string>
+    <string name="temp_days_7">7 days</string>
+    <string name="temp_days_30">30 days</string>
+    <string name="temp_all">All</string>
+    <string name="temp_chart">Temperature by time: %1$d measurements, highest %2$s</string>
+    <string name="temp_recent">Recent measurements</string>
+    <string name="report_temperature">Temperature:</string>
+    <string name="doctor_temperature">Temperature, last 30 days</string>
+    <string name="doctor_temperature_summary">Measurements: %1$d, highest %2$s on %3$s</string>
+    <string name="add_temperature">Temperature</string>
+    <string name="health_temp">Temperature</string>
 </resources>
