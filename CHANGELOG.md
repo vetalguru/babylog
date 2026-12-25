@@ -9,6 +9,13 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: the language in More → Look: as on the phone, Русский, Українська
+  or English. It applies at once, also on Android before 13 (the widget,
+  notifications and reminders too); on 13 and later it is the same choice
+  as in the phone's per-app language settings.
+
+### Added
+
 - App: records entered afterwards. "Add a record I forgot" on the Now tab
   and "Add a record" in the Diary for the day shown: when (Android's date
   and time pickers), then any kind: breast with start and end, bottle,
