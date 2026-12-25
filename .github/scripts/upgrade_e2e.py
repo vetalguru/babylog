@@ -47,22 +47,48 @@ def shell(*args, check=True):
 SDK = 0  # set by main from the emulator
 
 
-def screen():
-    """The nodes on screen: (text or description, package, centre)."""
-    for _ in range(5):
-        out = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False).stdout
+def dump_xml():
+    """The window hierarchy as XML: straight to the terminal, or through a file."""
+    last = ""
+    for attempt in range(8):
+        if attempt % 2 == 0:
+            out = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False).stdout
+        else:
+            adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+            out = adb("exec-out", "cat", "/sdcard/ui.xml", check=False).stdout
         start = out.find("<?xml")
         end = out.rfind("</hierarchy>")
         if start >= 0 and end > start:
-            root = ET.fromstring(out[start:end + len("</hierarchy>")])
-            nodes = []
-            for n in root.iter("node"):
-                label = (n.get("text") or "").strip() or (n.get("content-desc") or "").strip()
-                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-                nodes.append((label, n.get("package"), ((x1 + x2) // 2, (y1 + y2) // 2), n.get("class"), n.get("resource-id")))
-            return nodes
-        time.sleep(1)
-    return []
+            return out[start:end + len("</hierarchy>")]
+        last = out.strip()[-300:]
+        time.sleep(1.5)
+    print(f"uiautomator dump failed: {last}")
+    return None
+
+
+def screen(dismiss=True):
+    """The nodes on screen: (text or description, package, centre, class, id).
+
+    A cold emulator now and then shows "<app> isn't responding" for the
+    launcher or the system; Wait closes it, and the screen is read again."""
+    for _ in range(3):
+        xml = dump_xml()
+        if xml is None:
+            return []
+        nodes = []
+        for n in ET.fromstring(xml).iter("node"):
+            label = (n.get("text") or "").strip() or (n.get("content-desc") or "").strip()
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            nodes.append((label, n.get("package"), ((x1 + x2) // 2, (y1 + y2) // 2), n.get("class"), n.get("resource-id")))
+        anr = dismiss and any("isn't responding" in label or "keeps stopping" in label for label, *_ in nodes)
+        wait = [c for label, pkg, c, _, rid in nodes if rid in ("android:id/aerr_wait", "android:id/aerr_close") and label in ("Wait", "Close app")]
+        if anr and wait:
+            print("closing a system dialog: " + "; ".join(label for label, *_ in nodes if label))
+            shell("input", "tap", str(wait[0][0]), str(wait[0][1]))
+            time.sleep(2)
+            continue
+        return nodes
+    return nodes
 
 
 def show(why):
@@ -206,6 +232,7 @@ def main(old_apk, new_apk, picture):
     advance("Child's name")
     tap("Child's name")
     shell("input", "text", "Upgrade")
+    time.sleep(1)
     tap("Save")
     tap("Diaper", timeout=30)
     tap("Wet")
