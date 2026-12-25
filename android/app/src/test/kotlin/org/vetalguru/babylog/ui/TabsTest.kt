@@ -79,6 +79,8 @@ class TabsTest {
     }
 
     private var n = 0
+    private val effectsStarted = java.util.concurrent.atomic.AtomicInteger()
+    private val effectTicks = java.util.concurrent.atomic.AtomicInteger()
 
     private fun ev(type: String, at: Long, payload: String) = Event(
         id = "00000000-0000-4000-8000-%012d".format(++n),
@@ -124,7 +126,8 @@ class TabsTest {
      */
     private fun stall(done: () -> Boolean): String {
         val looper = shadowOf(Looper.getMainLooper())
-        val head = "main looper: idle=${looper.isIdle}, next task in ${looper.nextScheduledTaskTime.toMillis() - android.os.SystemClock.uptimeMillis()} ms"
+        val head = "main looper: idle=${looper.isIdle}, next task in ${looper.nextScheduledTaskTime.toMillis() - android.os.SystemClock.uptimeMillis()} ms; " +
+            "probe effect started ${effectsStarted.get()}, ticked ${effectTicks.get()} times; test clock ${compose.mainClock.currentTime} ms"
         val threads = Thread.getAllStackTraces().entries.joinToString("\n") { (t, st) ->
             "STALL-THREAD ${t.name} ${t.state}: " + st.take(8).joinToString(" < ")
         }
@@ -153,9 +156,10 @@ class TabsTest {
         looper.idleFor(java.time.Duration.ofMillis(100))
         runCatching { compose.waitForIdle() }
         val afterRefresh = runCatching(done).getOrDefault(false)
+        val ticksAfter = effectTicks.get()
         val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
         return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
-            "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh; roots: $title; " +
+            "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh (probe ticks then $ticksAfter); roots: $title; " +
             "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$threads"
     }
 
@@ -176,6 +180,14 @@ class TabsTest {
     private fun showScreen(localOnly: Boolean = false, onConnect: () -> Unit = {}, signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
+            // A probe beside the screen: does any effect of this composition run, and does its delay come back?
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                effectsStarted.incrementAndGet()
+                while (true) {
+                    kotlinx.coroutines.delay(1_000)
+                    effectTicks.incrementAndGet()
+                }
+            }
             BabylogTheme {
                 NowScreen(
                     store = store,
