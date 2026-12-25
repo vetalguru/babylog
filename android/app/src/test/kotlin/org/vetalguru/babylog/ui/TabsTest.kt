@@ -84,6 +84,7 @@ class TabsTest {
     private val effectsStarted = java.util.concurrent.atomic.AtomicInteger()
     private val effectTicks = java.util.concurrent.atomic.AtomicInteger()
     private val queries = java.util.concurrent.ConcurrentLinkedDeque<String>()
+    private val uncaughtErrors = java.util.concurrent.ConcurrentLinkedDeque<String>()
 
     private fun ev(type: String, at: Long, payload: String) = Event(
         id = "00000000-0000-4000-8000-%012d".format(++n),
@@ -127,6 +128,17 @@ class TabsTest {
      * What held the screen back, for a wait that ran out: the main looper's queue, the threads that load
      * records, and whether one more frame after the looper's own clock moves shows what was awaited.
      */
+
+    /** The fields of [o] that hold an error, read by reflection: Compose keeps a failed composition's error there. */
+    private fun errorsIn(o: Any): String = generateSequence<Class<*>>(o.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
+        .filter { f -> listOf("rror", "xception", "ailed").any { f.name.contains(it) } }
+        .joinToString { f ->
+            "${f.name}=" + runCatching {
+                f.isAccessible = true
+                f.get(o).toString().take(400)
+            }.getOrElse { "?" }
+        }
+
     private fun stall(done: () -> Boolean): String {
         val looper = shadowOf(Looper.getMainLooper())
         val head = "main looper: idle=${looper.isIdle}, next task in ${looper.nextScheduledTaskTime.toMillis() - android.os.SystemClock.uptimeMillis()} ms; " +
@@ -135,8 +147,12 @@ class TabsTest {
             "STALL-THREAD ${t.name} ${t.state}: " + st.take(8).joinToString(" < ")
         }
         val recomposers = runCatching {
-            androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { "STALL-RECOMPOSER pendingWork=${it.hasPendingWork}" }
+            androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString("\n") { info ->
+                "STALL-RECOMPOSER pendingWork=${info.hasPendingWork} " + errorsIn(info) + " outer: " +
+                    (runCatching { info.javaClass.getDeclaredField("this$0").apply { isAccessible = true }.get(info) }.getOrNull()?.let { errorsIn(it) } ?: "-")
+            }
         }.getOrElse { "STALL-RECOMPOSER ?: $it" }
+        val uncaught = "STALL-UNCAUGHT " + (uncaughtErrors.joinToString(" | ").ifEmpty { "none" })
         compose.mainClock.advanceTimeByFrame()
         val afterFrame = runCatching(done).getOrDefault(false)
         looper.idleFor(java.time.Duration.ofMillis(100))
@@ -168,7 +184,7 @@ class TabsTest {
         val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
         return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
             "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh (probe ticks then $ticksAfter); roots: $title; " +
-            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$queryLog\n$threads"
+            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$uncaught\n$queryLog\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
@@ -187,6 +203,11 @@ class TabsTest {
 
     private fun showScreen(localOnly: Boolean = false, onConnect: () -> Unit = {}, signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            uncaughtErrors.add("${t.name}: $e at ${e.stackTrace.take(5).joinToString(" < ")}")
+            previous?.uncaughtException(t, e)
+        }
         compose.setContent {
             // A probe beside the screen: does any effect of this composition run, and does its delay come back?
             androidx.compose.runtime.LaunchedEffect(Unit) {
