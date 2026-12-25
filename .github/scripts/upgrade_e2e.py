@@ -13,7 +13,8 @@ so Android refuses to install one over the other. The parent's way:
 The test checks that every child, record and photo of the old app is in
 the new one, photo files included, and that the old copy stays in the folder.
 
-Usage: upgrade_e2e.py old.apk new.apk picture.jpg
+Usage: upgrade_e2e.py old.apk new.apk picture.png
+       upgrade_e2e.py --picture picture.png   (writes the test picture)
 """
 import os
 import re
@@ -43,7 +44,7 @@ def shell(*args, check=True):
     return adb("shell", *args, check=check).stdout
 
 
-SDK = int(shell("getprop", "ro.build.version.sdk").strip())
+SDK = 0  # set by main from the emulator
 
 
 def screen():
@@ -164,14 +165,16 @@ def copies():
 
 
 def main(old_apk, new_apk, picture):
+    global SDK
+    SDK = int(shell("getprop", "ro.build.version.sdk").strip())
     print(f"Android API {SDK}")
     shell("rm", "-rf", FOLDER, check=False)
     shell("mkdir", "-p", FOLDER)
-    adb("push", picture, "/sdcard/Pictures/babylog-test.jpg")
+    adb("push", picture, "/sdcard/Pictures/babylog-test.png")
     if SDK >= 30:
         shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
     else:
-        shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/babylog-test.jpg", check=False)
+        shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/babylog-test.png", check=False)
     time.sleep(3)
     adb("uninstall", APP, check=False)
 
@@ -248,7 +251,23 @@ def pick_picture():
     raise SystemExit("No picture in the picker")
 
 
+def write_picture(path):
+    """A 320x240 PNG with stripes, written without any image library."""
+    import struct
+    import zlib
+    w, h = 320, 240
+    row = b"\x00" + b"".join(bytes((200, 120 + (x // 20) % 2 * 80, 40)) for x in range(w))
+    rows = row * h
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+    with open(path, "wb") as f:
+        f.write(png)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--picture"]:
+        write_picture(sys.argv[2])
+        sys.exit(0)
     try:
         main(*sys.argv[1:4])
     except (SystemExit, AssertionError) as e:

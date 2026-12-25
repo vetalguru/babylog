@@ -525,20 +525,24 @@ jobs:
 
       - uses: ./.github/actions/setup-android
 
-      - name: Build this version and the previous release, each with its own debug key
+      - name: Build this version and the previous release, each signed with its own throwaway key
         run: |
           prev=$(git tag -l 'v*' --sort=-v:refname | grep -vx "v$(cat VERSION)" | head -1)
           echo "Previous release: $prev, this build: $(cat VERSION)"
           (cd android && ./gradlew assembleDebug)
           cp android/app/build/outputs/apk/debug/*.apk /tmp/new.apk
-          rm -f ~/.android/debug.keystore
           git worktree add /tmp/old "$prev"
           (cd /tmp/old/android && ./gradlew assembleDebug)
           cp /tmp/old/android/app/build/outputs/apk/debug/*.apk /tmp/old.apk
-          signer=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)apksigner
-          for a in old new; do echo "$a:"; "$signer" verify --print-certs /tmp/$a.apk | grep SHA-256; done
-          convert -size 640x480 xc:skyblue -fill orange -draw "circle 320,240 320,120" /tmp/picture.jpg \
-            || ffmpeg -loglevel error -f lavfi -i color=c=skyblue:s=640x480 -frames:v 1 /tmp/picture.jpg
+          # Each published APK has a key of its own; two fresh test keys do the same here.
+          tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          for a in old new; do
+            keytool -genkeypair -keystore /tmp/$a.jks -storepass test-only -keypass test-only \
+              -alias $a -keyalg RSA -keysize 2048 -validity 1 -dname "CN=babylog $a test" -noprompt
+            "$tools/apksigner" sign --ks /tmp/$a.jks --ks-pass pass:test-only /tmp/$a.apk
+            echo "$a:"; "$tools/apksigner" verify --print-certs /tmp/$a.apk | grep SHA-256
+          done
+          python3 .github/scripts/upgrade_e2e.py --picture /tmp/picture.png
 
       - name: Update on the emulator and check every record
         uses: reactivecircus/android-emulator-runner@v2
@@ -549,7 +553,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: python3 .github/scripts/upgrade_e2e.py /tmp/old.apk /tmp/new.apk /tmp/picture.jpg
+          script: python3 .github/scripts/upgrade_e2e.py /tmp/old.apk /tmp/new.apk /tmp/picture.png
 
   e2e:
     name: "E2E: two emulators + server (Android ${{ matrix.api }})"
