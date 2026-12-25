@@ -277,7 +277,15 @@ def main(old_apk, new_apk, picture):
     new = database("new app")
     for key in ("children", "events", "photos", "photo_files"):
         assert new[key] == old[key], f"{key} differ:\n old {old[key]}\n new {new[key]}"
+    # The new app's own copy: saved now, its real name in the folder.
+    launch()
+    advance("More", timeout=60)
+    tap("More")
+    tap("Save now", timeout=20)
+    time.sleep(10)
     after = copies()
+    own = [n for n in after.split() if n.startswith("babylog-auto-") and n not in listing.split()]
+    print(f"the new app's copies: {own}")
     for line in listing.split():
         if line.startswith("babylog-auto-"):
             assert line in after, f"the old copy {line} is gone"
