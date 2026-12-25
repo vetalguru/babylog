@@ -79,6 +79,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.kotlinx.coroutines.debug)
     testImplementation(libs.work.testing)
     testImplementation(libs.compose.ui.test.junit4)
     // The empty activity that Compose UI tests host their content in.

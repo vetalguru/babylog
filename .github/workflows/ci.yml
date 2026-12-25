@@ -502,14 +502,15 @@ jobs:
       - name: Five runs each
         working-directory: android
         run: |
-          for i in 1 2 3; do (yes > /dev/null &); done
+          for i in 1 2; do (yes > /dev/null &); done
           pass=0; failed=0
           for run in 1 2 3 4 5; do
             if ./gradlew testDebugUnitTest koverXmlReportDebug --rerun-tasks > /tmp/run-$run.log 2>&1; then
               pass=$((pass+1)); echo "run $run: ok"
             else
               failed=$((failed+1)); echo "run $run: FAILED"
-              grep -E " FAILED$|waited 120 s|^\s*STALL|arch_disk_io|DefaultDispatcher|Room" /tmp/run-$run.log | cut -c1-400 | head -40
+              grep -E -A3 " FAILED$" /tmp/run-$run.log | cut -c1-300 | head -30
+              grep -E "STALL" /tmp/run-$run.log | grep -vE "STALL-THREAD (Signal Dispatcher|Finalizer|Reference Handler|Common-Cleaner|Notification Thread)" | cut -c1-700 | head -80
             fi
           done
           echo "STRESS slot ${{ matrix.slot }}: $pass ok, $failed failed"

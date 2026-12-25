@@ -67,6 +67,7 @@ class TabsTest {
 
     @Before
     fun open() {
+        runCatching { if (!kotlinx.coroutines.debug.DebugProbes.isInstalled) kotlinx.coroutines.debug.DebugProbes.install() }
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
             .allowMainThreadQueries().build()
         store = LocalStore(db) { now }
@@ -125,16 +126,24 @@ class TabsTest {
     private fun stall(done: () -> Boolean): String {
         val looper = shadowOf(Looper.getMainLooper())
         val head = "main looper: idle=${looper.isIdle}, next task in ${looper.nextScheduledTaskTime.toMillis() - android.os.SystemClock.uptimeMillis()} ms"
-        val threads = Thread.getAllStackTraces().filterKeys { t ->
-            listOf("arch_disk_io", "Room", "DefaultDispatcher", "pool").any { t.name.contains(it) }
-        }.entries.joinToString("\n") { (t, st) -> "${t.name} ${t.state}: " + st.take(6).joinToString(" < ") }
+        val threads = Thread.getAllStackTraces().entries.joinToString("\n") { (t, st) ->
+            "STALL-THREAD ${t.name} ${t.state}: " + st.take(8).joinToString(" < ")
+        }
+        val recomposers = runCatching {
+            androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { "STALL-RECOMPOSER state=${it.state.value} pendingWork=${it.hasPendingWork}" }
+        }.getOrElse { "STALL-RECOMPOSER ?: $it" }
+        val coroutines = runCatching {
+            val out = java.io.ByteArrayOutputStream()
+            kotlinx.coroutines.debug.DebugProbes.dumpCoroutines(java.io.PrintStream(out))
+            out.toString().lines().filter { it.isNotBlank() }.joinToString("\n") { "STALL-COROUTINE $it" }
+        }.getOrElse { "STALL-COROUTINE ?: $it" }
         compose.mainClock.advanceTimeByFrame()
         val afterFrame = runCatching(done).getOrDefault(false)
         looper.idleFor(java.time.Duration.ofMillis(100))
         compose.mainClock.advanceTimeByFrame()
         runCatching { compose.waitForIdle() }
         val afterLooper = runCatching(done).getOrDefault(false)
-        return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper\n$threads"
+        return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper\n$recomposers\n$coroutines\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
