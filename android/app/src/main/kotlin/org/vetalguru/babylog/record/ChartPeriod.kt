@@ -61,18 +61,50 @@ object Chart {
     }
 
     /** Each block with its days' summaries added up day by day, as the daily view splits them. */
-    fun summaries(events: List<Event>, period: ChartPeriod, now: Long, zone: ZoneId, first: LocalDate?): List<ChartBlock> =
-        blocks(period, now, zone, first).map { (range, days) ->
+    fun summaries(events: List<Event>, period: ChartPeriod, now: Long, zone: ZoneId, first: LocalDate?): List<ChartBlock> {
+        val byDay = DayIndex(events)
+        return blocks(period, now, zone, first).map { (range, days) ->
             var date = Instant.ofEpochMilli(range.start).atZone(zone).toLocalDate()
             var total = DaySummary()
             repeat(days) {
                 val from = date.atStartOfDay(zone).toInstant().toEpochMilli()
                 val to = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-                total += Day.summary(events.filter { Day.touches(it, from, to) }, from, to, now)
+                total += Day.summary(byDay.touching(from, to), from, to, now)
                 date = date.plusDays(1)
             }
             ChartBlock(range, days, total)
         }
+    }
+
+    /**
+     * Finds the records that touch a day without going through all of them:
+     * years of records make the whole-history chart. Records up to a day
+     * long are sorted by start, so a day's are a slice; longer ones and
+     * running timers are few and are checked every time.
+     */
+    private class DayIndex(events: List<Event>) {
+        private val long = events.filter { (it.endedAt ?: Long.MAX_VALUE) - it.startedAt > DAY_MS }
+        private val short = (events - long.toSet()).sortedBy { it.startedAt }
+        private val starts = LongArray(short.size) { short[it].startedAt }
+
+        fun touching(from: Long, to: Long): List<Event> {
+            val a = lowerBound(from - DAY_MS)
+            val b = lowerBound(to)
+            return (long + short.subList(a, b)).filter { Day.touches(it, from, to) }.sortedBy { it.startedAt }
+        }
+
+        private fun lowerBound(x: Long): Int {
+            var lo = 0
+            var hi = starts.size
+            while (lo < hi) {
+                val mid = (lo + hi) ushr 1
+                if (starts[mid] < x) lo = mid + 1 else hi = mid
+            }
+            return lo
+        }
+    }
+
+    private const val DAY_MS = 86_400_000L
 
     /** Where the whole history starts: the birth date, else the first record's day. */
     fun firstDay(birthDate: String?, events: List<Event>, zone: ZoneId): LocalDate? =

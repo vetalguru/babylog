@@ -20,7 +20,8 @@ import org.vetalguru.babylog.settings.Settings
 
 /**
  * Writes the automatic copy in the background: a minute after a change
- * (several changes in a row make one copy), at start, and every 6 hours.
+ * (several changes in a row make one copy; 10 minutes for a big copy), at
+ * start, and every 6 hours.
  * No network needed. A failure is kept for the app to show; the next run
  * tries again.
  */
@@ -34,6 +35,10 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         private const val TAG = "babylog.backup"
         private const val PERIOD_HOURS = 6L
         private const val SOON_SECONDS = 60L
+        private const val BIG_DELAY_MINUTES = 10L
+
+        /** A copy over this size before compression (about two years of records) is written less often. */
+        const val BIG_BYTES = 8_000_000
         const val PERIODIC = "backup-periodic"
         const val SOON = "backup-soon"
 
@@ -54,7 +59,8 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val backup = of(context, prefs) ?: return false
             return try {
                 val saved = backup.run(prefs.hash)
-                prefs.succeeded(System.currentTimeMillis(), saved.hash)
+                prefs.succeeded(System.currentTimeMillis(), saved.hash, saved.size)
+                saved.drop?.let { (before, now) -> prefs.dropped(before, now) }
                 true
             } catch (e: IOException) {
                 Log.w(TAG, "copy failed: ${e.message}")
@@ -69,12 +75,20 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
         }
 
-        /** A minute after a change; a newer change moves it on. */
+        /**
+         * A minute after a change, a newer change moving it on. A big copy
+         * (years of records) waits [BIG_DELAY_MINUTES] from the first change
+         * instead and takes in the changes made meanwhile.
+         */
         fun soon(context: Context) {
-            if (BackupPrefs(context).folder == null) return
+            val prefs = BackupPrefs(context)
+            if (prefs.folder == null) return
             schedule(context)
-            val req = OneTimeWorkRequestBuilder<AutoBackupWorker>().setInitialDelay(SOON_SECONDS, TimeUnit.SECONDS).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(SOON, ExistingWorkPolicy.REPLACE, req)
+            val big = prefs.size > BIG_BYTES
+            val req = OneTimeWorkRequestBuilder<AutoBackupWorker>()
+                .setInitialDelay(if (big) TimeUnit.MINUTES.toSeconds(BIG_DELAY_MINUTES) else SOON_SECONDS, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(SOON, if (big) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, req)
         }
     }
 }

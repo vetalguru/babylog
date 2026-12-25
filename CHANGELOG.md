@@ -7,6 +7,22 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: the automatic copies reach back for years: each phone keeps its
+  newest 10, the newest of each of the last 30 days and the newest of each
+  month for good. The copy with the most records always stays, and a sharp
+  drop in records shows on the Now tab and in More → Data.
+
+### Changed
+
+- App: automatic copies are gzip-compressed (`.json.gz`, the record count
+  in the name); "Load a copy" reads both kinds. A copy over 8 MB of JSON
+  is written 10 minutes after the first change.
+- App: the Now tab and the widget read only the newest 500 feedings and
+  count waiting records in the database, and the whole-history chart finds
+  each day's records by index, so years of records stay quick.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

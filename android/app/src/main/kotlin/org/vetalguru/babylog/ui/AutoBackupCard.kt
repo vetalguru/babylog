@@ -77,6 +77,7 @@ suspend fun findNewest(context: Context): AutoBackup.Found? = withContext(Dispat
 suspend fun loadFound(context: Context, found: AutoBackup.Found): BackupStore.Restored {
     val backup = AutoBackupWorker.of(context) ?: throw IOException("no folder")
     val r = withContext(Dispatchers.IO) { backup.restore(found) }
+    BackupPrefs(context).dropSeen()
     AutoBackupWorker.soon(context)
     return r
 }
@@ -154,6 +155,17 @@ fun AutoBackupCard(modifier: Modifier, zone: ZoneId, onRestored: () -> Unit) {
                     )
 
                     else -> Text(stringResource(R.string.auto_never))
+                }
+                prefs.drop?.let { (before, now) ->
+                    Text(
+                        stringResource(R.string.auto_drop, before, now),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("auto_drop"),
+                    )
+                    TextButton(onClick = {
+                        prefs.dropSeen()
+                        version++
+                    }, modifier = Modifier.testTag("auto_drop_ok")) { Text(stringResource(R.string.auto_drop_ok)) }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

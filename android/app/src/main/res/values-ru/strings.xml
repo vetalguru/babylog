@@ -335,4 +335,7 @@
     <string name="found_skip">Не загружать</string>
     <string name="warn_no_folder">Копии не сохраняются. Выберите папку в Ещё → Данные.</string>
     <string name="warn_failed">Автокопия не сохранилась. Откройте Ещё → Данные.</string>
+    <string name="auto_drop">В последней копии записей намного меньше, чем в предыдущей (%2$d вместо %1$d). Полная копия осталась в папке.</string>
+    <string name="auto_drop_ok">Это я удалил</string>
+    <string name="warn_drop">Записей стало намного меньше, чем в прошлой копии. Подробности в Ещё → Данные.</string>
 </resources>

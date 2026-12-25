@@ -47,11 +47,11 @@ suspend fun saveBackup(context: Context, uri: Uri, store: LocalStore, now: Long)
 
 /** Reads a copy from a file and merges it into the phone's records. */
 suspend fun loadBackup(context: Context, uri: Uri, store: LocalStore): BackupStore.Restored {
-    val text = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: throw IOException("can't read")
+    val bytes = withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("can't read")
     }
     // A copy saved by hand carries no photo files: a photo goes in only if its file is already here.
-    return Backup.restore(store.backups(), Backup.decode(text), PhotoFiles.of(context)::has)
+    return Backup.restore(store.backups(), Backup.decodeBytes(bytes), PhotoFiles.of(context)::has)
 }
 
 /**
@@ -102,7 +102,7 @@ fun BackupCard(modifier: Modifier, store: LocalStore, now: () -> Long, zone: Zon
                     Text(stringResource(R.string.backup_save))
                 }
                 OutlinedButton(onClick = {
-                    load.launch(arrayOf(Backup.MIME, "application/octet-stream", "text/plain"))
+                    load.launch(arrayOf(Backup.MIME, "application/gzip", "application/x-gzip", "application/octet-stream", "text/plain"))
                 }, modifier = Modifier.testTag("backup_load")) {
                     Text(stringResource(R.string.backup_load))
                 }

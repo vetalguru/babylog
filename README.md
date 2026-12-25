@@ -130,8 +130,14 @@ binary: no build step and no third-party scripts.
 On the phone, More → Data has an automatic copy: pick a folder once (for
 example make `Documents/babylog`; it stays after the app is removed), and
 the app writes a copy there a minute after each change, at start and every
-6 hours: `babylog-auto-<phone>-<date-time>.json`, each phone keeping its
-newest 10, with the photo files in `photos/`. After a new install, "Start
+6 hours: `babylog-auto-<phone>-<date-time>-n<records>.json.gz`, gzip-compressed
+(five years of records make about a 1 MB file; a copy over 8 MB of JSON is
+written 10 minutes after the first change instead of one). Each phone keeps
+its newest 10, the newest of each of the last 30 days, the newest of each
+month for good, and the copy with the most records, so a sudden loss of
+records on the phone can't push the last full copy out. Photo files go to
+`photos/` and are never removed. Records themselves are never removed
+from the phone. After a new install, "Start
 without a server" asks for the folder and offers the newest copy in it.
 The same screen saves a copy to a file by hand and loads one back, merging
 by the same rule as sync. Without a server these copies are the only second

@@ -141,6 +141,8 @@ tasks.withType<Test>().configureEach {
         "integration" -> filter { unitTests.forEach { excludeTestsMatching(it) } }
         else -> throw GradleException("testLevel must be unit or integration, got '$testLevel'")
     }
+    // The test of years of records holds a big copy in memory.
+    maxHeapSize = "2g"
     // Robolectric downloads its Android jars at test time; take them from
     // Google's mirror of Maven Central too (see settings.gradle.kts: 429s).
     systemProperty("robolectric.dependency.repo.id", "MavenCentralMirror")
