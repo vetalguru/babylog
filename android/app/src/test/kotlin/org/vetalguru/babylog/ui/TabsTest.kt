@@ -260,8 +260,11 @@ class TabsTest {
         var connect = 0
         showScreen(localOnly = true, onConnect = { connect++ })
         compose.waitForTag("since_feeding")
-        compose.onNodeWithTag("tab_more").performClick()
+        // No folder for the copies yet: the Now tab says so, and the line opens More.
+        compose.onNodeWithTag("backup_warning").assertExists().tapAction()
         compose.waitForTag("local_only")
+        compose.onNodeWithTag("auto_backup").assertExists()
+        compose.onNodeWithTag("auto_pick").assertExists()
         compose.onNodeWithTag("backup").assertExists()
         compose.onNodeWithTag("backup_save").assertExists()
         compose.onNodeWithTag("sign_out").assertDoesNotExist()

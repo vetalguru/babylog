@@ -303,7 +303,7 @@
     <string name="more_data">Данные</string>
     <string name="backup_title">Копия данных</string>
     <string name="backup_hint">Дети, записи и контакты в одном файле, без фото. Загрузите его, чтобы вернуть записи.</string>
-    <string name="backup_hint_local">Без сервера единственная копия только на этом телефоне. Сохраняйте копию в файл время от времени и обязательно перед установкой новой версии.</string>
+    <string name="backup_hint_local">Без сервера единственная копия только на этом телефоне. Автокопия ниже сама хранит её в папке; здесь можно сохранить копию в файл вручную.</string>
     <string name="backup_save">Сохранить копию</string>
     <string name="backup_load">Загрузить копию</string>
     <string name="backup_saved">Сохранено записей: %1$d.</string>
@@ -315,4 +315,24 @@
     <string name="local_connect">Подключить сервер</string>
     <string name="child_merge">Объединить %1$s с другим ребёнком</string>
     <string name="child_merge_title">Перенести все записи %1$s к:</string>
+    <string name="auto_title">Автокопия</string>
+    <string name="auto_hint">Приложение само сохраняет копию в папку на телефоне через минуту после каждого изменения, вместе с фото. Папка остаётся после удаления приложения, и новая установка загрузит копию из неё.</string>
+    <string name="auto_pick">Выбрать папку</string>
+    <string name="auto_change">Сменить папку</string>
+    <string name="auto_folder">Папка: %1$s</string>
+    <string name="auto_last">Последняя копия: %1$s</string>
+    <string name="auto_never">Копии ещё нет.</string>
+    <string name="auto_failed">Последняя копия не сохранилась (%1$s). Если папку перенесли или удалили, выберите её снова.</string>
+    <string name="auto_save_now">Сохранить сейчас</string>
+    <string name="auto_restore">Загрузить последнюю копию</string>
+    <string name="auto_none_found">В этой папке нет копий.</string>
+    <string name="setup_title">Где хранить копии?</string>
+    <string name="setup_text">Без сервера записи есть только на этом телефоне. Выберите папку, например создайте папку babylog в Documents, и приложение будет само сохранять туда копию. Если в папке уже есть копии, можно загрузить последнюю.</string>
+    <string name="setup_later">Позже</string>
+    <string name="found_title">Загрузить копию?</string>
+    <string name="found_text">Нашлась копия от %1$s: детей %2$d, записей %3$d, фото %4$d. Она объединится с тем, что есть на телефоне.</string>
+    <string name="found_load">Загрузить</string>
+    <string name="found_skip">Не загружать</string>
+    <string name="warn_no_folder">Копии не сохраняются. Выберите папку в Ещё → Данные.</string>
+    <string name="warn_failed">Автокопия не сохранилась. Откройте Ещё → Данные.</string>
 </resources>

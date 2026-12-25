@@ -68,7 +68,7 @@ class BackupStoreTest {
 
         // A new install: empty, then the copy.
         val fresh = LocalStore(other) { now }
-        assertEquals(BackupStore.Restored(added = 4, updated = 0, kept = 0, refused = 0), Backup.restore(fresh.backups(), file))
+        assertEquals(BackupStore.Restored(added = 4, updated = 0, kept = 0, refused = 0), Backup.restore(fresh.backups(), file) { true })
         assertEquals(listOf(kid), fresh.children())
         assertEquals(listOf(nurse), fresh.contacts())
         assertEquals(listOf(diaper(1, now - 3_600_000)), fresh.day(kid.id, 0, Long.MAX_VALUE))
@@ -76,7 +76,7 @@ class BackupStoreTest {
         assertEquals(2, fresh.pendingEvents().size)
         assertEquals(listOf(kid), fresh.pendingChildren())
         // Loading the same copy again changes nothing.
-        assertEquals(BackupStore.Restored(added = 0, updated = 0, kept = 4, refused = 0), Backup.restore(fresh.backups(), file))
+        assertEquals(BackupStore.Restored(added = 0, updated = 0, kept = 4, refused = 0), Backup.restore(fresh.backups(), file) { true })
     }
 
     @Test
@@ -93,7 +93,7 @@ class BackupStoreTest {
                 diaper(3, now - 1_800_000).copy(id = "not-a-uuid"), // breaks the rules
             ),
         )
-        assertEquals(BackupStore.Restored(added = 0, updated = 1, kept = 2, refused = 1), Backup.restore(store.backups(), file))
+        assertEquals(BackupStore.Restored(added = 0, updated = 1, kept = 2, refused = 1), Backup.restore(store.backups(), file) { true })
         val day = store.day(kid.id, 0, Long.MAX_VALUE).associateBy { it.id }
         assertEquals(now - 1_800_000, day.getValue(id(1)).startedAt)
         assertEquals(now - 3_600_000, day.getValue(id(2)).startedAt)
