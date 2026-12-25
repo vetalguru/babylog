@@ -150,7 +150,7 @@ class TabsTest {
             // the loaded Now screen never reached the screen: the load ran to the end every 30 s and the database
             // answered at once, yet nothing redrew. On a phone every frame redraws (400 cold starts on emulators
             // always filled the screen). A state that an effect changes each second and the content reads makes
-            // the frames the test steps recompose, as a phone's do; with it, 98 runs under load had no such stall.
+            // the frames the test steps recompose, as a phone's do; with it, 136 runs under load had no such stall.
             var beat by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) {
                 while (true) {
