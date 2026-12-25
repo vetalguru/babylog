@@ -9,6 +9,17 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- Temperature as a record of its own: a Temperature tile on the Now tab
+  with the last value, a dialog that starts at the last value (or 36.6)
+  with steps of 0.1 and 1 °C and the time, and "Temperature" in "Add a
+  record I forgot". Health → Temperature shows the last one, a chart over
+  7 days, 30 days or all time with the 37.5 and 38.0 lines, and the latest
+  five. Up to 37.4 °C reads as normal, 37.5 to 37.9 as raised, from 38.0
+  as high. The day report and the doctor's report list the temperatures;
+  older health notes with a temperature count too. The web dashboard
+  shows the measurements and the day's highest, in three languages. On the
+  wire it is a health record of kind "temperature" with temperature_c
+  (required there).
 - App: the language in More → Look: as on the phone, Русский, Українська
   or English. It applies at once, also on Android before 13 (the widget,
   notifications and reminders too); on 13 and later it is the same choice

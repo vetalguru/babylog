@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -170,6 +171,47 @@ class TabsTest {
         compose.onNodeWithTag("tab_health").assertIsSelected()
         compose.onNodeWithTag("tab_now").performClick()
         compose.waitForTag("since_feeding")
+    }
+
+    @Test
+    fun aTemperatureGoesInFromItsTileAndShowsInHealth() {
+        seed()
+        showScreen()
+        compose.waitForTag("since_temperature")
+        compose.onNodeWithTag("since_temperature_since").assertTextEquals("not yet")
+        compose.onNodeWithTag("since_temperature").tapAction()
+        compose.waitForTag("temp_plus")
+        // It starts at the usual 36.6, which reads as normal, not as an illness.
+        compose.onNodeWithTag("temp_value").assertTextEquals("36.6 °C")
+        compose.onNodeWithTag("temp_level").assertTextEquals("normal")
+        compose.onNodeWithTag("temp_plus1").tapAction()
+        compose.onNodeWithTag("temp_plus").tapAction()
+        compose.onNodeWithTag("temp_plus").tapAction()
+        compose.onNodeWithTag("temp_value").assertTextEquals("37.8 °C")
+        compose.onNodeWithTag("temp_level").assertTextEquals("raised")
+        compose.onNodeWithTag("temp_save").tapAction()
+        compose.waitForTrue {
+            runBlocking { store.ofType(anna.id, "health") }.any {
+                it.startedAt == now && it.payload.toString() == """{"kind":"temperature","temperature_c":37.8}"""
+            }
+        }
+        compose.waitForText("37.8 °C · just now")
+
+        compose.onNodeWithTag("tab_health").performClick()
+        compose.waitForTag("health_temperature")
+        compose.onNodeWithTag("health_temperature").performClick()
+        compose.waitForTag("temp_last")
+        compose.onNodeWithTag("temp_chart").assertExists()
+        compose.onNodeWithTag("temp_period_month").assertExists()
+
+        // A forgotten one: from "Add a record I forgot", it opens with the time picked.
+        compose.onNodeWithTag("tab_now").performClick()
+        compose.waitForTag("btn_add_past")
+        compose.onNodeWithTag("btn_add_past").tapAction()
+        compose.waitForTag("add_temperature")
+        compose.onNodeWithTag("add_temperature").tapAction()
+        compose.waitForTag("temp_value")
+        compose.onNodeWithTag("temp_value").assertTextEquals("37.8 °C")
     }
 
     @Test

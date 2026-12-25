@@ -13,6 +13,7 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.Temperature
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.ui.describe
 import org.vetalguru.babylog.ui.seriesRes
@@ -22,12 +23,15 @@ data class Section(val title: String, val lines: List<String>)
 
 /**
  * What a pediatrician wants on one sheet: who the child is, growth, the
- * last week on average, health notes and medicines of the last 30 days,
+ * last week on average, temperature, health notes and medicines of the last 30 days,
  * the vaccinations given and the ones due by the calendar.
  */
 object DoctorReport {
     const val RECENT_DAYS = 30L
     const val MAX_GROWTH = 12
+
+    /** The raised and high temperatures listed one by one, newest first. */
+    const val MAX_RAISED = 10
 
     /** Everything the report needs, read from the phone's database. */
     data class Input(
@@ -61,20 +65,7 @@ object DoctorReport {
         val since = now - RECENT_DAYS * DAY_MS
         val out = mutableListOf<Section>()
 
-        val about = mutableListOf<String>()
-        input.child.birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { born ->
-            val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            val age = Period.between(born, today)
-            val months = age.toTotalMonths().toInt()
-            val days = Period.between(born.plusMonths(months.toLong()), today).days
-            about +=
-                res.getString(R.string.report_born, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(born))
-            about += res.getString(R.string.report_age, months, days)
-        }
-        when (input.child.sex) {
-            "female" -> about += res.getString(R.string.report_sex_female)
-            "male" -> about += res.getString(R.string.report_sex_male)
-        }
+        val about = about(res, input.child, now, zone, locale)
         if (about.isNotEmpty()) out += Section(res.getString(R.string.report_child), about)
 
         val growth = live(input.growth).take(MAX_GROWTH)
@@ -97,8 +88,10 @@ object DoctorReport {
             )
         }
 
-        val health = live(input.health).filter { it.startedAt >= since }
-        if (health.isNotEmpty()) out += Section(res.getString(R.string.doctor_health), health.map { "${day(it)}: ${describe(res, it)}" })
+        val recent = live(input.health).filter { it.startedAt >= since }
+        temperature(res, recent, zone, locale)?.let { out += it }
+        recent.filter { !Temperature.isMeasurement(it) }.takeIf { it.isNotEmpty() }
+            ?.let { h -> out += Section(res.getString(R.string.doctor_health), h.map { "${day(it)}: ${describe(res, it)}" }) }
 
         val meds = live(input.medicines).filter { it.startedAt >= since }
         if (meds.isNotEmpty()) out += Section(res.getString(R.string.report_medicines), meds.map { "${day(it)}: ${describe(res, it)}" })
@@ -120,6 +113,35 @@ object DoctorReport {
             )
         }
         return out
+    }
+
+    /** Born when, how old, girl or boy: what the report says of the child. */
+    private fun about(res: Resources, child: Child, now: Long, zone: ZoneId, locale: Locale): List<String> = buildList {
+        child.birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { born ->
+            val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            val months = Period.between(born, today).toTotalMonths().toInt()
+            val days = Period.between(born.plusMonths(months.toLong()), today).days
+            add(res.getString(R.string.report_born, DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(born)))
+            add(res.getString(R.string.report_age, months, days))
+        }
+        when (child.sex) {
+            "female" -> add(res.getString(R.string.report_sex_female))
+            "male" -> add(res.getString(R.string.report_sex_male))
+        }
+    }
+
+    /** The temperatures of [recent]: how many, the highest, and each raised or high one, newest first. */
+    private fun temperature(res: Resources, recent: List<Event>, zone: ZoneId, locale: Locale): Section? {
+        val temps = Temperature.readings(recent)
+        val top = temps.maxByOrNull { it.celsius } ?: return null
+        val time = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
+        val raised = temps.filter { Temperature.level(it.celsius) != Temperature.Level.NORMAL }.asReversed()
+        val day = { e: Event -> date(e.startedAt, zone, locale) }
+        return Section(
+            res.getString(R.string.doctor_temperature),
+            listOf(res.getString(R.string.doctor_temperature_summary, temps.size, Temperature.text(top.celsius, locale), day(top.event))) +
+                raised.take(MAX_RAISED).map { "${day(it.event)} ${time.format(Instant.ofEpochMilli(it.at))}: ${describe(res, it.event)}" },
+        )
     }
 
     private fun date(ms: Long, zone: ZoneId, locale: Locale): String =

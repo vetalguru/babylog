@@ -375,13 +375,13 @@ object Rules {
             is Read.Present -> r.value
             Read.Absent -> ""
         }
-        if (kind !in setOf("rash", "fever", "vomiting", "cough", "other")) {
-            return fail("kind", "must be one of rash, fever, vomiting, cough, other")
+        if (kind !in setOf("rash", "fever", "vomiting", "cough", "temperature", "other")) {
+            return fail("kind", "must be one of rash, fever, vomiting, cough, temperature, other")
         }
         when (val t = number(o, "temperature_c")) {
             is Read.Wrong -> return t.error
             is Read.Present -> if (t.value < MIN_TEMP_C || t.value > MAX_TEMP_C) return fail("temperature_c", "must be 34.0 to 43.0")
-            Read.Absent -> {}
+            Read.Absent -> if (kind == "temperature") return fail("temperature_c", "is required for a temperature")
         }
         return when (val n = str(o, "note")) {
             is Read.Wrong -> n.error

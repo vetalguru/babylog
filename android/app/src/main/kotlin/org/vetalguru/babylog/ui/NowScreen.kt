@@ -87,6 +87,7 @@ import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Growth
 import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.record.Temperature
 import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.When
@@ -121,6 +122,8 @@ data class NowState(
     val plan: List<VaccinePlan.Item> = emptyList(),
     /** Percentiles of the latest growth values on the WHO standards; empty without the tables. */
     val percentiles: Map<WhoGrowth.Indicator, Double> = emptyMap(),
+    /** Every temperature measured, oldest first. */
+    val temperatures: List<Temperature.Reading> = emptyList(),
 )
 
 suspend fun loadNow(
@@ -157,6 +160,7 @@ suspend fun loadNow(
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
         WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
+        Temperature.readings(store.ofType(child.id, "health")),
     )
 }
 
@@ -316,6 +320,17 @@ fun NowScreen(
                         tile(Modifier.weight(1f), "diaper", Action.DIAPER) { dialog = "diaper_menu" }
                         tile(Modifier.weight(1f), "walk", Action.WALK) { toggle("walk") { recorder.startWalk(child.id) } }
                     }
+                    val lastTemp = s.temperatures.lastOrNull()
+                    ActionTile(
+                        wide,
+                        Action.HEALTH,
+                        stringResource(R.string.now_temperature),
+                        lastTemp?.let {
+                            Temperature.text(it.celsius, Locale.getDefault()) + " · " + TimeAgo.of(tick - it.at).text(res)
+                        } ?: stringResource(R.string.now_never),
+                        lastTemp?.let { stringResource(levelRes(Temperature.level(it.celsius))) },
+                        "since_temperature",
+                    ) { dialog = "temperature" }
                     ButtonRow(wide) {
                         Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
                         Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
@@ -383,6 +398,16 @@ fun NowScreen(
                                 }
                             }
                         }
+
+                        HealthPart.TEMPERATURE -> TemperatureCard(
+                            wide,
+                            s.temperatures,
+                            tick,
+                            zone,
+                            agoText = { TimeAgo.of(it).text(res) },
+                            onMeasure = { dialog = "temperature" },
+                            onOpen = { editing = it },
+                        )
 
                         HealthPart.VACCINES -> {
                             ButtonRow(wide) { Big(R.string.now_vaccine, "vaccine", Action.HEALTH) { dialog = "vaccine" } }
@@ -612,6 +637,17 @@ fun NowScreen(
                     act { recorder.pumping(child.id, ml, side, at) }
                 }
 
+                "temperature" -> TemperatureDialog(
+                    s.temperatures.lastOrNull()?.celsius ?: Temperature.USUAL,
+                    dialogAt ?: now(),
+                    now(),
+                    zone,
+                    onDismiss = { dialog = null },
+                ) { at, celsius ->
+                    dialog = null
+                    act { recorder.temperature(child.id, celsius, at) }
+                }
+
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->
                     dialog = null
                     act { recorder.health(child.id, kind, temp, note) }
@@ -732,6 +768,7 @@ private const val TILE_ALPHA = 0.18f
 /** The parts of the Health tab. */
 enum class HealthPart(val label: Int) {
     GROWTH(R.string.health_growth),
+    TEMPERATURE(R.string.health_temp),
     VACCINES(R.string.health_vaccines),
     MEDICINE(R.string.health_medicine),
     DOCTOR(R.string.health_doctor),

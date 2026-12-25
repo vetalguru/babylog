@@ -57,11 +57,27 @@ function overlap(e, from, to, now) {
 
 const inDay = (e, from, to) => e.started_at >= from && e.started_at < to;
 
+/** Up to 37.4 °C the usual temperature, from 38.0 a fever, raised between. */
+export function tempLevel(c) {
+  if (c >= 38) return "fever";
+  if (c > 37.4) return "raised";
+  return "normal";
+}
+
+/** Every temperature measured for the child, oldest first: { at, c }. */
+export function temperatures(events, childId) {
+  return live(events, childId)
+    .filter((e) => e.type === "health" && e.payload?.temperature_c != null)
+    .map((e) => ({ at: e.started_at, c: e.payload.temperature_c }))
+    .sort((a, b) => a.at - b.at);
+}
+
 /** Totals for one child between from and to; running timers count up to now. */
 export function summary(events, childId, from, to, now) {
   const s = {
     feedings: 0, breastMs: 0, breastMilkMl: 0, formulaMl: 0,
     sleepMs: 0, walkMs: 0, diapers: 0, wet: 0, dirty: 0, health: 0, pumpedMl: 0,
+    tempMax: null, temps: 0,
   };
   for (const e of live(events, childId)) {
     const p = e.payload ?? {};
@@ -86,7 +102,13 @@ export function summary(events, childId, from, to, now) {
         if (p.dirty) s.dirty++;
         break;
       case "health":
-        if (inDay(e, from, to)) s.health++;
+        if (!inDay(e, from, to)) break;
+        if (p.temperature_c != null) {
+          s.temps++;
+          s.tempMax = s.tempMax == null ? p.temperature_c : Math.max(s.tempMax, p.temperature_c);
+        }
+        // A measurement alone is not a health note: 36.6 is not an illness.
+        if (p.kind !== "temperature") s.health++;
         break;
       case "pumping":
         if (inDay(e, from, to)) s.pumpedMl += p.amount_ml ?? 0;
