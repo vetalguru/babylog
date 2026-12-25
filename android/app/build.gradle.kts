@@ -19,15 +19,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Release signing from the environment, never from the repository.
-    // Without these variables the release APK stays unsigned.
+    // The key comes from the environment (GitHub secrets), never from the
+    // repository. Without it the release build stays unsigned.
     val keystore = providers.environmentVariable("BABYLOG_KEYSTORE_PATH").orNull
     signingConfigs {
-        if (keystore != null) {
+        if (!keystore.isNullOrEmpty()) {
             create("release") {
                 storeFile = file(keystore)
                 storePassword = providers.environmentVariable("BABYLOG_KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("BABYLOG_KEYSTORE_ALIAS").get()
+                keyAlias = providers.environmentVariable("BABYLOG_KEY_ALIAS").get()
                 keyPassword = storePassword
             }
         }

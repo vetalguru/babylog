@@ -20,10 +20,23 @@ Conventional Commits messages of each release.
   shows the measurements and the day's highest, in three languages. On the
   wire it is a health record of kind "temperature" with temperature_c
   (required there).
+- Release: with the secrets `BABYLOG_KEYSTORE_BASE64`,
+  `BABYLOG_KEYSTORE_PASSWORD` and `BABYLOG_KEY_ALIAS` (named like
+  moneylog's) the app is built as `babylog-X.Y.Z.apk`, signed with the
+  permanent key, so later versions install over it. Without them it stays
+  `babylog-X.Y.Z-debug.apk`. The release notes say which way to update.
 - App: the language in More → Look: as on the phone, Русский, Українська
   or English. It applies at once, also on Android before 13 (the widget,
   notifications and reminders too); on 13 and later it is the same choice
   as in the phone's per-app language settings.
+
+### Fixed
+
+- App: the automatic copy was made with the wrong file type, so the phone's
+  file provider named it "….json.gz.json". Loading worked, but those copies
+  were never cleared and a new one was written each time even with nothing
+  changed. New copies keep their name; copies already renamed are read the
+  same and cleared by the usual rules (the newest ones and one a month stay).
 
 ## [0.6.0] - 2026-12-25
 
