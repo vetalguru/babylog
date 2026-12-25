@@ -11,6 +11,25 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: records entered afterwards. "Add a record I forgot" on the Now tab
+  and "Add a record" in the Diary for the day shown: when (Android's date
+  and time pickers), then any kind: breast with start and end, bottle,
+  solid food, pumping, sleep, walk, diaper, health note, medicine, vaccine,
+  growth. "5, 10, 20, 30, 60 min ago" moves a new record back in one tap.
+- App: a timer stopped by mistake continues from the edit dialog (within
+  12 hours), and a timer left running gets an end in the past.
+- CI: pictures of the main screens and dialogs drawn on Robolectric, kept
+  as the android-screenshots artifact.
+
+### Changed
+
+- App: the edit dialog takes dates and times from Android's pickers instead
+  of 1 and 5 minute steps, so a record can move to another day and a sleep
+  can end after midnight. An end before the start or a time in the future
+  can't be saved; an overlap with a record of the same kind is a warning.
+
+### Added
+
 - App: the automatic copies reach back for years: each phone keeps its
   newest 10, the newest of each of the last 30 days and the newest of each
   month for good. The copy with the most records always stays, and a sharp

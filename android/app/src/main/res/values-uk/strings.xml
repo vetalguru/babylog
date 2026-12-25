@@ -338,4 +338,18 @@
     <string name="auto_drop">В останній копії записів набагато менше, ніж у попередній (%2$d замість %1$d). Повна копія лишилася в теці.</string>
     <string name="auto_drop_ok">Це я видалив</string>
     <string name="warn_drop">Записів стало набагато менше, ніж у минулій копії. Подробиці в Ще → Дані.</string>
+    <string name="add_title">Новий запис: %1$s</string>
+    <string name="add_ago">Було</string>
+    <string name="add_now">Зараз</string>
+    <string name="add_min_ago">%1$d хв тому</string>
+    <string name="edit_end_before_start">Кінець раніше за початок.</string>
+    <string name="edit_in_future">Цей час ще не настав.</string>
+    <string name="edit_overlap">Перетинається з іншим записом: %1$s о %2$s. Зберегти все одно можна.</string>
+    <string name="edit_resume">Продовжити таймер</string>
+    <string name="add_breast">Груди</string>
+    <string name="add_record">Додати запис</string>
+    <string name="add_when">Коли</string>
+    <string name="add_what">Що</string>
+    <string name="add_past">+ Додати забутий запис</string>
+    <string name="edit_set_end">Вказати, коли закінчилося</string>
 </resources>

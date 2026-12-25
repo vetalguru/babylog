@@ -23,6 +23,9 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   (weight, length, head), vaccinations and medicines.
 - **Two phones, one history**: offline first; each phone syncs with the
   server and sees the other's records, photos and contacts.
+- **Records afterwards**: a forgotten record goes in from the Now tab or
+  the Diary, for any day and any kind, with Android's date and time
+  pickers; "20 min ago" in one tap. Times are changed the same way.
 - **No server needed to start**: the app works on one phone alone ("Only
   on this phone" on the first screen). A server can be connected later in
   More, and everything recorded so far goes to it; the same baby added on

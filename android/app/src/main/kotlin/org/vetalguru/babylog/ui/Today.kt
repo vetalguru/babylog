@@ -3,6 +3,7 @@ package org.vetalguru.babylog.ui
 import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +56,7 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.StoolColor
+import org.vetalguru.babylog.record.When
 
 private const val MIN = 60_000L
 
@@ -249,24 +254,25 @@ fun TodayCard(
     }
 }
 
-/** A time with buttons to move it by 5 and 1 minutes. */
-@Composable
-private fun TimeStepper(label: Int, value: Long, zone: ZoneId, tag: String, onChange: (Long) -> Unit) {
-    Column {
-        Text("${stringResource(label)}: ${hhmm(value, zone)}", modifier = Modifier.testTag("${tag}_value"))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (d in listOf(-5, -1, 1, 5)) {
-                OutlinedButton(onClick = { onChange(value + d * MIN) }, modifier = Modifier.testTag("${tag}_$d")) {
-                    Text(if (d > 0) "+$d" else "$d")
-                }
-            }
-        }
-    }
-}
+/** Record types with a start and an end (a timer); the rest are moments. */
+private val timerTypes = setOf("sleep", "walk")
+
+private fun isTimer(e: Event) = e.type in timerTypes || (e.type == "feeding" && e.payload.obj().str("kind") == "breast")
+
+/** A stopped timer can be started again for this long after it ended. */
+private const val RESUME_MS = 12 * 3_600_000L
+
+/** The "it was N minutes ago" buttons of a new record. */
+@Suppress("MagicNumber")
+private val agoMinutes = listOf(0, 5, 10, 20, 30, 60)
 
 /**
- * Changes a record's times and details, or deletes it (two taps). The
- * caller saves through Recorder.edit, so the server's rules apply.
+ * Changes a record's dates, times and details, or deletes it (two taps);
+ * with [isNew], fills in a record entered by hand afterwards. Dates and
+ * times come from Android's pickers. An end before the start or a time in
+ * the future can't be saved; an overlap with a record of the same kind in
+ * [others] is only a warning. The caller saves through Recorder, so the
+ * server's rules apply.
  */
 @Composable
 fun EditEventDialog(
@@ -276,6 +282,9 @@ fun EditEventDialog(
     onSave: (startedAt: Long, endedAt: Long?, payload: JsonElement) -> Unit,
     onDelete: () -> Unit,
     photos: @Composable () -> Unit = {},
+    now: () -> Long = { System.currentTimeMillis() },
+    isNew: Boolean = false,
+    others: List<Event> = emptyList(),
 ) {
     val p = event.payload.obj()
     val moment = event.type in setOf("diaper", "health", "growth", "vaccine", "medicine", "pumping")
@@ -292,8 +301,10 @@ fun EditEventDialog(
         mutableStateOf(p["temperature_c"]?.jsonPrimitive?.doubleOrNull?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "")
     }
     var note by remember { mutableStateOf(p.str("note") ?: "") }
+    var food by remember { mutableStateOf(p.str("food") ?: "") }
     var confirmDelete by remember { mutableStateOf(false) }
     val feedingKind = p.str("kind")
+    val timeNow = now()
 
     fun payload(): JsonElement = when (event.type) {
         "feeding" -> buildJsonObject {
@@ -310,7 +321,7 @@ fun EditEventDialog(
 
                 else -> {
                     put("kind", JsonPrimitive(feedingKind ?: "solid"))
-                    p.str("food")?.let { put("food", JsonPrimitive(it)) }
+                    food.trim().takeIf { it.isNotEmpty() }?.let { put("food", JsonPrimitive(it)) }
                 }
             }
         }
@@ -332,17 +343,61 @@ fun EditEventDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.edit_title, stringResource(typeTitle(event.type)))) },
+        title = { Text(stringResource(if (isNew) R.string.add_title else R.string.edit_title, stringResource(typeTitle(event.type)))) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (isNew) {
+                    // "I forgot to tap it, it was 20 minutes ago": one tap moves the record back, keeping its length.
+                    Text(stringResource(R.string.add_ago), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (m in agoMinutes) {
+                            AssistChip(onClick = {
+                                val length = (end ?: start) - start
+                                start = timeNow - m * MIN - if (moment) 0 else length
+                                end = end?.let { start + length }
+                            }, label = {
+                                Text(
+                                    if (m ==
+                                        0
+                                    ) {
+                                        stringResource(R.string.add_now)
+                                    } else {
+                                        stringResource(R.string.add_min_ago, m)
+                                    },
+                                )
+                            }, modifier = Modifier.testTag("add_ago_$m"))
+                        }
+                    }
+                }
                 if (moment) {
-                    TimeStepper(R.string.edit_at, start, zone, "edit_start") {
+                    DateTimeField(R.string.edit_at, start, zone, "edit_start", timeNow) {
                         start = it
                         end = it
                     }
                 } else {
-                    TimeStepper(R.string.edit_start, start, zone, "edit_start") { start = it }
-                    end?.let { e -> TimeStepper(R.string.edit_end, e, zone, "edit_end") { end = it } }
+                    DateTimeField(R.string.edit_start, start, zone, "edit_start", timeNow) { start = it }
+                    end?.let { e -> DateTimeField(R.string.edit_end, e, zone, "edit_end", timeNow) { end = it } }
+                }
+                when (When.problem(start, end, timeNow)) {
+                    When.Problem.END_BEFORE_START -> Text(
+                        stringResource(R.string.edit_end_before_start),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("edit_problem"),
+                    )
+
+                    When.Problem.IN_FUTURE -> Text(
+                        stringResource(R.string.edit_in_future),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("edit_problem"),
+                    )
+
+                    null -> When.overlaps(event.type, event.id, start, end, others, timeNow).firstOrNull()?.let { o ->
+                        Text(
+                            stringResource(R.string.edit_overlap, stringResource(typeTitle(o.type)), hhmm(o.startedAt, zone)),
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.testTag("edit_overlap"),
+                        )
+                    }
                 }
                 when {
                     event.type == "feeding" && feedingKind == "breast" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -392,6 +447,14 @@ fun EditEventDialog(
                         if (dirty) StoolColorPicker(color) { color = it }
                     }
 
+                    event.type == "feeding" && feedingKind == "solid" -> OutlinedTextField(
+                        food,
+                        { food = it.take(200) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.solid_food)) },
+                        modifier = Modifier.testTag("edit_food"),
+                    )
+
                     event.type == "health" -> {
                         for (row in healthKinds.chunked(3)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -412,20 +475,39 @@ fun EditEventDialog(
                         OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
                     }
                 }
+                if (!isNew && !moment && end == null) {
+                    // Forgot to stop it: give it an end, then move that end back.
+                    TextButton(onClick = { end = timeNow }, modifier = Modifier.testTag("edit_set_end")) {
+                        Text(stringResource(R.string.edit_set_end))
+                    }
+                }
                 photos()
-                TextButton(
-                    onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
-                    modifier = Modifier.testTag("edit_delete"),
-                ) {
-                    Text(
-                        stringResource(if (confirmDelete) R.string.edit_delete_confirm else R.string.edit_delete),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                val ended = end
+                if (!isNew && isTimer(event) && ended != null && timeNow - ended in 0..RESUME_MS) {
+                    // Stopped by mistake: the same record runs on, from its start.
+                    TextButton(onClick = { onSave(start, null, payload()) }, modifier = Modifier.testTag("edit_resume")) {
+                        Text(stringResource(R.string.edit_resume))
+                    }
+                }
+                if (!isNew) {
+                    TextButton(
+                        onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
+                        modifier = Modifier.testTag("edit_delete"),
+                    ) {
+                        Text(
+                            stringResource(if (confirmDelete) R.string.edit_delete_confirm else R.string.edit_delete),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(start, end, payload()) }, modifier = Modifier.testTag("edit_save")) {
+            TextButton(
+                onClick = { onSave(start, end, payload()) },
+                enabled = When.problem(start, end, timeNow) == null,
+                modifier = Modifier.testTag("edit_save"),
+            ) {
                 Text(stringResource(R.string.now_save))
             }
         },

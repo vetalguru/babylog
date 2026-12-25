@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -87,6 +88,7 @@ import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.record.VaccinePlan
+import org.vetalguru.babylog.record.When
 import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
@@ -200,6 +202,10 @@ fun NowScreen(
     val res = LocalContext.current.resources
 
     var editing by remember { mutableStateOf<Event?>(null) }
+    // A record entered afterwards: when (the start offered), the form of the kind picked, and the time for the kinds with their own dialog.
+    var adding by remember { mutableStateOf<Long?>(null) }
+    var draft by remember { mutableStateOf<Event?>(null) }
+    var dialogAt by remember { mutableStateOf<Long?>(null) }
     // null: no dialog; Pair(null, true): a new contact; Pair(c, true): change c.
     var contactDialog by remember { mutableStateOf<Pair<Contact?, Boolean>?>(null) }
     val currentChildId by rememberUpdatedState(childId)
@@ -229,6 +235,8 @@ fun NowScreen(
         }
     }
 
+    // The time for a past record belongs to the one dialog it was picked for.
+    LaunchedEffect(dialog) { if (dialog == null) dialogAt = null }
     var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
     var diaryBack by rememberSaveable { mutableIntStateOf(0) }
     // -1 once the app is set up; 0, 1 and 2 are the first-run steps.
@@ -310,6 +318,9 @@ fun NowScreen(
                         Big(R.string.now_health, "health", Action.HEALTH) { dialog = "health" }
                         Big(R.string.now_medicine, "medicine", Action.HEALTH) { dialog = "medicine" }
                     }
+                    OutlinedButton(onClick = { adding = now() }, modifier = wide.testTag("btn_add_past")) {
+                        Text(stringResource(R.string.add_past))
+                    }
                     val day = Day.of(tick, zone)
                     DayBarCard(
                         wide,
@@ -326,6 +337,11 @@ fun NowScreen(
                     val d = diary?.takeIf { it.daysBack == diaryBack }
                     if (d != null) {
                         DayStepper(wide, d, zone) { diaryBack = it.coerceAtLeast(0) }
+                        OutlinedButton(onClick = {
+                            adding = When.start(When.date(d.range.start, zone), now(), zone)
+                        }, modifier = wide.testTag("diary_add")) {
+                            Text(stringResource(R.string.add_record))
+                        }
                         TodayCard(wide, d.events, d.summary, zone, onShare = {
                             val text = DayReport.text(res, child.name, d.range, d.events, d.summary, zone, Locale.getDefault())
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
@@ -498,10 +514,41 @@ fun NowScreen(
                     },
                 )
             }
+            // Records near the one in the form, to warn of an overlap.
+            val nearby = (s.today + diary?.events.orEmpty()).distinctBy { it.id }
+            adding?.let { at ->
+                AddRecordDialog(at, zone, now(), onDismiss = { adding = null }) { kind, time ->
+                    adding = null
+                    val d = draftOf(kind, child.id, time, now())
+                    if (d != null) {
+                        draft = d
+                    } else {
+                        dialogAt = time
+                        dialog = kind
+                    }
+                }
+            }
+            draft?.let { d ->
+                EditEventDialog(
+                    d,
+                    zone,
+                    onDismiss = { draft = null },
+                    onSave = { start, end, payload ->
+                        draft = null
+                        act { recorder.add(child.id, d.type, start, end, payload) }
+                    },
+                    onDelete = { draft = null },
+                    now = now,
+                    isNew = true,
+                    others = nearby,
+                )
+            }
             editing?.let { e ->
                 EditEventDialog(
                     e,
                     zone,
+                    now = now,
+                    others = nearby,
                     onDismiss = { editing = null },
                     onSave = { start, end, payload ->
                         editing = null
@@ -557,8 +604,9 @@ fun NowScreen(
                 }
 
                 "pumping" -> PumpingDialog(onDismiss = { dialog = null }) { ml, side ->
+                    val at = dialogAt
                     dialog = null
-                    act { recorder.pumping(child.id, ml, side) }
+                    act { recorder.pumping(child.id, ml, side, at) }
                 }
 
                 "health" -> HealthDialog(onDismiss = { dialog = null }) { kind, temp, note ->
@@ -567,18 +615,21 @@ fun NowScreen(
                 }
 
                 "medicine" -> MedicineDialog(s.lastMedicine, onDismiss = { dialog = null }) { name, amount, note ->
+                    val at = dialogAt
                     dialog = null
-                    act { recorder.medicine(child.id, name, amount, note) }
+                    act { recorder.medicine(child.id, name, amount, note, at) }
                 }
 
                 "vaccine" -> VaccineDialog(onDismiss = { dialog = null }) { name, dose, note ->
+                    val at = dialogAt
                     dialog = null
-                    act { recorder.vaccine(child.id, name, dose, note) }
+                    act { recorder.vaccine(child.id, name, dose, note, at) }
                 }
 
                 "growth" -> GrowthDialog(onDismiss = { dialog = null }) { weight, length, head ->
+                    val at = dialogAt
                     dialog = null
-                    act { recorder.growth(child.id, weight, length, head) }
+                    act { recorder.growth(child.id, weight, length, head, at) }
                 }
             }
         }
