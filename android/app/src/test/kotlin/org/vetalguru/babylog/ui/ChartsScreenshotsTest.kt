@@ -135,8 +135,9 @@ class ChartsScreenshotsTest {
 
     @Test
     fun sixMonths() {
+        // Six months of a year: the bars start at birth, about 184 days, a week each.
         val d = data(today.minusMonths(6), ChartPeriod.YEAR)
-        assertEquals(30, d.barDays)
+        assertEquals(7, d.barDays)
         assertTrue(d.weights.size > 20)
         shoot("charts-3-six-months-year", d)
     }
