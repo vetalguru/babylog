@@ -16,6 +16,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.vetalguru.babylog.MainActivity
 import org.vetalguru.babylog.R
+import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Event
@@ -147,6 +148,8 @@ object RunningTimers {
                 try {
                     stop(context, id)
                     SyncWorker.syncSoon(context)
+                    // Without a server only the automatic copy keeps it safe.
+                    AutoBackupWorker.soon(context)
                     BabyWidget.refresh(context)
                 } finally {
                     pending.finish()

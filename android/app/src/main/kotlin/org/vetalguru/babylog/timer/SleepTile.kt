@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.vetalguru.babylog.R
+import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.settings.Settings
@@ -35,6 +36,8 @@ class SleepTile : TileService() {
         scope.launch {
             BabyWidget.act(applicationContext, BabyWidget.ACTION_SLEEP)
             SyncWorker.syncSoon(applicationContext)
+            // Without a server only the automatic copy keeps it safe.
+            AutoBackupWorker.soon(applicationContext)
             BabyWidget.refresh(applicationContext)
             show(load(applicationContext))
         }

@@ -30,6 +30,14 @@ class MeasureDialogsTest {
     }
 
     @Test
+    fun growthCanBeSavedOnlyWithAMeasurement() {
+        compose.setContent { GrowthDialog(onDismiss = {}) { _, _, _ -> } }
+        compose.onNodeWithTag("growth_save").assertIsNotEnabled()
+        compose.onNodeWithTag("growth_head").performTextInput("35")
+        compose.onNodeWithTag("growth_save").assertIsEnabled()
+    }
+
+    @Test
     fun growthDropsWhatIsNotANumber() {
         var saved: Triple<Int?, Int?, Int?>? = null
         compose.setContent { GrowthDialog(onDismiss = {}) { w, l, h -> saved = Triple(w, l, h) } }

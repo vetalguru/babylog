@@ -37,16 +37,22 @@ suspend fun loadDiary(store: LocalStore, childId: String, daysBack: Int, now: Lo
     return Diary(range, daysBack, events, Day.summary(events, range.start, range.end, now))
 }
 
-/** Back a day, the day's name, and forward a day up to today. */
+/** Back a day down to the birth date (when known), the day's name, and forward a day up to today. */
 @Composable
-fun DayStepper(modifier: Modifier, diary: Diary, zone: ZoneId, onStep: (Int) -> Unit) {
+fun DayStepper(modifier: Modifier, diary: Diary, zone: ZoneId, birthDate: String? = null, onStep: (Int) -> Unit) {
+    val born = birthDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    val shown = Instant.ofEpochMilli(diary.range.start).atZone(zone).toLocalDate()
     val name = when (diary.daysBack) {
         0 -> stringResource(R.string.diary_today)
         1 -> stringResource(R.string.diary_yesterday)
         else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(Instant.ofEpochMilli(diary.range.start).atZone(zone))
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onStep(diary.daysBack + 1) }, modifier = Modifier.testTag("diary_back")) { Text("‹") }
+        TextButton(
+            onClick = { onStep(diary.daysBack + 1) },
+            enabled = born == null || shown.isAfter(born),
+            modifier = Modifier.testTag("diary_back"),
+        ) { Text("‹") }
         Text(
             name,
             style = MaterialTheme.typography.titleMedium,

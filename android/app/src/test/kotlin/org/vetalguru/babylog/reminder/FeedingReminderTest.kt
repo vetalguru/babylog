@@ -81,7 +81,7 @@ class FeedingReminderTest {
         assertEquals(1_000L + 180 * 60_000L, FeedingReminder.due(1_000L, 180, 0L))
         assertEquals(null, FeedingReminder.due(1_000L, 180, 1_000L), "already reminded of this feeding")
         assertEquals(1_000L + 150 * 60_000L, FeedingReminder.due(1_000L, 150, 500L), "a new feeding since")
-        assertEquals(listOf(0, 120, 150, 180, 210, 240), FeedingReminder.CHOICES)
+        assertEquals(listOf(0, 90, 120, 150, 180, 210, 240), FeedingReminder.CHOICES)
     }
 
     @Test

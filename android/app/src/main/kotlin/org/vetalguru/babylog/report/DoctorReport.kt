@@ -13,6 +13,8 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.Day
+import org.vetalguru.babylog.record.DayRange
+import org.vetalguru.babylog.record.DaySummary
 import org.vetalguru.babylog.record.Temperature
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.ui.describe
@@ -71,7 +73,7 @@ object DoctorReport {
         val growth = live(input.growth).take(MAX_GROWTH)
         if (growth.isNotEmpty()) out += Section(res.getString(R.string.now_growth), growth.map { "${day(it)}: ${describe(res, it)}" })
 
-        val week = Day.weekSummary(input.week, now, zone).map { it.second }
+        val week = recordedDays(Day.weekSummary(input.week, now, zone), input.child.birthDate, zone)
         if (week.any { it.feedings + it.diapers > 0 || it.sleepMs > 0 }) {
             val n = week.size.toDouble()
             out += Section(
@@ -113,6 +115,20 @@ object DoctorReport {
             )
         }
         return out
+    }
+
+    /**
+     * The week's days from the first one that counts: not before the birth
+     * date, nor before the first day with a record, so a baby two days old
+     * is averaged over two days, not seven.
+     */
+    private fun recordedDays(days: List<Pair<DayRange, DaySummary>>, birthDate: String?, zone: ZoneId): List<DaySummary> {
+        val born = birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val dayOf = { r: DayRange -> Instant.ofEpochMilli(r.start).atZone(zone).toLocalDate() }
+        val since = days.dropWhile { (r, d) ->
+            (born != null && dayOf(r).isBefore(born)) || (d.feedings + d.diapers == 0 && d.sleepMs == 0L)
+        }
+        return since.map { it.second }
     }
 
     /** Born when, how old, girl or boy: what the report says of the child. */

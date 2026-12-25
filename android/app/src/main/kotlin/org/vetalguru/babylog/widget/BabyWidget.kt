@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
 import java.util.Date
@@ -17,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.vetalguru.babylog.MainActivity
 import org.vetalguru.babylog.R
+import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.record.Recorder
@@ -42,6 +44,8 @@ class BabyWidget : AppWidgetProvider() {
             background {
                 act(context, action)
                 SyncWorker.syncSoon(context)
+                // Without a server only the automatic copy keeps it safe.
+                AutoBackupWorker.soon(context)
                 refresh(context)
             }
         } else {
@@ -93,7 +97,7 @@ class BabyWidget : AppWidgetProvider() {
                 return v
             }
             v.setTextViewText(R.id.widget_title, model.childName)
-            val feeding = line(context, R.string.widget_feeding, model.last["feeding"])
+            val feeding = line(context, R.string.widget_feeding, model.last["feeding"], nowMs)
             val next = model.nextBreast?.let {
                 context.getString(
                     R.string.widget_next_breast,
@@ -109,7 +113,7 @@ class BabyWidget : AppWidgetProvider() {
                 )
             }
             v.setTextViewText(R.id.widget_feeding, listOfNotNull(feeding, next).joinToString(" · "))
-            v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"]))
+            v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"], nowMs))
             val since = model.sleepingSince
             if (since != null) {
                 v.setViewVisibility(R.id.widget_sleep, View.GONE)
@@ -121,7 +125,7 @@ class BabyWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.widget_sleep, View.VISIBLE)
                 v.setViewVisibility(R.id.widget_sleeping, View.GONE)
                 v.setChronometer(R.id.widget_sleeping, elapsedMs, null, false)
-                v.setTextViewText(R.id.widget_sleep, line(context, R.string.widget_sleep, model.last["sleep"]))
+                v.setTextViewText(R.id.widget_sleep, line(context, R.string.widget_sleep, model.last["sleep"], nowMs))
                 v.setTextViewText(R.id.widget_sleep_button, context.getString(R.string.widget_sleep_start))
             }
             v.setOnClickPendingIntent(R.id.widget_wet_button, action(context, ACTION_WET))
@@ -129,8 +133,27 @@ class BabyWidget : AppWidgetProvider() {
             return v
         }
 
-        private fun line(context: Context, label: Int, at: Long?): String =
-            context.getString(label, at?.let { DateFormat.getTimeFormat(context).format(Date(it)) } ?: "—")
+        /** The time of [at], with the day when it isn't today, so yesterday's record doesn't read as today's. */
+        private fun line(context: Context, label: Int, at: Long?, nowMs: Long): String = context.getString(
+            label,
+            at?.let {
+                if (sameDay(it, nowMs)) {
+                    DateFormat.getTimeFormat(context).format(Date(it))
+                } else {
+                    DateUtils.formatDateTime(
+                        context,
+                        it,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+                    )
+                }
+            } ?: "—",
+        )
+
+        private fun sameDay(a: Long, b: Long): Boolean {
+            val zone = java.time.ZoneId.systemDefault()
+            return java.time.Instant.ofEpochMilli(a).atZone(zone).toLocalDate() ==
+                java.time.Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
+        }
 
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
