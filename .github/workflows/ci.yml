@@ -417,7 +417,16 @@ jobs:
       - uses: ./.github/actions/setup-android
       - run: ./gradlew testDebugUnitTest -PtestLevel=integration
         working-directory: android
-      # Pictures of the main screens and dialogs (ScreenshotsTest), to look at a change.
+      # Pictures of the main screens and dialogs (ScreenshotsTest), to look at a change:
+      # in the log too (base64), for reviewers who can read the log but not the artifact.
+      - name: Screenshots in the log
+        if: always()
+        working-directory: android/app
+        run: |
+          for f in build/screenshots/*.png; do
+            [ -e "$f" ] || continue
+            echo "SHOT $(basename "$f") $(base64 -w0 "$f")"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
