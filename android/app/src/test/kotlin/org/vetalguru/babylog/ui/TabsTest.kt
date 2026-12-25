@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
@@ -158,7 +159,7 @@ class TabsTest {
         val uncaught = "STALL-UNCAUGHT " + (uncaughtErrors.joinToString(" | ").ifEmpty { "none" })
         val probeShown = runCatching {
             compose.onAllNodes(hasTestTag("probe_shown")).fetchSemanticsNodes().joinToString { n ->
-                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty()
+                n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString().orEmpty()
             }
         }.getOrElse { "? $it" }
         val writeLog = "STALL-PROBE shows [$probeShown] after ${effectTicks.get()} ticks; where the probe wrote: " +
