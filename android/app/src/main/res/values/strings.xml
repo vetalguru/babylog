@@ -353,4 +353,6 @@
     <string name="add_what">What</string>
     <string name="add_past">+ Add a record I forgot</string>
     <string name="edit_set_end">Set when it ended</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">As on the phone</string>
 </resources>

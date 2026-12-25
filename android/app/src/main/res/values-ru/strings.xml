@@ -352,4 +352,6 @@
     <string name="add_what">Что</string>
     <string name="add_past">+ Добавить забытую запись</string>
     <string name="edit_set_end">Указать, когда закончилось</string>
+    <string name="language_title">Язык</string>
+    <string name="language_system">Как в телефоне</string>
 </resources>

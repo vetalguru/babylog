@@ -1,5 +1,6 @@
 package org.vetalguru.babylog
 
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,6 +23,7 @@ import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.reminder.MedicineReminder
 import org.vetalguru.babylog.reminder.VaccineReminder
+import org.vetalguru.babylog.settings.Language
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
 import org.vetalguru.babylog.sync.SyncWorker
@@ -33,6 +35,10 @@ import org.vetalguru.babylog.widget.BabyWidget
 
 class MainActivity : ComponentActivity() {
     private val db by lazy { BabyDatabase.get(applicationContext) }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Language.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

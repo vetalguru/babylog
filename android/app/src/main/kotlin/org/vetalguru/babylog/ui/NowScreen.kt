@@ -1,5 +1,6 @@
 package org.vetalguru.babylog.ui
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -94,6 +95,7 @@ import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
 import org.vetalguru.babylog.report.DoctorPdf
 import org.vetalguru.babylog.report.DoctorReport
+import org.vetalguru.babylog.settings.Language
 import org.vetalguru.babylog.settings.ThemeMode
 
 /** What the "now" screen shows; read from the phone's database. */
@@ -465,6 +467,7 @@ fun NowScreen(
                     ReminderSettings(wide, feedingReminder, onFeedingReminder)
                     SectionTitle(wide, R.string.more_look)
                     ThemeSettings(wide, themeMode, redNight, onTheme)
+                    LanguageCard(wide)
                     SectionTitle(wide, R.string.more_data)
                     BackupCard(wide, store, now, zone, localOnly) { scope.launch { refresh() } }
                     AutoBackupCard(wide, zone) { scope.launch { refresh() } }
@@ -661,6 +664,33 @@ private fun ThemeSettings(modifier: Modifier, mode: ThemeMode, redNight: Boolean
                     Text(stringResource(R.string.theme_red_night_hint), style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = redNight, onCheckedChange = { onTheme(mode, it) }, modifier = Modifier.testTag("red_night"))
+            }
+        }
+    }
+}
+
+/** The app's language: as on the phone, Russian, Ukrainian or English; the screen redraws in it at once. */
+@Composable
+private fun LanguageCard(modifier: Modifier) {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(Language.current(context)) }
+    Card(modifier.testTag("language")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+            for (row in Language.tags.chunked(2)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (tag in row) {
+                        FilterChip(
+                            current == tag,
+                            {
+                                current = tag
+                                Language.apply(context, tag, context as? Activity)
+                            },
+                            label = { Text(Language.names[tag] ?: stringResource(R.string.language_system)) },
+                            modifier = Modifier.testTag("language_${tag.ifEmpty { "system" }}"),
+                        )
+                    }
+                }
             }
         }
     }
