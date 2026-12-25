@@ -188,9 +188,13 @@ class TabsTest {
         // It starts at the usual 36.6, which reads as normal, not as an illness.
         compose.onNodeWithTag("temp_value").assertTextEquals("36.6 °C")
         compose.onNodeWithTag("temp_level").assertTextEquals("normal")
+        // Each step draws before the next: the clock only moves by hand here.
         compose.onNodeWithTag("temp_plus1").tapAction()
+        compose.waitForText("37.6 °C")
         compose.onNodeWithTag("temp_plus").tapAction()
+        compose.waitForText("37.7 °C")
         compose.onNodeWithTag("temp_plus").tapAction()
+        compose.waitForText("37.8 °C")
         compose.onNodeWithTag("temp_value").assertTextEquals("37.8 °C")
         compose.onNodeWithTag("temp_level").assertTextEquals("raised")
         compose.onNodeWithTag("temp_save").tapAction()
