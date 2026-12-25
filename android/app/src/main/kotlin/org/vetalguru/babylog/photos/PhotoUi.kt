@@ -55,6 +55,7 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.settings.Settings
 
 /** The photos of one record in its edit dialog: add from the camera or the gallery, open one. */
 @Composable
@@ -207,7 +208,9 @@ fun PhotoDialog(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                     )
                 } else if (file == null) {
-                    Text(stringResource(R.string.photo_not_here))
+                    // Without a server no sync brings it; only a copy with photos does.
+                    val local = Settings(LocalContext.current).localOnly
+                    Text(stringResource(if (local) R.string.photo_not_here_local else R.string.photo_not_here))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { problem = !problem }) {
                     Checkbox(problem, { problem = it }, modifier = Modifier.testTag("photo_problem"))

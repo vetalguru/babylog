@@ -328,6 +328,15 @@ jobs:
         run: |
           npm ci
           for try in 1 2 3; do
+            # Another apt-get (the runner's own, or a try cut by the timeout) can hold the package lock:
+            # stop it and wait for the lock, or every try fails with "Could not get lock".
+            sudo pkill -9 -x apt-get || true
+            sudo pkill -9 -x dpkg || true
+            for i in $(seq 1 30); do
+              sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock > /dev/null 2>&1 || break
+              sleep 2
+            done
+            sudo dpkg --configure -a || true
             timeout 6m npx playwright install --with-deps chromium webkit && exit 0
             echo "::warning::Playwright install try $try failed or hung"
           done

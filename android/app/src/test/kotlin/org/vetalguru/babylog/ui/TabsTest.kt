@@ -9,10 +9,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -263,7 +265,7 @@ class TabsTest {
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
         compose.onNodeWithTag("day_bar").assertExists()
         compose.onNodeWithTag("next_vaccine").assertExists()
-        compose.onNodeWithTag("weeks").assertDoesNotExist()
+        compose.onNodeWithTag("chart_feedings").assertDoesNotExist()
 
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")
@@ -277,8 +279,10 @@ class TabsTest {
         compose.waitForText("Today")
 
         compose.onNodeWithTag("tab_charts").performClick()
-        compose.waitForTag("weeks")
+        compose.waitForTag("chart_feedings")
         compose.onNodeWithTag("hint_charts").assertDoesNotExist()
+        compose.onNodeWithTag("chart_diapers").assertExists()
+        compose.onNodeWithTag("chart_period_month").performClick()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
         compose.onNodeWithTag("tab_health").performClick()

@@ -79,6 +79,7 @@ import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Chart
 import org.vetalguru.babylog.record.ChartBlock
 import org.vetalguru.babylog.record.ChartPeriod
+import org.vetalguru.babylog.record.Charts
 import org.vetalguru.babylog.record.Day
 import org.vetalguru.babylog.record.DayBar
 import org.vetalguru.babylog.record.DayRange
@@ -112,9 +113,8 @@ data class NowState(
     val growth: LatestGrowth = LatestGrowth(),
     val vaccines: List<Event> = emptyList(),
     val nextBreast: String? = null,
-    val week: List<Pair<DayRange, DaySummary>> = emptyList(),
-    /** The chart's rows for the chosen period, oldest first. */
-    val weeks: List<ChartBlock> = emptyList(),
+    /** The Charts tab for the chosen period. */
+    val charts: Charts.Data = Charts.Data(ChartPeriod.WEEK),
     val lastMedicine: String? = null,
     /** What the last solid feeding was, to offer it again. */
     val lastFood: String? = null,
@@ -140,7 +140,9 @@ suspend fun loadNow(
     val today = store.day(child.id, day.start, day.end)
     // The newest feedings are enough for the next breast and the last food; the whole history grows for years.
     val feedings = store.history.recent(child.id, "feeding", BreastSide.RECENT)
-    val growth = Growth.latest(store.ofType(child.id, "growth"))
+    val growthEvents = store.ofType(child.id, "growth")
+    val growth = Growth.latest(growthEvents)
+    val temperatures = Temperature.readings(store.ofType(child.id, "health"))
     val vaccines = store.ofType(child.id, "vaccine")
     return NowState(
         child,
@@ -154,25 +156,29 @@ suspend fun loadNow(
         growth,
         vaccines.asReversed(),
         BreastSide.next(feedings),
-        Day.week(now, zone).let { w -> Day.weekSummary(store.day(child.id, w.first().start, w.last().end), now, zone) },
-        chart(store, child, period, now, zone),
+        charts(store, child, Charts.shown(period), growthEvents, temperatures, now, zone),
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
         WhoGrowth.percentiles(who, child.sex, child.birthDate, growth, zone),
-        Temperature.readings(store.ofType(child.id, "health")),
+        temperatures,
     )
 }
 
-/** The chart's rows: for the whole history, from the birth date or the first record. */
-private suspend fun chart(store: LocalStore, child: Child, period: ChartPeriod, now: Long, zone: ZoneId): List<ChartBlock> {
-    val end = Day.of(now, zone).end
-    if (period == ChartPeriod.ALL) {
-        val all = store.day(child.id, 0, end)
-        return Chart.summaries(all, period, now, zone, Chart.firstDay(child.birthDate, all, zone))
-    }
-    val first = Chart.blocks(period, now, zone, null).first().first.start
-    return Chart.summaries(store.day(child.id, first, end), period, now, zone, null)
+/** The Charts tab: the records of the period, from the later of the birth date and the first record. */
+private suspend fun charts(
+    store: LocalStore,
+    child: Child,
+    period: ChartPeriod,
+    growth: List<Event>,
+    temperatures: List<Temperature.Reading>,
+    now: Long,
+    zone: ZoneId,
+): Charts.Data {
+    val first = Charts.firstDay(child.birthDate, store.history.firstStart(child.id), zone) ?: return Charts.Data(period)
+    val (start, _) = Charts.span(period, now, zone, first)
+    val events = store.day(child.id, start.atStartOfDay(zone).toInstant().toEpochMilli(), Day.of(now, zone).end)
+    return Charts.data(period, events, growth, temperatures, first, now, zone)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -221,8 +227,9 @@ fun NowScreen(
         tick = now()
         state = loadNow(store, tick, zone, currentChildId, currentPeriod, who)
     }
-    LaunchedEffect(childId, chartPeriod) { refresh() }
-    LaunchedEffect(Unit) {
+    // One loop loads the screen and keeps it fresh; a new child or period restarts it, so an older load
+    // never lands after a newer one and two loads never run at once.
+    LaunchedEffect(childId, chartPeriod) {
         while (true) {
             refresh()
             delay(30_000)
@@ -278,7 +285,7 @@ fun NowScreen(
                 return@Column
             }
             if (onboarding == 2) {
-                OnboardingTips(wide) { onboarding = -1 }
+                OnboardingTips(wide, localOnly) { onboarding = -1 }
                 return@Column
             }
             val child = s.child
@@ -353,7 +360,7 @@ fun NowScreen(
                     LaunchedEffect(diaryBack, tick, child.id) { diary = loadDiary(store, child.id, diaryBack, tick, zone) }
                     val d = diary?.takeIf { it.daysBack == diaryBack }
                     if (d != null) {
-                        DayStepper(wide, d, zone) { diaryBack = it.coerceAtLeast(0) }
+                        DayStepper(wide, d, zone, child.birthDate) { diaryBack = it.coerceAtLeast(0) }
                         OutlinedButton(onClick = {
                             adding = When.start(When.date(d.range.start, zone), now(), zone)
                         }, modifier = wide.testTag("diary_add")) {
@@ -367,13 +374,7 @@ fun NowScreen(
                     }
                 }
 
-                Tab.CHARTS -> {
-                    if (s.week.all { (_, d) -> d.feedings == 0 && d.diapers == 0 && d.sleepMs == 0L }) {
-                        EmptyHint(wide, R.string.hint_charts, "hint_charts")
-                    }
-                    if (s.week.isNotEmpty()) WeekCard(wide, s.week, zone)
-                    if (s.weeks.isNotEmpty()) WeeksCard(wide, s.weeks, zone, chartPeriod, onChartPeriod)
-                }
+                Tab.CHARTS -> ChartsTab(wide, s.charts, zone, tick, onChartPeriod)
 
                 Tab.HEALTH -> {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -766,6 +767,10 @@ private fun RowScope.Big(label: Int, tag: String, action: Action, onClick: () ->
 private const val TILE_ALPHA = 0.18f
 
 /** The parts of the Health tab. */
+
+// The most a bottle can hold, as the server takes it.
+private const val MAX_BOTTLE_ML = 500
+
 enum class HealthPart(val label: Int) {
     GROWTH(R.string.health_growth),
     TEMPERATURE(R.string.health_temp),
@@ -900,7 +905,11 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(kind, ml.toIntOrNull() ?: 0) }, modifier = Modifier.testTag("bottle_save")) {
+            TextButton(
+                onClick = { onSave(kind, ml.toIntOrNull() ?: 0) },
+                enabled = (ml.toIntOrNull() ?: 0) in 1..MAX_BOTTLE_ML,
+                modifier = Modifier.testTag("bottle_save"),
+            ) {
                 Text(stringResource(R.string.now_save))
             }
         },

@@ -93,8 +93,8 @@ class DoctorReportTest {
         // Newest first.
         assertTrue(s[1].lines[0].startsWith("21 Dec 2026: ") && "5100" in s[1].lines[0], s[1].lines[0])
         assertEquals(2, s[1].lines.size)
-        // 1 feeding, 2 h of sleep and 1 wet diaper in the week: per day.
-        assertEquals(listOf("Feedings: 0.1", "Sleep: 0.3 h", "Diapers: wet 0.1, dirty 0.0"), s[2].lines)
+        // 1 feeding, 2 h of sleep and 1 wet diaper since the first recorded day (yesterday): per day over 2 days.
+        assertEquals(listOf("Feedings: 0.5", "Sleep: 1.0 h", "Diapers: wet 0.5, dirty 0.0"), s[2].lines)
         // Every reading counts (an older fever note too); the raised and high ones are listed, newest first.
         assertEquals("Measurements: 3, highest 38.4 °C on 22 Dec 2026", s[3].lines[0])
         assertEquals(3, s[3].lines.size)

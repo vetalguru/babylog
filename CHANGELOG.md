@@ -9,6 +9,15 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: real charts on the Charts tab, for one period picked on top (week,
+  month, 3 months, year, all): feedings and sleep a day as bars, diapers
+  as wet and dirty, weight and temperature as points over time, and the
+  rhythm of the last days, 24 hours a row. A tap on a bar or a point says
+  its day and value. Over 3 months a bar is a week and over a year a month,
+  as a day's average. The charts start at the later of the birth date and
+  the first record, so the first days already show and no day before
+  shows as zero; an empty chart says what to record. They replace the
+  table of the week and the rows of sleep.
 - Temperature as a record of its own: a Temperature tile on the Now tab
   with the last value, a dialog that starts at the last value (or 36.6)
   with steps of 0.1 and 1 °C and the time, and "Temperature" in "Add a
@@ -37,6 +46,17 @@ Conventional Commits messages of each release.
   were never cleared and a new one was written each time even with nothing
   changed. New copies keep their name; copies already renamed are read the
   same and cleared by the usual rules (the newest ones and one a month stay).
+
+- App, for a newborn without a server: the welcome and tips no longer talk
+  about a second phone; More no longer says photos to Telegram need a
+  server; a missing photo says to load the copy, not to wait for a sync; the
+  hand-made copy says it has no photos. The doctor's report averages over
+  the days since the first record, not always 7. Save is off in the bottle
+  and growth dialogs until there is a number. The birth date has a
+  calendar. The Diary stops at the birth date. The widget shows the day of a
+  record that isn't today's. A change from the widget, the sleep tile or a
+  timer's notification starts the automatic copy too. The feeding reminder
+  also offers 1 h 30 min.
 
 ## [0.6.0] - 2026-12-25
 

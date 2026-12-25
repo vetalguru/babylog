@@ -137,7 +137,7 @@ class YearsOfRecordsTest {
         assertEquals(total + 1, state.pending, "without a server everything waits, counted in the database")
         assertTrue(nowMs < 3_000, "Now tab in $nowMs ms")
         val (all, allMs) = timed("the whole-history chart") { loadNow(freshStore, now, ZoneOffset.UTC, kid.id, ChartPeriod.ALL) }
-        assertEquals(total.toLong() / 3, all.weeks.sumOf { it.summary.feedings.toLong() }, "every feeding counted once")
+        assertEquals(total.toLong() / 3, all.charts.bars.sumOf { it.summary.feedings.toLong() }, "every feeding counted once")
         assertTrue(allMs < 15_000, "whole-history chart in $allMs ms")
         val (diary, diaryMs) = timed("a diary day four years back") { loadDiary(freshStore, kid.id, 4 * 365, now, ZoneOffset.UTC) }
         assertEquals(24, diary.events.size)

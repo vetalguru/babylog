@@ -249,6 +249,8 @@ internal fun GrowthDialog(
         confirmButton = {
             TextButton(
                 onClick = { onSave(GrowthText.grams(weight), GrowthText.cmToMm(length), GrowthText.cmToMm(head)) },
+                // At least one measurement, or there is nothing to save.
+                enabled = listOf(GrowthText.grams(weight), GrowthText.cmToMm(length), GrowthText.cmToMm(head)).any { it != null },
                 modifier = Modifier.testTag("growth_save"),
             ) {
                 Text(stringResource(R.string.now_save))

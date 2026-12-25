@@ -80,7 +80,6 @@
     <string name="edit_at">Час</string>
     <string name="edit_delete">Видалити</string>
     <string name="edit_delete_confirm">Видалити назавжди</string>
-    <string name="edit_side">Бік</string>
     <string name="side_left">Ліва</string>
     <string name="side_right">Права</string>
     <string name="side_both">Обидві</string>
@@ -164,10 +163,6 @@
     <string name="now_next_breast">Наступна сторона: %1$s</string>
     <string name="next_side_left">ліва</string>
     <string name="next_side_right">права</string>
-    <string name="week_title">Останні 7 днів</string>
-    <string name="week_sleep">Сон</string>
-    <string name="week_feedings">Годування</string>
-    <string name="week_diapers">Підгузки</string>
     <string name="signin_problem_too_many_attempts">Забагато неправильних паролів. Спробуйте пізніше (не більше ніж за 15 хвилин).</string>
     <string name="stool_color">Колір</string>
     <string name="stool_yellow">жовтий</string>
@@ -189,13 +184,10 @@
     <string name="medicine_reminder_text">%1$s сьогодні не записано.</string>
     <string name="medicine_reminder_channel">Нагадування про ліки</string>
     <string name="widget_next_breast">далі: %1$s</string>
-    <string name="weeks_title">Сон і годування</string>
     <string name="timer_stop">Стоп</string>
     <string name="timer_channel">Таймери, що йдуть</string>
     <string name="tile_sleep">Сон</string>
     <string name="tile_sleep_desc">Почати або закінчити сон</string>
-    <string name="weeks_legend">У середньому за день: сон · годування</string>
-    <string name="weeks_hours">%1$s год</string>
     <string name="plan_title">План щеплень</string>
     <string name="plan_dose">%1$s, доза %2$d</string>
     <string name="plan_due">час з %1$s</string>
@@ -276,7 +268,7 @@
     <string name="more_look">Вигляд</string>
     <string name="more_account">Обліковий запис</string>
     <string name="onboarding_welcome_title">Привіт! Це Babylog</string>
-    <string name="onboarding_welcome_text">Щоденник дня малюка, однаковий на телефонах обох батьків. Один дотик записує годування, сон, підгузок чи прогулянку.</string>
+    <string name="onboarding_welcome_text">Щоденник дня малюка. Один дотик записує годування, сон, підгузок чи прогулянку; із сервером він однаковий на телефонах обох батьків.</string>
     <string name="onboarding_next">Далі</string>
     <string name="onboarding_tips_title">Варто знати</string>
     <string name="onboarding_tip_tiles">Торкніться плитки, коли щось стається. На ній видно, скільки минуло, а таймер, що йде, зверху з кнопкою Стоп.</string>
@@ -303,7 +295,7 @@
     <string name="more_data">Дані</string>
     <string name="backup_title">Копія даних</string>
     <string name="backup_hint">Діти, записи й контакти в одному файлі, без фото. Завантажте його, щоб повернути записи.</string>
-    <string name="backup_hint_local">Без сервера єдина копія лише на цьому телефоні. Автокопія нижче сама зберігає її в теці; тут можна зберегти копію у файл вручну.</string>
+    <string name="backup_hint_local">Без сервера єдина копія лише на цьому телефоні. Автокопія нижче сама зберігає її в теці, з фото; тут можна зберегти копію у файл вручну, без фото.</string>
     <string name="backup_save">Зберегти копію</string>
     <string name="backup_load">Завантажити копію</string>
     <string name="backup_saved">Збережено записів: %1$d.</string>
@@ -311,7 +303,7 @@
     <string name="backup_failed">Не вдалося прочитати чи записати файл.</string>
     <string name="backup_not_a_copy">Це не копія Babylog.</string>
     <string name="local_title">Записи лише на цьому телефоні</string>
-    <string name="local_text">Без сервера працює все, крім другого телефона, веб-панелі, надсилання фото в Telegram і копій на NAS. Підключіть сервер, щоб їх отримати; з телефона нічого не зникне.</string>
+    <string name="local_text">Без сервера працює все, крім другого телефона, веб-панелі та копій на NAS. Підключіть сервер, щоб їх отримати; з телефона нічого не зникне.</string>
     <string name="local_connect">Підключити сервер</string>
     <string name="child_merge">Обʼєднати %1$s з іншою дитиною</string>
     <string name="child_merge_title">Перенести всі записи %1$s до:</string>
@@ -373,4 +365,26 @@
     <string name="doctor_temperature_summary">Вимірювань: %1$d, найвища %2$s (%3$s)</string>
     <string name="add_temperature">Температура</string>
     <string name="health_temp">Температура</string>
+    <string name="period_month">Місяць</string>
+    <string name="chart_feedings">Годування</string>
+    <string name="chart_sleep">Сон, години</string>
+    <string name="chart_diapers">Підгузки</string>
+    <string name="chart_weight">Вага, кг</string>
+    <string name="chart_rhythm">Ритм доби</string>
+    <string name="chart_average">У середньому за день</string>
+    <string name="chart_tap">Натисніть на стовпчик або точку, щоб побачити день</string>
+    <string name="chart_feedings_detail">%1$s: годувань %2$s</string>
+    <string name="chart_ml">з пляшечки %1$s мл</string>
+    <string name="chart_sleep_detail">%1$s: сон %2$s</string>
+    <string name="chart_diapers_detail">%1$s: мокрих %2$s, брудних %3$s</string>
+    <string name="chart_wet">Мокрі</string>
+    <string name="chart_dirty">Брудні</string>
+    <string name="chart_empty_feedings">Запишіть годування на вкладці «Зараз», і графік з’явиться.</string>
+    <string name="chart_empty_sleep">Почніть і закінчіть сон на вкладці «Зараз», і графік з’явиться.</string>
+    <string name="chart_empty_diapers">Запишіть підгузок на вкладці «Зараз», і графік з’явиться.</string>
+    <string name="chart_empty_weight">Додайте вагу в «Здоров’я» → «Зріст і вага», і вона з’явиться тут.</string>
+    <string name="chart_empty_temperature">Виміряйте температуру на вкладці «Зараз», і вона з’явиться тут.</string>
+    <string name="photo_not_here_local">Файлу фото немає на цьому телефоні. Завантажте автокопію з фото, щоб повернути його.</string>
+    <string name="onboarding_tip_local">Без сервера все зберігається на цьому телефоні. Виберіть теку для автокопії в «Ще»; сервер для другого телефона можна підключити пізніше.</string>
+    <string name="child_birth_pick">Вибрати</string>
 </resources>
