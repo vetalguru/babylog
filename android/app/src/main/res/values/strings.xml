@@ -386,7 +386,6 @@
     <string name="chart_ml">%1$s ml from a bottle</string>
     <string name="chart_sleep_detail">%1$s: %2$s of sleep</string>
     <string name="chart_diapers_detail">%1$s: wet %2$s, dirty %3$s</string>
-    <string name="chart_point">%1$s: %2$s</string>
     <string name="chart_wet">Wet</string>
     <string name="chart_dirty">Dirty</string>
     <string name="chart_empty_feedings">Record a feeding on the Now tab and this chart appears.</string>

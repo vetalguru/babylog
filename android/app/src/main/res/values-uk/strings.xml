@@ -385,7 +385,6 @@
     <string name="chart_ml">з пляшечки %1$s мл</string>
     <string name="chart_sleep_detail">%1$s: сон %2$s</string>
     <string name="chart_diapers_detail">%1$s: мокрих %2$s, брудних %3$s</string>
-    <string name="chart_point">%1$s: %2$s</string>
     <string name="chart_wet">Мокрі</string>
     <string name="chart_dirty">Брудні</string>
     <string name="chart_empty_feedings">Запишіть годування на вкладці «Зараз», і графік з’явиться.</string>

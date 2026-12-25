@@ -385,7 +385,6 @@
     <string name="chart_ml">из бутылочки %1$s мл</string>
     <string name="chart_sleep_detail">%1$s: сон %2$s</string>
     <string name="chart_diapers_detail">%1$s: мокрых %2$s, грязных %3$s</string>
-    <string name="chart_point">%1$s: %2$s</string>
     <string name="chart_wet">Мокрые</string>
     <string name="chart_dirty">Грязные</string>
     <string name="chart_empty_feedings">Запишите кормление на вкладке «Сейчас», и график появится.</string>

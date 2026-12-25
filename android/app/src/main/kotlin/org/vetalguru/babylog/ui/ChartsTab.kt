@@ -134,11 +134,7 @@ fun ChartsTab(modifier: Modifier, data: Charts.Data, zone: ZoneId, now: Long, on
             LineChart(data.weights, data.from, data.to, zone, actionColor(Action.GROWTH), {
                 String.format(locale, "%.1f", it / GRAMS)
             }, emptyList()) { p ->
-                res.getString(
-                    R.string.chart_point,
-                    pointFmt.format(Instant.ofEpochMilli(p.at)),
-                    res.getString(R.string.desc_growth_weight, p.value.toInt()),
-                )
+                pointFmt.format(Instant.ofEpochMilli(p.at)) + ": " + res.getString(R.string.desc_growth_weight, p.value.toInt())
             }
         }
     }
@@ -154,11 +150,8 @@ fun ChartsTab(modifier: Modifier, data: Charts.Data, zone: ZoneId, now: Long, on
             LineChart(data.temperatures, data.from, data.to, zone, actionColor(Action.HEALTH), {
                 String.format(locale, "%.1f", it)
             }, lines) { p ->
-                res.getString(
-                    R.string.chart_point,
-                    pointFmt.format(Instant.ofEpochMilli(p.at)),
-                    Temperature.text(p.value, locale) + ", " + res.getString(levelRes(Temperature.level(p.value))),
-                )
+                pointFmt.format(Instant.ofEpochMilli(p.at)) + ": " + Temperature.text(p.value, locale) + ", " +
+                    res.getString(levelRes(Temperature.level(p.value)))
             }
         }
     }
