@@ -14,6 +14,7 @@ import org.vetalguru.babylog.model.Event
 enum class ChartPeriod(val days: Int?) {
     WEEK(7),
     WEEKS_4(28),
+    MONTH(30),
     WEEKS_8(56),
     MONTHS_3(91),
     MONTHS_6(182),
@@ -82,7 +83,7 @@ object Chart {
      * long are sorted by start, so a day's are a slice; longer ones and
      * running timers are few and are checked every time.
      */
-    private class DayIndex(events: List<Event>) {
+    internal class DayIndex(events: List<Event>) {
         private val long = events.filter { (it.endedAt ?: Long.MAX_VALUE) - it.startedAt > DAY_MS }
         private val short = (events - long.toSet()).sortedBy { it.startedAt }
         private val starts = LongArray(short.size) { short[it].startedAt }

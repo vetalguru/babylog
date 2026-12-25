@@ -373,4 +373,23 @@
     <string name="doctor_temperature_summary">Измерений: %1$d, самая высокая %2$s (%3$s)</string>
     <string name="add_temperature">Температура</string>
     <string name="health_temp">Температура</string>
+    <string name="period_month">Месяц</string>
+    <string name="chart_feedings">Кормления</string>
+    <string name="chart_sleep">Сон, часы</string>
+    <string name="chart_diapers">Подгузники</string>
+    <string name="chart_weight">Вес, кг</string>
+    <string name="chart_rhythm">Ритм суток</string>
+    <string name="chart_average">В среднем за день</string>
+    <string name="chart_tap">Нажмите на столбец или точку, чтобы увидеть день</string>
+    <string name="chart_feedings_detail">%1$s: кормлений %2$s</string>
+    <string name="chart_ml">из бутылочки %1$s мл</string>
+    <string name="chart_sleep_detail">%1$s: сон %2$s</string>
+    <string name="chart_diapers_detail">%1$s: мокрых %2$s, грязных %3$s</string>
+    <string name="chart_wet">Мокрые</string>
+    <string name="chart_dirty">Грязные</string>
+    <string name="chart_empty_feedings">Запишите кормление на вкладке «Сейчас», и график появится.</string>
+    <string name="chart_empty_sleep">Начните и закончите сон на вкладке «Сейчас», и график появится.</string>
+    <string name="chart_empty_diapers">Запишите подгузник на вкладке «Сейчас», и график появится.</string>
+    <string name="chart_empty_weight">Добавьте вес в «Здоровье» → «Рост и вес», и он появится здесь.</string>
+    <string name="chart_empty_temperature">Измерьте температуру на вкладке «Сейчас», и она появится здесь.</string>
 </resources>

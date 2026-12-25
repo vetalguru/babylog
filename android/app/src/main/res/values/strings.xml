@@ -374,4 +374,23 @@
     <string name="doctor_temperature_summary">Measurements: %1$d, highest %2$s on %3$s</string>
     <string name="add_temperature">Temperature</string>
     <string name="health_temp">Temperature</string>
+    <string name="period_month">Month</string>
+    <string name="chart_feedings">Feedings</string>
+    <string name="chart_sleep">Sleep, hours</string>
+    <string name="chart_diapers">Diapers</string>
+    <string name="chart_weight">Weight, kg</string>
+    <string name="chart_rhythm">Rhythm of the day</string>
+    <string name="chart_average">A day on average</string>
+    <string name="chart_tap">Tap a bar or a point to see its day</string>
+    <string name="chart_feedings_detail">%1$s: %2$s feedings</string>
+    <string name="chart_ml">%1$s ml from a bottle</string>
+    <string name="chart_sleep_detail">%1$s: %2$s of sleep</string>
+    <string name="chart_diapers_detail">%1$s: wet %2$s, dirty %3$s</string>
+    <string name="chart_wet">Wet</string>
+    <string name="chart_dirty">Dirty</string>
+    <string name="chart_empty_feedings">Record a feeding on the Now tab and this chart appears.</string>
+    <string name="chart_empty_sleep">Start and stop sleep on the Now tab and this chart appears.</string>
+    <string name="chart_empty_diapers">Record a diaper on the Now tab and this chart appears.</string>
+    <string name="chart_empty_weight">Add a weight in Health → Growth and it shows here.</string>
+    <string name="chart_empty_temperature">Measure the temperature on the Now tab and it shows here.</string>
 </resources>
