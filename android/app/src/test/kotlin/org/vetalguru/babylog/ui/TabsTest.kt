@@ -188,9 +188,13 @@ class TabsTest {
         // It starts at the usual 36.6, which reads as normal, not as an illness.
         compose.onNodeWithTag("temp_value").assertTextEquals("36.6 °C")
         compose.onNodeWithTag("temp_level").assertTextEquals("normal")
+        // Each step draws before the next: the clock only moves by hand here.
         compose.onNodeWithTag("temp_plus1").tapAction()
+        compose.waitForText("37.6 °C")
         compose.onNodeWithTag("temp_plus").tapAction()
+        compose.waitForText("37.7 °C")
         compose.onNodeWithTag("temp_plus").tapAction()
+        compose.waitForText("37.8 °C")
         compose.onNodeWithTag("temp_value").assertTextEquals("37.8 °C")
         compose.onNodeWithTag("temp_level").assertTextEquals("raised")
         compose.onNodeWithTag("temp_save").tapAction()
@@ -272,8 +276,11 @@ class TabsTest {
         // A tap on the diapers' bar says its day and the numbers.
         compose.onAllNodesWithTag("chart_picked")[0].assertTextEquals("Tap a bar or a point to see its day")
         compose.onAllNodesWithTag("chart_canvas")[0].performTouchInput { click(centerRight.copy(x = centerRight.x - 1f)) }
-        compose.mainClock.advanceTimeByFrame()
-        compose.onAllNodesWithTag("chart_picked")[0].assertTextContains("wet 1, dirty 0", substring = true)
+        // A tap is known only once the finger is up and the frame drawn.
+        compose.waitForTrue {
+            compose.onAllNodesWithTag("chart_picked")[0].fetchSemanticsNode().config
+                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty().contains("wet 1, dirty 0")
+        }
         compose.onNodeWithTag("chart_period_month").performClick()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
