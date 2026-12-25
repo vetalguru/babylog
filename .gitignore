@@ -44,3 +44,7 @@ node_modules/
 
 # The Tailscale auth key on the NAS (deploy/tailscale/README.md).
 deploy/tailscale/tailscale.env
+
+# Python
+__pycache__/
+*.pyc

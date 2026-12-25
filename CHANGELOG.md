@@ -7,6 +7,8 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
 ### Added
 
 - App: every field of a pumping, a medicine, a vaccination and a growth
@@ -65,7 +67,11 @@ Conventional Commits messages of each release.
   calendar. The Diary stops at the birth date. The widget shows the day of a
   record that isn't today's. A change from the widget, the sleep tile or a
   timer's notification starts the automatic copy too. The feeding reminder
-  also offers 1 h 30 min.
+  also offers 1 h 30 min. The Now screen loads once at a time, so a switch
+  of child or chart period never shows an older load.
+- CI: each pull request installs the app over the two previous releases on
+  an emulator (Android 9 and 15) and checks that every record, the photo
+  and the old copies are still there.
 
 ## [0.6.0] - 2026-12-25
 
@@ -376,7 +382,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/vetalguru/babylog/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/vetalguru/babylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vetalguru/babylog/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vetalguru/babylog/compare/v0.3.0...v0.4.0
