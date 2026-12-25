@@ -98,15 +98,27 @@ def show(why):
             print(f"  {label!r} [{pkg} {cls} {rid}] at {centre}")
 
 
+WELCOME = ("hello! this is babylog", "good to know")
+
+
 def find(*labels, exact=True, timeout=30):
-    """Waits for a node whose label is one of [labels] (case ignored)."""
+    """Waits for a node whose label is one of [labels] (case ignored); goes
+    through the welcome pages on the way, wherever the app shows them."""
     wanted = [label.lower() for label in labels]
     deadline = time.time() + timeout
     while time.time() < deadline:
-        for label, _, centre, _, _ in screen():
+        nodes = screen()
+        for label, _, centre, _, _ in nodes:
             low = label.lower()
             if (low in wanted) if exact else any(w in low for w in wanted):
                 return centre
+        if any(label.lower() in WELCOME for label, *_ in nodes):
+            for label, _, centre, _, _ in nodes:
+                if label.lower() in ("next", "start"):
+                    shell("input", "tap", str(centre[0]), str(centre[1]))
+                    time.sleep(1.5)
+                    break
+            continue
         time.sleep(1)
     return None
 
@@ -231,9 +243,15 @@ def main(old_apk, new_apk, picture):
     choose_folder()
     advance("Child's name")
     tap("Child's name")
+    # Android 9 can't read the screen while a text field's cursor blinks:
+    # find Save first, type, close the keyboard, then press it.
+    save = find("Save", timeout=10)
     shell("input", "text", "Upgrade")
     time.sleep(1)
-    tap("Save")
+    shell("input", "keyevent", "4")  # Back closes the keyboard only
+    time.sleep(1.5)
+    shell("input", "tap", str(save[0]), str(save[1]))
+    time.sleep(2)
     tap("Diaper", timeout=30)
     tap("Wet")
     tap("Sleep", timeout=20)
