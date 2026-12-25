@@ -294,4 +294,25 @@
     <string name="hint_growth">Додайте вагу, зріст чи обхват голови, з ваг або вручну, щоб бачити ріст за стандартами ВООЗ.</string>
     <string name="hint_growth_who">Додайте дату народження та дівчинка чи хлопчик у розділі Ще, щоб бачити перцентилі ВООЗ.</string>
     <string name="hint_plan">Додайте дату народження в розділі Ще, щоб бачити план щеплень.</string>
+    <string name="signin_local_title">Лише на цьому телефоні</string>
+    <string name="signin_local_text">Можна почати одразу, без сервера. Сервер на NAS підключите потім у розділі Ще, і записи перейдуть на нього.</string>
+    <string name="signin_local_button">Почати без сервера</string>
+    <string name="signin_or_server">Або увійдіть на свій сервер</string>
+    <string name="signin_connect_title">Підключити сервер</string>
+    <string name="signin_connect_text">Записи на цьому телефоні залишаться й після входу підуть на сервер.</string>
+    <string name="more_data">Дані</string>
+    <string name="backup_title">Копія даних</string>
+    <string name="backup_hint">Діти, записи й контакти в одному файлі, без фото. Завантажте його, щоб повернути записи.</string>
+    <string name="backup_hint_local">Без сервера єдина копія лише на цьому телефоні. Зберігайте копію у файл час від часу й обовʼязково перед встановленням нової версії.</string>
+    <string name="backup_save">Зберегти копію</string>
+    <string name="backup_load">Завантажити копію</string>
+    <string name="backup_saved">Збережено записів: %1$d.</string>
+    <string name="backup_restored">Завантажено: нових %1$d, оновлено %2$d, вже були %3$d.</string>
+    <string name="backup_failed">Не вдалося прочитати чи записати файл.</string>
+    <string name="backup_not_a_copy">Це не копія Babylog.</string>
+    <string name="local_title">Записи лише на цьому телефоні</string>
+    <string name="local_text">Без сервера працює все, крім другого телефона, веб-панелі, надсилання фото в Telegram і копій на NAS. Підключіть сервер, щоб їх отримати; з телефона нічого не зникне.</string>
+    <string name="local_connect">Підключити сервер</string>
+    <string name="child_merge">Обʼєднати %1$s з іншою дитиною</string>
+    <string name="child_merge_title">Перенести всі записи %1$s до:</string>
 </resources>

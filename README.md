@@ -23,6 +23,10 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   (weight, length, head), vaccinations and medicines.
 - **Two phones, one history**: offline first; each phone syncs with the
   server and sees the other's records, photos and contacts.
+- **No server needed to start**: the app works on one phone alone ("Only
+  on this phone" on the first screen). A server can be connected later in
+  More, and everything recorded so far goes to it; the same baby added on
+  both sides is merged in More → Children.
 - **App**: time since the last feeding, sleep and diaper; which breast to
   offer next; today's records and totals, the last seven days and a chart over a period you pick (a week to the whole history), editing;
   photos of a record, marked as a problem and sent in Telegram; the
@@ -122,6 +126,13 @@ bar. The dashboard is plain HTML, CSS and JavaScript inside the server
 binary: no build step and no third-party scripts.
 
 ## Backups
+
+On the phone, More → Data saves a copy of children, records and contacts
+to a JSON file (photos not included) and loads one back, merging by the
+same rule as sync. Without a server that file is the only second copy:
+save one before installing a new version, because the debug-signed APK
+can't be installed over the previous one, and uninstalling clears the
+phone.
 
 The server copies its database every night at 03:30 into
 `/data/backups` and keeps the newest 14 copies. The copy is consistent

@@ -128,6 +128,9 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
         }
     }
 
+    /** Copies of the data in a file: read everything, restore a copy. */
+    fun backups(): BackupStore = BackupStore(db, now)
+
     /** The latest event of [type] for a child, for "how long ago". */
     suspend fun latest(childId: String, type: String): Event? = dao.latest(childId, type)?.toModel()
 

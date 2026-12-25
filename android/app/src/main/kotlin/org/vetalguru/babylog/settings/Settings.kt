@@ -125,6 +125,16 @@ class Settings(context: Context) {
             prefs.edit().putString(KEY_CHART_PERIOD, v.name).commit()
         }
 
+    /**
+     * Records stay on this phone only, with no server, until one is
+     * connected in More; everything works on its own then but sync.
+     */
+    var localOnly: Boolean
+        get() = prefs.getBoolean(KEY_LOCAL_ONLY, false)
+        set(v) {
+            prefs.edit().putBoolean(KEY_LOCAL_ONLY, v).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -140,6 +150,7 @@ class Settings(context: Context) {
         const val KEY_HOUSEHOLD = "household_id"
         const val KEY_THEME = "theme_mode"
         const val KEY_CHART_PERIOD = "chart_period"
+        const val KEY_LOCAL_ONLY = "local_only"
         const val KEY_RED_NIGHT = "red_night"
         const val KEY_FEED_REMIND = "feeding_reminder_minutes"
         const val KEY_CHILD = "current_child"

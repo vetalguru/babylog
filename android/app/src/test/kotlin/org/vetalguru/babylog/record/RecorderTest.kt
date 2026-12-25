@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -241,6 +242,25 @@ class RecorderTest {
         val c = rec.addChild("  Малыш ", "2026-11-30")
         assertEquals(listOf(c), store.pendingChildren())
         assertEquals("Малыш", c.name)
+    }
+
+    @Test
+    fun aChildIsMergedIntoAnotherWithAllItsRecords() = runTest {
+        // The same baby added on this phone, and found on the server after connecting it.
+        val local = rec.addChild("Mila", "2026-12-20", "female")
+        val server = rec.addChild("Mila", "2026-12-20", "female")
+        val d = rec.diaper(local.id, wet = true, dirty = false)
+        clock += 60_000
+        val s = rec.startSleep(local.id)
+        clock += 60_000
+        assertEquals(2, rec.mergeChild(local, server))
+        assertEquals(listOf(server), store.children())
+        val moved = store.day(server.id, 0, Long.MAX_VALUE)
+        assertEquals(setOf(d.id, s.id), moved.map { it.id }.toSet(), "the same records, not copies")
+        assertEquals(emptyList(), store.day(local.id, 0, Long.MAX_VALUE))
+        assertTrue(moved.all { it.updatedAt == clock && it.deviceId == "dev-a" }, "newer, so they win on the server")
+        assertTrue(store.pendingChildren().any { it.id == local.id && it.deleted })
+        assertFailsWith<IllegalArgumentException> { rec.mergeChild(server, server) }
     }
 
     @Test

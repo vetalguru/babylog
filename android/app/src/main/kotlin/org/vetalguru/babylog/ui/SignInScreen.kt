@@ -10,11 +10,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +53,13 @@ fun SignIn.Problem.message(): Int = when (this) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SignInScreen(signIn: SignIn, initialServer: String, onSignedIn: (User) -> Unit) {
+fun SignInScreen(
+    signIn: SignIn,
+    initialServer: String,
+    onLocal: (() -> Unit)? = null,
+    onCancel: (() -> Unit)? = null,
+    onSignedIn: (User) -> Unit,
+) {
     var server by remember { mutableStateOf(initialServer) }
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -59,13 +67,41 @@ fun SignInScreen(signIn: SignIn, initialServer: String, onSignedIn: (User) -> Un
     var problem by remember { mutableStateOf<SignIn.Problem?>(null) }
     val scope = rememberCoroutineScope()
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.signin_title)) }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (onCancel != null) R.string.signin_connect_title else R.string.signin_title)) },
+                actions = {
+                    if (onCancel != null) {
+                        TextButton(onClick = onCancel, modifier = Modifier.testTag("signin_cancel")) {
+                            Text(stringResource(R.string.dialog_cancel))
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val field = Modifier.fillMaxWidth().widthIn(max = 480.dp)
+            if (onLocal != null) {
+                // The first choice: start on this phone now, or sign in to a server.
+                Card(field.testTag("signin_local_card")) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.signin_local_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.signin_local_text), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = onLocal, modifier = Modifier.fillMaxWidth().testTag("signin_local")) {
+                            Text(stringResource(R.string.signin_local_button))
+                        }
+                    }
+                }
+                Text(stringResource(R.string.signin_or_server), style = MaterialTheme.typography.titleMedium)
+            } else if (onCancel != null) {
+                Text(stringResource(R.string.signin_connect_text), style = MaterialTheme.typography.bodyMedium, modifier = field)
+            }
             OutlinedTextField(
                 value = server,
                 onValueChange = { server = it },

@@ -295,4 +295,25 @@
     <string name="hint_growth">Add weight, length or head size, from the scale or by hand, to see growth on the WHO standards.</string>
     <string name="hint_growth_who">Add the birth date and girl or boy in More to see the WHO percentiles.</string>
     <string name="hint_plan">Add the birth date in More to see the vaccination plan.</string>
+    <string name="signin_local_title">Only on this phone</string>
+    <string name="signin_local_text">Start right away, no server needed. You can connect a server on your NAS later in More, and the records move over to it.</string>
+    <string name="signin_local_button">Start without a server</string>
+    <string name="signin_or_server">Or sign in to your server</string>
+    <string name="signin_connect_title">Connect a server</string>
+    <string name="signin_connect_text">The records on this phone stay and go to the server after you sign in.</string>
+    <string name="more_data">Data</string>
+    <string name="backup_title">Copy of the data</string>
+    <string name="backup_hint">Children, records and contacts in one file, photos not included. Load it to bring the records back.</string>
+    <string name="backup_hint_local">Without a server this phone holds the only copy. Save one to a file now and then, and always before installing a new version.</string>
+    <string name="backup_save">Save a copy</string>
+    <string name="backup_load">Load a copy</string>
+    <string name="backup_saved">Saved: %1$d records.</string>
+    <string name="backup_restored">Loaded: %1$d new, %2$d updated, %3$d already here.</string>
+    <string name="backup_failed">Could not read or write the file.</string>
+    <string name="backup_not_a_copy">This file is not a Babylog copy.</string>
+    <string name="local_title">Records on this phone only</string>
+    <string name="local_text">Everything works without a server except the second phone, the web dashboard, photos sent to Telegram and backups on the NAS. Connect a server to get them; nothing on the phone is lost.</string>
+    <string name="local_connect">Connect a server</string>
+    <string name="child_merge">Merge %1$s into another child</string>
+    <string name="child_merge_title">Move all records of %1$s to:</string>
 </resources>

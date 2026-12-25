@@ -81,21 +81,42 @@ private fun App(
     var redNight by remember { mutableStateOf(settings.redNight) }
     var reminder by remember { mutableStateOf(settings.feedingReminderMinutes) }
     var childId by remember { mutableStateOf(settings.currentChildId) }
+    var localOnly by remember { mutableStateOf(settings.localOnly) }
+    var connecting by remember { mutableStateOf(false) }
     var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
     // The WHO growth tables, when the build has them (third_party/who-growth).
     val who = remember { WhoGrowth.load { name -> runCatching { app.assets.open(name) }.getOrNull() } }
     BabylogTheme(themeMode, redNight) {
         var session by remember { mutableStateOf(settings.session) }
         val s = session
-        if (s == null) {
-            SignInScreen(signIn, settings.lastServerUrl ?: "") {
+        if ((s == null && !localOnly) || connecting) {
+            // First start: this phone only, or a server. Later, from More: connect one;
+            // the records made on this phone are still waiting and go up with the first sync.
+            SignInScreen(
+                signIn,
+                settings.lastServerUrl ?: "",
+                onLocal = if (connecting) {
+                    null
+                } else {
+                    {
+                        settings.localOnly = true
+                        localOnly = true
+                    }
+                },
+                onCancel = if (connecting) ({ connecting = false }) else null,
+            ) {
+                settings.localOnly = false
+                localOnly = false
+                connecting = false
                 session = settings.session
                 syncNow()
             }
         } else {
             NowScreen(
                 store = store, recorder = recorder, now = clock, photoFiles = photoFiles,
-                signedInAs = s.user.displayName, version = version,
+                signedInAs = s?.user?.displayName.orEmpty(), version = version,
+                localOnly = s == null,
+                onConnectServer = { connecting = true },
                 onSignOut = {
                     SyncWorker.cancelAll(app)
                     settings.signOut()

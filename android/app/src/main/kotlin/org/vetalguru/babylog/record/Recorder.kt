@@ -34,6 +34,18 @@ class Recorder(
         return c
     }
 
+    /**
+     * Moves every record of [from] to [into] and removes [from]: for the same
+     * child added on this phone before a server that already had them.
+     */
+    suspend fun mergeChild(from: Child, into: Child): Int {
+        require(from.id != into.id) { "a child can't be merged into itself" }
+        val events = store.day(from.id, 0, Long.MAX_VALUE)
+        for (e in events) store.saveEvent(e.copy(childId = into.id, deviceId = deviceId, updatedAt = now()))
+        store.saveChild(from.copy(deleted = true, deviceId = deviceId, updatedAt = now()))
+        return events.size
+    }
+
     /** Changes a child's name, birth date or sex (female, male, or null for not said). */
     suspend fun updateChild(child: Child, name: String, birthDate: String?, sex: String?): Child {
         val c = child.copy(name = name.trim(), birthDate = birthDate, sex = sex, deviceId = deviceId, updatedAt = now())
