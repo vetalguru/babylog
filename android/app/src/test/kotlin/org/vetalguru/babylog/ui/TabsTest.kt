@@ -139,7 +139,7 @@ class TabsTest {
         .joinToString { f ->
             "${f.name}=" + runCatching {
                 f.isAccessible = true
-                f.get(o).toString().take(400)
+                f.get(o).let { v -> if (v is kotlinx.coroutines.flow.StateFlow<*>) v.value else v }.toString().take(400)
             }.getOrElse { "?" }
         }
 
