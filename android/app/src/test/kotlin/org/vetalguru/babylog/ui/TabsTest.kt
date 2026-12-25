@@ -115,7 +115,26 @@ class TabsTest {
             Thread.sleep(20)
         }
         val screen = runCatching { compose.onRoot().printToString() }.getOrDefault("(no screen)")
-        fail("waited ${WAIT_LIMIT_NS / 1_000_000_000} s: $what; the screen:\n${screen.take(4000)}")
+        fail("waited ${WAIT_LIMIT_NS / 1_000_000_000} s: $what; the screen:\n${screen.take(4000)}\n${stall(done)}")
+    }
+
+    /**
+     * What held the screen back, for a wait that ran out: the main looper's queue, the threads that load
+     * records, and whether one more frame after the looper's own clock moves shows what was awaited.
+     */
+    private fun stall(done: () -> Boolean): String {
+        val looper = shadowOf(Looper.getMainLooper())
+        val head = "main looper: idle=${looper.isIdle}, next task in ${looper.nextScheduledTaskTime.toMillis() - android.os.SystemClock.uptimeMillis()} ms"
+        val threads = Thread.getAllStackTraces().filterKeys { t ->
+            listOf("arch_disk_io", "Room", "DefaultDispatcher", "pool").any { t.name.contains(it) }
+        }.entries.joinToString("\n") { (t, st) -> "${t.name} ${t.state}: " + st.take(6).joinToString(" < ") }
+        compose.mainClock.advanceTimeByFrame()
+        val afterFrame = runCatching(done).getOrDefault(false)
+        looper.idleFor(java.time.Duration.ofMillis(100))
+        compose.mainClock.advanceTimeByFrame()
+        runCatching { compose.waitForIdle() }
+        val afterLooper = runCatching(done).getOrDefault(false)
+        return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

@@ -486,6 +486,35 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+  # TEMPORARY (removed before merge): the whole host suite under Kover, again and again, with the CPU busy.
+  stress-tabs:
+    name: "Stress: host tests under Kover (${{ matrix.slot }})"
+    needs: detect
+    if: needs.detect.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-android
+      - name: Five runs each
+        working-directory: android
+        run: |
+          for i in 1 2 3; do (yes > /dev/null &); done
+          pass=0; failed=0
+          for run in 1 2 3 4 5; do
+            if ./gradlew testDebugUnitTest koverXmlReportDebug --rerun-tasks > /tmp/run-$run.log 2>&1; then
+              pass=$((pass+1)); echo "run $run: ok"
+            else
+              failed=$((failed+1)); echo "run $run: FAILED"
+              grep -E " FAILED$|waited 120 s|^\s*STALL|arch_disk_io|DefaultDispatcher|Room" /tmp/run-$run.log | cut -c1-400 | head -40
+            fi
+          done
+          echo "STRESS slot ${{ matrix.slot }}: $pass ok, $failed failed"
+          pkill yes || true
+
   android-apk:
     name: "Artifact: Android APK (debug)"
     needs: detect

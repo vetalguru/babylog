@@ -237,6 +237,14 @@ def main(old_apk, new_apk, picture):
     global SDK
     SDK = int(shell("getprop", "ro.build.version.sdk").strip())
     print(f"Android API {SDK}")
+    # Right after boot the shared storage may not be there yet ("No such file or directory",
+    # "Operation not permitted"): wait until a file can be written to Download.
+    for attempt in range(60):
+        if adb("shell", "touch /sdcard/Download/.babylog-ready && rm /sdcard/Download/.babylog-ready", check=False).returncode == 0:
+            break
+        time.sleep(5)
+    else:
+        raise SystemExit("the emulator's shared storage did not come up in 5 minutes")
     shell("rm", "-rf", FOLDER, check=False)
     shell("mkdir", "-p", FOLDER)
     # Right after boot the shared storage can still refuse files ("Operation not permitted"): wait for it.
