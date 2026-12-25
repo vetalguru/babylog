@@ -8,7 +8,7 @@
 
 services:
   babylog:
-    image: babylog-server:${BABYLOG_VERSION:-0.3.0}
+    image: babylog-server:${BABYLOG_VERSION:-0.4.0}
     container_name: babylog
     restart: unless-stopped
     ports:
