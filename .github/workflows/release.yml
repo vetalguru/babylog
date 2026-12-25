@@ -9,7 +9,10 @@ name: Release
 #   babylog-server-X.Y.Z-linux-arm-v7.tar.gz  the static server, QNAP TS-431P
 #   babylog-server-X.Y.Z-linux-amd64.tar.gz   the static server, x86-64
 #   babylog-server-X.Y.Z-image-linux-arm-v7.tar  the container image: docker load -i
-#   babylog-X.Y.Z-debug.apk                   the app, debug-signed until a release key exists
+#   babylog-X.Y.Z.apk                         the app, signed with the permanent key
+#                                             (secrets BABYLOG_KEYSTORE_BASE64,
+#                                             BABYLOG_KEYSTORE_PASSWORD, BABYLOG_KEY_ALIAS);
+#   babylog-X.Y.Z-debug.apk                   without that key, a debug build instead
 #   SHA256SUMS
 
 on:
@@ -87,7 +90,6 @@ jobs:
           ### Install
 
           - Server on the NAS: `docker load -i babylog-server-*-image-linux-arm-v7.tar`, then `deploy/` in the repository.
-          - App: the APK is signed with a debug key that each build makes anew, so it can't be installed over an earlier version. Before updating, check in More → Data that the automatic copy is recent (or save a copy by hand), then uninstall, install, and load the newest copy on the first screen; records already on a server come back with sync.
           NOTE
           cat dist/notes.md
 
@@ -127,13 +129,45 @@ jobs:
           tar -tf "dist/babylog-server-$V-image-linux-arm-v7.tar" | grep -q '^manifest.json$'
 
       - uses: ./src/.github/actions/setup-android
-      - name: App (debug-signed APK)
+      # With the permanent key in the repository's secrets the release build
+      # is signed with it, and every later version installs over it. Without
+      # it there is only a debug build, signed with a key each build makes anew.
+      - name: Build
         working-directory: src
         env:
           V: ${{ steps.v.outputs.version }}
+          KEYSTORE_BASE64: ${{ secrets.BABYLOG_KEYSTORE_BASE64 }}
+          BABYLOG_KEYSTORE_PASSWORD: ${{ secrets.BABYLOG_KEYSTORE_PASSWORD }}
+          BABYLOG_KEY_ALIAS: ${{ secrets.BABYLOG_KEY_ALIAS }}
         run: |
-          (cd android && ./gradlew assembleDebug)
-          cp "android/app/build/outputs/apk/debug/babylog-$V-debug.apk" "dist/babylog-$V-debug.apk"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export BABYLOG_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$BABYLOG_KEYSTORE_PATH"
+            (cd android && ./gradlew assembleRelease --no-configuration-cache)
+            rm "$BABYLOG_KEYSTORE_PATH"
+            cp "android/app/build/outputs/apk/release/babylog-$V-release.apk" "dist/babylog-$V.apk"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            (cd android && ./gradlew assembleDebug)
+            cp "android/app/build/outputs/apk/debug/babylog-$V-debug.apk" "dist/babylog-$V-debug.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+        id: app
+      - name: How to update, by the key the app was signed with
+        working-directory: src/dist
+        env:
+          SIGNED: ${{ steps.app.outputs.signed }}
+        run: |
+          if [ "$SIGNED" = true ]; then
+            cat >> notes.md <<'NOTE'
+          - App: signed with the permanent key, so later versions install over it and keep the records. The first version with this key once more needs the old way: check that the automatic copy is recent, uninstall, install, load the copy.
+          NOTE
+          else
+            cat >> notes.md <<'NOTE'
+          - App: the APK is signed with a debug key that each build makes anew, so it can't be installed over an earlier version. Before updating, check in More → Data that the automatic copy is recent (or save a copy by hand), then uninstall, install, and load the newest copy on the first screen; records already on a server come back with sync.
+          NOTE
+          fi
+          cat notes.md
 
       - name: Checksums
         working-directory: src/dist
