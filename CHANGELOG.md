@@ -7,6 +7,8 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 
 - App: the language in More → Look: as on the phone, Русский, Українська
@@ -25,16 +27,6 @@ Conventional Commits messages of each release.
   12 hours), and a timer left running gets an end in the past.
 - CI: pictures of the main screens and dialogs drawn on Robolectric, kept
   as the android-screenshots artifact.
-
-### Changed
-
-- App: the edit dialog takes dates and times from Android's pickers instead
-  of 1 and 5 minute steps, so a record can move to another day and a sleep
-  can end after midnight. An end before the start or a time in the future
-  can't be saved; an overlap with a record of the same kind is a warning.
-
-### Added
-
 - App: the automatic copies reach back for years: each phone keeps its
   newest 10, the newest of each of the last 30 days and the newest of each
   month for good. The copy with the most records always stays, and a sharp
@@ -42,6 +34,10 @@ Conventional Commits messages of each release.
 
 ### Changed
 
+- App: the edit dialog takes dates and times from Android's pickers instead
+  of 1 and 5 minute steps, so a record can move to another day and a sleep
+  can end after midnight. An end before the start or a time in the future
+  can't be saved; an overlap with a record of the same kind is a warning.
 - App: automatic copies are gzip-compressed (`.json.gz`, the record count
   in the name); "Load a copy" reads both kinds. A copy over 8 MB of JSON
   is written 10 minutes after the first change.
@@ -327,7 +323,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/vetalguru/babylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vetalguru/babylog/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vetalguru/babylog/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vetalguru/babylog/compare/v0.2.0...v0.3.0
