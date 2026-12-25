@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.webkit.MimeTypeMap
 import java.io.FileNotFoundException
 import java.io.IOException
 
@@ -73,8 +74,19 @@ class SafFolder(
         SafFolder(resolver, tree, id)
     }
 
-    private companion object {
-        fun mimeOf(name: String) = if (name.endsWith(".jpg")) "image/jpeg" else "application/json"
+    internal companion object {
+        private const val ANY = "application/octet-stream"
+
+        /**
+         * The type a new file is made with: the one the system gives its last
+         * extension, so the provider keeps the name as it is. With another
+         * type it adds an extension of its own: babylog 0.6.0 made
+         * "….json.gz" as application/json and got "….json.gz.json".
+         */
+        fun mimeOf(name: String, lookup: (String) -> String? = { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }): String {
+            val ext = name.substringAfterLast('.', "").lowercase()
+            return ext.takeIf { it.isNotEmpty() && '/' !in it }?.let(lookup) ?: ANY
+        }
 
         /** The provider's own failures (permission gone, folder deleted) as [IOException]. */
         inline fun <T> io(block: () -> T): T = try {
