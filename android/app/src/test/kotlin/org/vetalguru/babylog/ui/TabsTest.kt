@@ -8,16 +8,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -248,7 +252,7 @@ class TabsTest {
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
         compose.onNodeWithTag("day_bar").assertExists()
         compose.onNodeWithTag("next_vaccine").assertExists()
-        compose.onNodeWithTag("weeks").assertDoesNotExist()
+        compose.onNodeWithTag("chart_feedings").assertDoesNotExist()
 
         compose.onNodeWithTag("tab_diary").performClick()
         compose.waitForTag("today_totals")
@@ -262,8 +266,15 @@ class TabsTest {
         compose.waitForText("Today")
 
         compose.onNodeWithTag("tab_charts").performClick()
-        compose.waitForTag("weeks")
+        compose.waitForTag("chart_feedings")
         compose.onNodeWithTag("hint_charts").assertDoesNotExist()
+        compose.onNodeWithTag("chart_diapers").assertExists()
+        // A tap on the diapers' bar says its day and the numbers.
+        compose.onAllNodesWithTag("chart_picked")[0].assertTextEquals("Tap a bar or a point to see its day")
+        compose.onAllNodesWithTag("chart_canvas")[0].performTouchInput { click(centerRight.copy(x = centerRight.x - 1f)) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithTag("chart_picked")[0].assertTextContains("wet 1, dirty 0", substring = true)
+        compose.onNodeWithTag("chart_period_month").performClick()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
         compose.onNodeWithTag("tab_health").performClick()

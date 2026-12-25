@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -83,6 +84,20 @@ class LoadNowTest {
     }
 
     @Test
+    fun theChartsStartAtTheFirstRecordAndAreEmptyWithoutOne() = runTest {
+        store.saveChild(anna.copy(birthDate = "2026-10-01"))
+        assertTrue(loadNow(store, now, ZoneOffset.UTC, anna.id, ChartPeriod.MONTH).charts.bars.isEmpty(), "nothing recorded: no zeros")
+        // Two days of records: two bars, not a month of empty days.
+        store.saveEvent(ev(anna.id, "feeding", now - day, """{"kind":"formula","amount_ml":60}"""))
+        store.saveEvent(ev(anna.id, "diaper", now - 600_000, """{"wet":true,"dirty":false}"""))
+        val two = loadNow(store, now, ZoneOffset.UTC, anna.id, ChartPeriod.MONTH)
+        assertEquals(2, two.charts.bars.size)
+        assertEquals(listOf(1, 0), two.charts.bars.map { it.summary.feedings })
+        assertEquals(listOf(0, 1), two.charts.bars.map { it.summary.diapers })
+        assertEquals(2, two.charts.rhythm.size)
+    }
+
+    @Test
     fun theChartFollowsThePeriodAndTheWholeHistoryStartsAtBirth() = runTest {
         // now is 2026-12-22 20:00 UTC; born 1 Oct, so 83 days to today.
         val born = anna.copy(birthDate = "2026-10-01")
@@ -91,18 +106,20 @@ class LoadNowTest {
         store.saveEvent(ev(anna.id, "feeding", now - 60 * day, """{"kind":"formula","amount_ml":60}"""))
         store.saveEvent(ev(anna.id, "feeding", now + 3_600_000, """{"kind":"formula","amount_ml":90}"""))
 
-        val eight = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id)
-        assertEquals(8, eight.weeks.size)
-        assertEquals(1, eight.weeks.last().summary.feedings)
-        assertEquals(1, eight.weeks.sumOf { it.summary.feedings })
+        // An older choice (8 weeks) shows a week; a bar a day.
+        val first = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id)
+        assertEquals(ChartPeriod.WEEK, first.charts.period)
+        assertEquals(List(7) { 1 }, first.charts.bars.map { it.days })
+        assertEquals(1, first.charts.bars.last().summary.feedings)
+        assertEquals(1, first.charts.bars.sumOf { it.summary.feedings })
+        assertEquals(7, first.charts.rhythm.size)
 
-        val week = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id, ChartPeriod.WEEK)
-        assertEquals(List(7) { 1 }, week.weeks.map { it.days })
-
+        // The whole history: from the birth date, a week a bar (83 days), the record before birth left out.
         val all = loadNow(store, now + 7_200_000, ZoneOffset.UTC, anna.id, ChartPeriod.ALL)
-        assertEquals(83, all.weeks.sumOf { it.days })
-        assertEquals(LocalDate.of(2026, 10, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), all.weeks.first().range.start)
-        // The record from before the birth date stays out; the one at 60 days is in.
-        assertEquals(2, all.weeks.sumOf { it.summary.feedings })
+        assertEquals(7, all.charts.barDays)
+        assertEquals(83, all.charts.bars.sumOf { it.days })
+        assertEquals(LocalDate.of(2026, 10, 1), all.charts.bars.first().first)
+        assertEquals(LocalDate.of(2026, 10, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), all.charts.from)
+        assertEquals(2, all.charts.bars.sumOf { it.summary.feedings })
     }
 }

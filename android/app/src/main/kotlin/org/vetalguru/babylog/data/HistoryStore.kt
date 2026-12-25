@@ -14,4 +14,7 @@ class HistoryStore(db: BabyDatabase) {
         dao.recent(childId, type, limit).asReversed().map { it.toModel() }
 
     suspend fun pendingCount(): Int = dao.pendingCount()
+
+    /** When the child's first record started, or null with none. */
+    suspend fun firstStart(childId: String): Long? = dao.firstStart(childId)
 }
