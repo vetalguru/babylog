@@ -27,6 +27,7 @@ import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.photos.PhotoFiles
+import org.vetalguru.babylog.record.Backup
 
 /** The automatic copy into a folder outside the app, and loading it into a new install. */
 @RunWith(AndroidJUnit4::class)
@@ -80,7 +81,7 @@ class AutoBackupTest {
         store.saveChild(kid)
         store.saveEvent(diaper(1, clock - 3_600_000))
         val first = auto().run(null)
-        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200000.json", first.written)
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200000-n2.json.gz", first.written)
 
         clock += 60_000
         val same = auto().run(first.hash)
@@ -89,7 +90,7 @@ class AutoBackupTest {
 
         store.saveEvent(diaper(2, clock))
         val next = auto().run(same.hash)
-        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200100.json", next.written)
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200100-n3.json.gz", next.written)
         assertEquals(2, folder.files.size, "a new file each time: the one before stays whole")
         assertTrue(next.hash != first.hash)
 
@@ -110,8 +111,8 @@ class AutoBackupTest {
             clock += 1_000
         }
         val mine = folder.files.keys.filter { it.startsWith(AutoBackup.prefix(phoneA)) }
-        assertEquals(AutoBackup.KEEP, mine.size)
-        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200002.json", mine.first(), "the two oldest went")
+        assertEquals(Retention.LATEST, mine.size, "all from one day: the newest 10")
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200002-n4.json.gz", mine.first(), "the two oldest went")
         assertTrue("babylog-auto-9f8e7d6c-2026-12-01-080000.json" in folder.files, "the other phone's copy stays")
         assertTrue("babylog-2026-12-20.json" in folder.files, "a copy saved by hand stays")
         assertEquals("babylog-auto-9f8e7d6c-", AutoBackup.prefix(phoneB))
@@ -133,7 +134,7 @@ class AutoBackupTest {
         val freshPhotos = PhotoFiles(tmp.newFolder("fresh"))
         val restoring = auto(freshStore.backups(), freshPhotos, device = phoneB)
         val found = assertNotNull(restoring.newest())
-        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200000.json", found.name)
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200000-n3.json.gz", found.name)
         assertEquals(BackupStore.Restored(added = 3, updated = 0, kept = 0, refused = 0), restoring.restore(found))
         assertEquals(listOf(kid), freshStore.children())
         assertEquals(listOf(id(9)), freshStore.photos(id(1)).map { it.id })
@@ -156,6 +157,43 @@ class AutoBackupTest {
         assertEquals(1, r.refused, "a file that doesn't match its name is not taken, nor its record")
         assertEquals(emptyList(), fresh.photos(id(1)))
         assertEquals(1, fresh.day(kid.id, 0, Long.MAX_VALUE).size)
+    }
+
+    @Test
+    fun aSharpDropOfRecordsKeepsTheFullCopy() = runTest {
+        store.saveChild(kid)
+        for (n in 1..50) store.saveEvent(diaper(n, clock - n * 60_000L))
+        val full = auto().run(null)
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-200000-n51.json.gz", full.written)
+        assertNull(full.drop)
+        // 40 records gone at once (a mistake, or a bug): the copy is written, and the drop is reported.
+        clock += 1_000
+        for (n in 1..40) store.saveEvent(diaper(n, clock - n * 60_000L).copy(deleted = true, updatedAt = clock))
+        val after = auto().run(full.hash)
+        assertEquals(51 to 11, after.drop)
+        // Many copies later, the full one is still there.
+        var hash = after.hash
+        for (n in 51..70) {
+            clock += 1_000
+            store.saveEvent(diaper(n, clock))
+            val s = auto().run(hash)
+            assertNull(s.drop, "a few records more is no drop")
+            hash = s.hash
+        }
+        assertTrue(full.written!! in folder.files, "the copy with the most records stays")
+        assertEquals(Retention.LATEST + 1, folder.files.size)
+    }
+
+    @Test
+    fun theCopyIsCompressedAndAPlainOneStillReads() = runTest {
+        store.saveChild(kid)
+        for (n in 1..200) store.saveEvent(diaper(n, clock - n * 60_000L))
+        val saved = auto().run(null)
+        val bytes = folder.read(saved.written!!)
+        assertTrue(bytes.size * 5 < saved.size, "gzip: ${bytes.size} bytes for ${saved.size}")
+        assertEquals(201, Backup.liveCount(Backup.decodeBytes(bytes)))
+        assertEquals(201, Backup.liveCount(Backup.decodeBytes(Backup.encode(Backup.decodeBytes(bytes)).toByteArray())))
+        assertFailsWith<Backup.NotABackup> { Backup.decodeBytes(byteArrayOf(0x1f, 0x8b.toByte(), 1, 2)) }
     }
 
     @Test
@@ -188,7 +226,7 @@ class AutoBackupTest {
 
     @Test
     fun copyNamesFollowThePhonesClock() {
-        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-220000.json", AutoBackup.autoName(phoneA, clock, ZoneId.of("Europe/Kyiv")))
+        assertEquals("babylog-auto-1a2b3c4d-2026-12-22-220000-n7.json.gz", AutoBackup.autoName(phoneA, clock, ZoneId.of("Europe/Kyiv"), 7))
         assertEquals("babylog-auto-abc-", AutoBackup.prefix("a-b-c"))
     }
 }

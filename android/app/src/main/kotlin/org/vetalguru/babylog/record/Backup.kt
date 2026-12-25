@@ -1,7 +1,10 @@
 package org.vetalguru.babylog.record
 
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.ZoneId
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -36,6 +39,8 @@ object Backup {
     const val FORMAT = "babylog-backup"
     const val VERSION = 1
     const val MIME = "application/json"
+    private const val GZIP_0 = 0x1f.toByte()
+    private const val GZIP_1 = 0x8b.toByte()
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -52,6 +57,27 @@ object Backup {
     }
 
     fun encode(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
+
+    /** Reads a copy as plain JSON or gzip-compressed JSON (the automatic copies). */
+    fun decodeBytes(bytes: ByteArray): BackupFile {
+        val gzip = bytes.size >= 2 && bytes[0] == GZIP_0 && bytes[1] == GZIP_1
+        val text = if (gzip) {
+            runCatching { GZIPInputStream(bytes.inputStream()).use { it.readBytes() } }.getOrNull()?.decodeToString()
+                ?: throw NotABackup("not a babylog copy")
+        } else {
+            bytes.decodeToString()
+        }
+        return decode(text)
+    }
+
+    /** Compresses [text] with gzip, as the automatic copies are written. */
+    fun gzip(text: String): ByteArray =
+        ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }.toByteArray()
+
+    /** Records not deleted in [file]: what a copy holds for the person. */
+    fun liveCount(file: BackupFile): Int =
+        file.children.count { !it.deleted } + file.events.count { !it.deleted } + file.contacts.count { !it.deleted } +
+            file.photos.count { !it.deleted }
 
     fun decode(text: String): BackupFile {
         val file = runCatching { json.decodeFromString(BackupFile.serializer(), text) }.getOrNull()

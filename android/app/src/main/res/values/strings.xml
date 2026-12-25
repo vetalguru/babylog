@@ -336,4 +336,7 @@
     <string name="found_skip">Don\'t load</string>
     <string name="warn_no_folder">Copies are not being saved. Choose a folder in More → Data.</string>
     <string name="warn_failed">The automatic copy failed. Open More → Data.</string>
+    <string name="auto_drop">The last copy holds far fewer records than the one before (%2$d instead of %1$d). The fuller copy stays in the folder.</string>
+    <string name="auto_drop_ok">I deleted them myself</string>
+    <string name="warn_drop">Far fewer records than in the last copy. See More → Data.</string>
 </resources>

@@ -7,6 +7,9 @@ import org.vetalguru.babylog.model.Event
 
 /** Which breast to offer next: the other one than at the last breast feeding. */
 object BreastSide {
+    /** How many of the newest feedings are read for the next side and the last food: about two months. */
+    const val RECENT = 500
+
     /**
      * "right" after a left feeding, "left" after a right one; null when there
      * is no breast feeding yet or the last one was on both sides.

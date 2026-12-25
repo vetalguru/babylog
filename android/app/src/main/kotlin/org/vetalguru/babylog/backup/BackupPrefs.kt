@@ -31,8 +31,27 @@ class BackupPrefs(context: Context) {
     /** The hash of the data in the newest copy, to skip writing the same again. */
     val hash: String? get() = prefs.getString(KEY_HASH, null)
 
-    fun succeeded(at: Long, hash: String) {
-        prefs.edit().putLong(KEY_OK, at).putString(KEY_HASH, hash).remove(KEY_PROBLEM).commit()
+    /** The size of the last copy before compression, to write a big one less often. */
+    val size: Int get() = prefs.getInt(KEY_SIZE, 0)
+
+    /** Records in the copy before and in the last one, after a sharp drop; null until then or once seen. */
+    val drop: Pair<Int, Int>?
+        get() {
+            val before = prefs.getInt(KEY_DROP_BEFORE, -1)
+            return if (before < 0) null else before to prefs.getInt(KEY_DROP_NOW, 0)
+        }
+
+    fun succeeded(at: Long, hash: String, size: Int = this.size) {
+        prefs.edit().putLong(KEY_OK, at).putString(KEY_HASH, hash).putInt(KEY_SIZE, size).remove(KEY_PROBLEM).commit()
+    }
+
+    fun dropped(before: Int, now: Int) {
+        prefs.edit().putInt(KEY_DROP_BEFORE, before).putInt(KEY_DROP_NOW, now).commit()
+    }
+
+    /** The person saw the drop (or loaded a copy): stop warning. */
+    fun dropSeen() {
+        prefs.edit().remove(KEY_DROP_BEFORE).remove(KEY_DROP_NOW).commit()
     }
 
     fun failed(problem: String) {
@@ -45,6 +64,9 @@ class BackupPrefs(context: Context) {
         const val KEY_OK = "backup_ok_at"
         const val KEY_PROBLEM = "backup_problem"
         const val KEY_HASH = "backup_hash"
+        const val KEY_SIZE = "backup_size"
+        const val KEY_DROP_BEFORE = "backup_drop_before"
+        const val KEY_DROP_NOW = "backup_drop_now"
     }
 }
 

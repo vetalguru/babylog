@@ -28,7 +28,13 @@ data class WidgetModel(
             val child = store.currentChild(childId) ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
             val last = TYPES.associateWith { type -> store.latest(child.id, type)?.let { lastMoment(it) } }
             val sleep = store.running(child.id).firstOrNull { it.type == "sleep" }
-            return WidgetModel(child.id, child.name, last, sleep?.startedAt, BreastSide.next(store.ofType(child.id, "feeding")))
+            return WidgetModel(
+                child.id,
+                child.name,
+                last,
+                sleep?.startedAt,
+                BreastSide.next(store.history.recent(child.id, "feeding", BreastSide.RECENT)),
+            )
         }
 
         /** A finished sleep counts from its end, as "slept until"; the rest from their start. */

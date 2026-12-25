@@ -127,18 +127,19 @@ suspend fun loadNow(
     period: ChartPeriod = ChartPeriod.DEFAULT,
     who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
 ): NowState {
-    val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.pendingEvents().size)
+    val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.history.pendingCount())
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
-    val feedings = store.ofType(child.id, "feeding")
+    // The newest feedings are enough for the next breast and the last food; the whole history grows for years.
+    val feedings = store.history.recent(child.id, "feeding", BreastSide.RECENT)
     val growth = Growth.latest(store.ofType(child.id, "growth"))
     val vaccines = store.ofType(child.id, "vaccine")
     return NowState(
         child,
         latest,
         store.running(child.id),
-        store.pendingEvents().size + store.pendingChildren().size + store.pendingContacts().size + store.pendingPhotos().size,
+        store.history.pendingCount(),
         today,
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
@@ -674,6 +675,7 @@ private fun backupWarning(tick: Long, localOnly: Boolean): Int? {
     return tick.let {
         when {
             prefs.folder != null && prefs.problem != null -> R.string.warn_failed
+            prefs.folder != null && prefs.drop != null -> R.string.warn_drop
             localOnly && prefs.folder == null -> R.string.warn_no_folder
             else -> null
         }

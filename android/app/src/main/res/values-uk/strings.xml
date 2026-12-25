@@ -335,4 +335,7 @@
     <string name="found_skip">Не завантажувати</string>
     <string name="warn_no_folder">Копії не зберігаються. Виберіть теку в Ще → Дані.</string>
     <string name="warn_failed">Автокопія не збереглася. Відкрийте Ще → Дані.</string>
+    <string name="auto_drop">В останній копії записів набагато менше, ніж у попередній (%2$d замість %1$d). Повна копія лишилася в теці.</string>
+    <string name="auto_drop_ok">Це я видалив</string>
+    <string name="warn_drop">Записів стало набагато менше, ніж у минулій копії. Подробиці в Ще → Дані.</string>
 </resources>
