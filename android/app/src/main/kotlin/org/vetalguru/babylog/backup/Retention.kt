@@ -12,10 +12,15 @@ object Retention {
     const val LATEST = 10
     const val DAYS = 30L
 
-    /** A copy's name read back: its day, the time on that day and the records in it (null for names before 0.6.0). */
+    /**
+     * A copy's name read back: its day, the time on that day and the records
+     * in it (null for names before 0.6.0). A name the folder's provider
+     * lengthened to "….json.gz.json" (babylog 0.6.0 made it with the wrong
+     * type) reads the same, so those copies are kept and cleared like any.
+     */
     data class Copy(val name: String, val day: LocalDate, val stamp: String, val records: Int?)
 
-    private val pattern = Regex("""^babylog-auto-[A-Za-z0-9]*-(\d{4}-\d{2}-\d{2})-(\d{6})(?:-n(\d+))?\.json(?:\.gz)?$""")
+    private val pattern = Regex("""^babylog-auto-[A-Za-z0-9]*-(\d{4}-\d{2}-\d{2})-(\d{6})(?:-n(\d+))?\.json(?:\.gz(?:\.json)?)?$""")
 
     fun parse(name: String): Copy? {
         val m = pattern.matchEntire(name) ?: return null

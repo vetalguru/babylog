@@ -2,8 +2,12 @@ package org.vetalguru.babylog.backup
 
 import java.io.IOException
 
-/** A folder in memory for the tests; [broken] makes every call fail as a folder that can't be reached. */
-class MemoryFolder(private var clock: Long = 0) : BackupFolder {
+/**
+ * A folder in memory for the tests; [broken] makes every call fail as a
+ * folder that can't be reached. [lengthen] adds ".json" to a new ".gz" file's
+ * name, as Android's file provider did with the copies of babylog 0.6.0.
+ */
+class MemoryFolder(private var clock: Long = 0, var lengthen: Boolean = false) : BackupFolder {
     val files = sortedMapOf<String, Pair<ByteArray, Long>>()
     private val dirs = mutableMapOf<String, MemoryFolder>()
     var broken = false
@@ -24,7 +28,8 @@ class MemoryFolder(private var clock: Long = 0) : BackupFolder {
 
     override fun write(name: String, bytes: ByteArray) {
         check()
-        files[name] = bytes to ++clock
+        val real = if (lengthen && name.endsWith(".gz") && name !in files) "$name.json" else name
+        files[real] = bytes to ++clock
     }
 
     override fun delete(name: String) {
