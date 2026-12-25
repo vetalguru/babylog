@@ -123,8 +123,19 @@ def find(*labels, exact=True, timeout=30):
     return None
 
 
-def tap(*labels, exact=True, timeout=30):
-    centre = find(*labels, exact=exact, timeout=timeout)
+def scroll_to(*labels, swipes=8):
+    """Scrolls the screen down until one of [labels] shows."""
+    for _ in range(swipes):
+        centre = find(*labels, timeout=2)
+        if centre is not None:
+            return centre
+        shell("input", "swipe", "540", "1700", "540", "700", "400")
+        time.sleep(1)
+    return find(*labels, timeout=2)
+
+
+def tap(*labels, exact=True, timeout=30, scroll=False):
+    centre = scroll_to(*labels) if scroll else find(*labels, exact=exact, timeout=timeout)
     if centre is None:
         show(f"no {labels}")
         raise SystemExit(f"Not on screen: {labels}")
@@ -267,7 +278,7 @@ def main(old_apk, new_apk, picture):
     time.sleep(3)
     tap_if("Save", timeout=10)
     tap("More")
-    tap("Save now", timeout=20)
+    tap("Save now", scroll=True)
     time.sleep(10)
     old = database("old app")
     listing = copies()
@@ -299,7 +310,7 @@ def main(old_apk, new_apk, picture):
     launch()
     advance("More", timeout=60)
     tap("More")
-    tap("Save now", timeout=20)
+    tap("Save now", scroll=True)
     time.sleep(10)
     after = copies()
     own = [n for n in after.split() if n.startswith("babylog-auto-") and n not in listing.split()]
@@ -311,16 +322,30 @@ def main(old_apk, new_apk, picture):
 
 
 def pick_picture():
-    """The system photo picker (or the gallery app before Android 13): the first picture."""
-    deadline = time.time() + 30
+    """The system photo picker (Android 13+), or the file picker before it:
+    there the picture is under Images → Pictures, or found by its name."""
+    deadline = time.time() + 40
+    tried_roots = False
     while time.time() < deadline:
-        for label, pkg, centre, cls, _ in screen():
+        nodes = screen()
+        for label, pkg, centre, cls, _ in nodes:
             low = label.lower()
-            if pkg and pkg != APP and ("photo taken" in low or "image" in low or "babylog-test" in low or low.startswith("photo")) and cls != "android.widget.TextView":
+            if pkg and pkg != APP and ("photo taken" in low or "babylog-test" in low or (low.startswith("photo") and cls != "android.widget.TextView")):
                 shell("input", "tap", str(centre[0]), str(centre[1]))
                 time.sleep(2)
                 tap_if("Add", "Done", "Select", timeout=5)
                 return
+        labels = {label.lower(): centre for label, _, centre, _, _ in nodes}
+        if "pictures" in labels:
+            shell("input", "tap", str(labels["pictures"][0]), str(labels["pictures"][1]))
+            time.sleep(2)
+            continue
+        if not tried_roots and "show roots" in labels:
+            tried_roots = True
+            shell("input", "tap", str(labels["show roots"][0]), str(labels["show roots"][1]))
+            time.sleep(2)
+            tap_if("Images", timeout=5) or tap_if("Recent", timeout=3)
+            continue
         time.sleep(1)
     show("photo picker")
     raise SystemExit("No picture in the picker")
