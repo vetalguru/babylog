@@ -7,6 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: the language in More → Look: as on the phone, Русский, Українська
+  or English. It applies at once, also on Android before 13 (the widget,
+  notifications and reminders too); on 13 and later it is the same choice
+  as in the phone's per-app language settings.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

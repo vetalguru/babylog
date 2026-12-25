@@ -291,6 +291,8 @@ class TabsTest {
         compose.waitForTag("local_only")
         compose.onNodeWithTag("auto_backup").assertExists()
         compose.onNodeWithTag("auto_pick").assertExists()
+        compose.onNodeWithTag("language").assertExists()
+        compose.onNodeWithTag("language_uk").assertExists()
         compose.onNodeWithTag("backup").assertExists()
         compose.onNodeWithTag("backup_save").assertExists()
         compose.onNodeWithTag("sign_out").assertDoesNotExist()
