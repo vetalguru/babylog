@@ -368,7 +368,6 @@
     <string name="temp_all">Увесь час</string>
     <string name="temp_chart">Температура за часом: вимірювань %1$d, найвища %2$s</string>
     <string name="temp_recent">Останні вимірювання</string>
-    <string name="desc_temperature">%1$s, %2$s</string>
     <string name="report_temperature">Температура:</string>
     <string name="doctor_temperature">Температура за 30 днів</string>
     <string name="doctor_temperature_summary">Вимірювань: %1$d, найвища %2$s (%3$s)</string>

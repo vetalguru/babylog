@@ -369,7 +369,6 @@
     <string name="temp_all">All</string>
     <string name="temp_chart">Temperature by time: %1$d measurements, highest %2$s</string>
     <string name="temp_recent">Recent measurements</string>
-    <string name="desc_temperature">%1$s, %2$s</string>
     <string name="report_temperature">Temperature:</string>
     <string name="doctor_temperature">Temperature, last 30 days</string>
     <string name="doctor_temperature_summary">Measurements: %1$d, highest %2$s on %3$s</string>
