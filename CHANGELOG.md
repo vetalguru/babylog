@@ -7,6 +7,8 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Added
 
 - App: an automatic copy of the data. Pick a folder once (it stays after
@@ -283,7 +285,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/vetalguru/babylog/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vetalguru/babylog/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vetalguru/babylog/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vetalguru/babylog/compare/v0.1.0...v0.2.0
