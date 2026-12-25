@@ -242,10 +242,10 @@ def main(old_apk, new_apk, picture):
     start_without_server()
     choose_folder()
     advance("Child's name")
-    tap("Child's name")
     # Android 9 can't read the screen while a text field's cursor blinks:
     # find Save first, type, close the keyboard, then press it.
     save = find("Save", timeout=10)
+    tap("Child's name")
     shell("input", "text", "Upgrade")
     time.sleep(1)
     shell("input", "keyevent", "4")  # Back closes the keyboard only
