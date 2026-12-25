@@ -130,7 +130,7 @@ class TabsTest {
             "STALL-THREAD ${t.name} ${t.state}: " + st.take(8).joinToString(" < ")
         }
         val recomposers = runCatching {
-            androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { "STALL-RECOMPOSER state=${it.currentState} pendingWork=${it.hasPendingWork}" }
+            androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { "STALL-RECOMPOSER pendingWork=${it.hasPendingWork}" }
         }.getOrElse { "STALL-RECOMPOSER ?: $it" }
         val coroutines = runCatching {
             val out = java.io.ByteArrayOutputStream()
