@@ -67,7 +67,6 @@ class TabsTest {
 
     @Before
     fun open() {
-        runCatching { if (!kotlinx.coroutines.debug.DebugProbes.isInstalled) kotlinx.coroutines.debug.DebugProbes.install() }
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
             .allowMainThreadQueries().build()
         store = LocalStore(db) { now }
@@ -132,18 +131,32 @@ class TabsTest {
         val recomposers = runCatching {
             androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { "STALL-RECOMPOSER pendingWork=${it.hasPendingWork}" }
         }.getOrElse { "STALL-RECOMPOSER ?: $it" }
-        val coroutines = runCatching {
-            val out = java.io.ByteArrayOutputStream()
-            kotlinx.coroutines.debug.DebugProbes.dumpCoroutines(java.io.PrintStream(out))
-            out.toString().lines().filter { it.isNotBlank() }.joinToString("\n") { "STALL-COROUTINE $it" }
-        }.getOrElse { "STALL-COROUTINE ?: $it" }
         compose.mainClock.advanceTimeByFrame()
         val afterFrame = runCatching(done).getOrDefault(false)
         looper.idleFor(java.time.Duration.ofMillis(100))
         compose.mainClock.advanceTimeByFrame()
         runCatching { compose.waitForIdle() }
         val afterLooper = runCatching(done).getOrDefault(false)
-        return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper\n$recomposers\n$coroutines\n$threads"
+        // Does the database answer the same load right now, outside the screen?
+        val t0 = System.nanoTime()
+        val direct = runCatching {
+            runBlocking { kotlinx.coroutines.withTimeout(10_000) { loadNow(store, now, ZoneOffset.UTC).child?.name } }
+        }.fold({ "answered ${it ?: "no child"}" }, { "failed: $it" })
+        val directMs = (System.nanoTime() - t0) / 1_000_000
+        // A state written but never announced to the composition?
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+        runCatching { compose.waitForIdle() }
+        val afterApply = runCatching(done).getOrDefault(false)
+        // The screen's own 30 s refresh: does a fresh load show it?
+        compose.mainClock.advanceTimeBy(31_000)
+        looper.idleFor(java.time.Duration.ofMillis(100))
+        runCatching { compose.waitForIdle() }
+        val afterRefresh = runCatching(done).getOrDefault(false)
+        val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
+        return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
+            "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh; roots: $title; " +
+            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

@@ -38,6 +38,7 @@ jobs:
               if grep -q "TabsTest > .* FAILED" /tmp/run-$run.log; then tabs=$((tabs+1)); else other=$((other+1)); fi
               echo "run $run: FAILED"
               grep -E -A3 " FAILED$|^e: " /tmp/run-$run.log | cut -c1-300 | head -30
+              awk '/waited 120 s/{p=1} p&&/Text =|Tag:/{print} /STALL main/{p=0}' /tmp/run-$run.log | cut -c1-160 | head -30
               grep -E "STALL" /tmp/run-$run.log | grep -vE "STALL-THREAD (Signal Dispatcher|Finalizer|Reference Handler|Common-Cleaner|Notification Thread)" | cut -c1-700 | head -120
             fi
           done
