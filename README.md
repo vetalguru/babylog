@@ -188,8 +188,28 @@ app shows it in Settings.
 Pushing the tag makes a GitHub release (workflow `Release`) with the
 release notes from CHANGELOG, the static server for `linux/arm/v7` and
 `linux/amd64`, the container image for the NAS (`docker load -i`), the app
-as a debug-signed APK until a release key exists, and `SHA256SUMS`. For a
-tag that already exists: Actions → Release → Run workflow, with the tag.
+and `SHA256SUMS`. For a tag that already exists: Actions → Release → Run
+workflow, with the tag.
+
+The app is `babylog-X.Y.Z.apk`, signed with the permanent key, when the
+repository has three secrets (Settings → Secrets and variables → Actions),
+the same names as moneylog's with `BABYLOG_`:
+
+| Secret | Value |
+|---|---|
+| `BABYLOG_KEYSTORE_BASE64` | the keystore file in base64 (`base64 -w0 babylog-release.jks`) |
+| `BABYLOG_KEYSTORE_PASSWORD` | its password (the key's password is the same) |
+| `BABYLOG_KEY_ALIAS` | the key's alias |
+
+Make the key once, on your own computer, and keep the file and password
+safe: an app signed with another key can't update this one.
+
+```
+keytool -genkeypair -keystore babylog-release.jks -alias babylog -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Without the secrets the release has `babylog-X.Y.Z-debug.apk`, signed with
+a key each build makes anew, so it can't be installed over an earlier one.
 
 ## Tests and checks
 
