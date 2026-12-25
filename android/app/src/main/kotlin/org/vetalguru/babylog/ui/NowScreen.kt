@@ -284,7 +284,7 @@ fun NowScreen(
                 return@Column
             }
             if (onboarding == 2) {
-                OnboardingTips(wide) { onboarding = -1 }
+                OnboardingTips(wide, localOnly) { onboarding = -1 }
                 return@Column
             }
             val child = s.child
@@ -359,7 +359,7 @@ fun NowScreen(
                     LaunchedEffect(diaryBack, tick, child.id) { diary = loadDiary(store, child.id, diaryBack, tick, zone) }
                     val d = diary?.takeIf { it.daysBack == diaryBack }
                     if (d != null) {
-                        DayStepper(wide, d, zone) { diaryBack = it.coerceAtLeast(0) }
+                        DayStepper(wide, d, zone, child.birthDate) { diaryBack = it.coerceAtLeast(0) }
                         OutlinedButton(onClick = {
                             adding = When.start(When.date(d.range.start, zone), now(), zone)
                         }, modifier = wide.testTag("diary_add")) {
@@ -766,6 +766,10 @@ private fun RowScope.Big(label: Int, tag: String, action: Action, onClick: () ->
 private const val TILE_ALPHA = 0.18f
 
 /** The parts of the Health tab. */
+
+// The most a bottle can hold, as the server takes it.
+private const val MAX_BOTTLE_ML = 500
+
 enum class HealthPart(val label: Int) {
     GROWTH(R.string.health_growth),
     TEMPERATURE(R.string.health_temp),
@@ -900,7 +904,11 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(kind, ml.toIntOrNull() ?: 0) }, modifier = Modifier.testTag("bottle_save")) {
+            TextButton(
+                onClick = { onSave(kind, ml.toIntOrNull() ?: 0) },
+                enabled = (ml.toIntOrNull() ?: 0) in 1..MAX_BOTTLE_ML,
+                modifier = Modifier.testTag("bottle_save"),
+            ) {
                 Text(stringResource(R.string.now_save))
             }
         },

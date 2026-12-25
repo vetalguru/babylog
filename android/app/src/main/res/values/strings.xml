@@ -81,7 +81,6 @@
     <string name="edit_at">Time</string>
     <string name="edit_delete">Delete</string>
     <string name="edit_delete_confirm">Delete for good</string>
-    <string name="edit_side">Side</string>
     <string name="side_left">Left</string>
     <string name="side_right">Right</string>
     <string name="side_both">Both</string>
@@ -165,10 +164,6 @@
     <string name="now_next_breast">Next breast: %1$s</string>
     <string name="next_side_left">left</string>
     <string name="next_side_right">right</string>
-    <string name="week_title">Last 7 days</string>
-    <string name="week_sleep">Sleep</string>
-    <string name="week_feedings">Feedings</string>
-    <string name="week_diapers">Diapers</string>
     <string name="signin_problem_too_many_attempts">Too many wrong passwords. Try again later (at most 15 minutes).</string>
     <string name="stool_color">Color</string>
     <string name="stool_yellow">yellow</string>
@@ -190,13 +185,10 @@
     <string name="medicine_reminder_text">%1$s is not recorded today.</string>
     <string name="medicine_reminder_channel">Medicine reminders</string>
     <string name="widget_next_breast">next: %1$s</string>
-    <string name="weeks_title">Sleep and feedings</string>
     <string name="timer_stop">Stop</string>
     <string name="timer_channel">Running timers</string>
     <string name="tile_sleep">Sleep</string>
     <string name="tile_sleep_desc">Start or end sleep</string>
-    <string name="weeks_legend">A day on average: sleep · feedings</string>
-    <string name="weeks_hours">%1$s h</string>
     <string name="plan_title">Vaccination plan</string>
     <string name="plan_dose">%1$s, dose %2$d</string>
     <string name="plan_due">due since %1$s</string>
@@ -277,7 +269,7 @@
     <string name="more_look">Look</string>
     <string name="more_account">Account</string>
     <string name="onboarding_welcome_title">Hello! This is Babylog</string>
-    <string name="onboarding_welcome_text">A diary of your baby\'s day, the same on both parents\' phones. One tap records a feeding, sleep, a diaper or a walk.</string>
+    <string name="onboarding_welcome_text">A diary of your baby\'s day. One tap records a feeding, sleep, a diaper or a walk; with a server it is the same on both parents\' phones.</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_tips_title">Good to know</string>
     <string name="onboarding_tip_tiles">Tap a tile when something happens. The time since shows on it, and a running timer stays on top with a Stop button.</string>
@@ -304,7 +296,7 @@
     <string name="more_data">Data</string>
     <string name="backup_title">Copy of the data</string>
     <string name="backup_hint">Children, records and contacts in one file, photos not included. Load it to bring the records back.</string>
-    <string name="backup_hint_local">Without a server this phone holds the only copy. The automatic copy below keeps one in a folder by itself; here you can also save one to a file by hand.</string>
+    <string name="backup_hint_local">Without a server this phone holds the only copy. The automatic copy below keeps one in a folder by itself, photos included; here you can also save one to a file by hand, without photos.</string>
     <string name="backup_save">Save a copy</string>
     <string name="backup_load">Load a copy</string>
     <string name="backup_saved">Saved: %1$d records.</string>
@@ -312,7 +304,7 @@
     <string name="backup_failed">Could not read or write the file.</string>
     <string name="backup_not_a_copy">This file is not a Babylog copy.</string>
     <string name="local_title">Records on this phone only</string>
-    <string name="local_text">Everything works without a server except the second phone, the web dashboard, photos sent to Telegram and backups on the NAS. Connect a server to get them; nothing on the phone is lost.</string>
+    <string name="local_text">Everything works without a server except the second phone, the web dashboard and backups on the NAS. Connect a server to get them; nothing on the phone is lost.</string>
     <string name="local_connect">Connect a server</string>
     <string name="child_merge">Merge %1$s into another child</string>
     <string name="child_merge_title">Move all records of %1$s to:</string>
@@ -393,4 +385,7 @@
     <string name="chart_empty_diapers">Record a diaper on the Now tab and this chart appears.</string>
     <string name="chart_empty_weight">Add a weight in Health → Growth and it shows here.</string>
     <string name="chart_empty_temperature">Measure the temperature on the Now tab and it shows here.</string>
+    <string name="photo_not_here_local">The photo file is not on this phone. Load the automatic copy with photos to bring it back.</string>
+    <string name="onboarding_tip_local">Without a server everything stays on this phone. Choose a folder for the automatic copy in More; a server for the second phone can be connected later.</string>
+    <string name="child_birth_pick">Pick</string>
 </resources>

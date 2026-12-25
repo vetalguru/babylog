@@ -34,6 +34,18 @@ Conventional Commits messages of each release.
   notifications and reminders too); on 13 and later it is the same choice
   as in the phone's per-app language settings.
 
+### Fixed
+
+- App, for a newborn without a server: the welcome and tips no longer talk
+  about a second phone; More no longer says photos to Telegram need a
+  server; a missing photo says to load the copy, not to wait for a sync; the
+  hand-made copy says it has no photos. The doctor's report averages over
+  the days since the first record, not always 7. Save is off in the bottle
+  and growth dialogs until there is a number. The birth date has a
+  calendar. The Diary stops at the birth date. The widget shows the day of a
+  record that isn't today's. A change from the widget, the sleep tile or a
+  timer's notification starts the automatic copy too. The feeding reminder
+  also offers 1 h 30 min.
 ## [0.6.0] - 2026-12-25
 
 ### Added
