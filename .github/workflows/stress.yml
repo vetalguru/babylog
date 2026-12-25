@@ -17,14 +17,19 @@ permissions:
 
 jobs:
   stress:
-    name: "Stress: host tests under Kover (${{ matrix.slot }})"
+    name: "Stress ${{ matrix.ref }} (${{ matrix.slot }})"
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        slot: [1, 2, 3, 4, 5, 6, 7, 8]
+        # v0.6.0, then each merge on main up to #103 (git bisect run side by side).
+        ref: [840b817, 713aa04, 769ee7e, 5ac9b11, 832b522, f3f8d5f, b16a79c, 48139ed]
+        slot: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
       - uses: ./.github/actions/setup-android
       - name: Five runs each
         working-directory: android
@@ -43,4 +48,4 @@ jobs:
             fi
           done
           pkill yes || true
-          echo "STRESS slot ${{ matrix.slot }}: $ok ok, $tabs with TabsTest failing, $other with other failures" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "STRESS ${{ matrix.ref }} slot ${{ matrix.slot }}: $ok ok, $tabs with TabsTest failing, $other with other failures" | tee -a "$GITHUB_STEP_SUMMARY"
