@@ -2,6 +2,8 @@ package org.vetalguru.babylog.ui
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
@@ -85,6 +87,7 @@ class TabsTest {
     private val effectTicks = java.util.concurrent.atomic.AtomicInteger()
     private val queries = java.util.concurrent.ConcurrentLinkedDeque<String>()
     private val uncaughtErrors = java.util.concurrent.ConcurrentLinkedDeque<String>()
+    private val writes = java.util.concurrent.ConcurrentLinkedDeque<String>()
 
     private fun ev(type: String, at: Long, payload: String) = Event(
         id = "00000000-0000-4000-8000-%012d".format(++n),
@@ -129,7 +132,7 @@ class TabsTest {
      * records, and whether one more frame after the looper's own clock moves shows what was awaited.
      */
 
-    /** The fields of [o] that hold an error, read by reflection: Compose keeps a failed composition's error there. */
+    // The fields of o that hold an error, read by reflection: Compose keeps a failed composition's error there.
     private fun errorsIn(o: Any): String = generateSequence<Class<*>>(o.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
         .filter { f -> listOf("rror", "xception", "ailed").any { f.name.contains(it) } }
         .joinToString { f ->
@@ -153,6 +156,13 @@ class TabsTest {
             }
         }.getOrElse { "STALL-RECOMPOSER ?: $it" }
         val uncaught = "STALL-UNCAUGHT " + (uncaughtErrors.joinToString(" | ").ifEmpty { "none" })
+        val probeShown = runCatching {
+            compose.onAllNodes(hasTestTag("probe_shown")).fetchSemanticsNodes().joinToString { n ->
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty()
+            }
+        }.getOrElse { "? $it" }
+        val writeLog = "STALL-PROBE shows [$probeShown] after ${effectTicks.get()} ticks; where the probe wrote: " +
+            writes.groupingBy { it }.eachCount().entries.joinToString { "${it.key} x${it.value}" }
         compose.mainClock.advanceTimeByFrame()
         val afterFrame = runCatching(done).getOrDefault(false)
         looper.idleFor(java.time.Duration.ofMillis(100))
@@ -184,7 +194,7 @@ class TabsTest {
         val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
         return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
             "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh (probe ticks then $ticksAfter); roots: $title; " +
-            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$uncaught\n$queryLog\n$threads"
+            "on the main thread: ${Looper.myLooper() == Looper.getMainLooper()} ${Thread.currentThread().name}\n$recomposers\n$uncaught\n$writeLog\n$queryLog\n$threads"
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
@@ -210,13 +220,18 @@ class TabsTest {
         }
         compose.setContent {
             // A probe beside the screen: does any effect of this composition run, and does its delay come back?
+            var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 effectsStarted.incrementAndGet()
                 while (true) {
                     kotlinx.coroutines.delay(1_000)
                     effectTicks.incrementAndGet()
+                    val snap = androidx.compose.runtime.snapshots.Snapshot.current
+                    writes.add("${snap.javaClass.simpleName} readOnly=${snap.readOnly} on ${Thread.currentThread().name}")
+                    shown += 1
                 }
             }
+            androidx.compose.material3.Text("probe $shown", modifier = androidx.compose.ui.Modifier.testTag("probe_shown"))
             BabylogTheme {
                 NowScreen(
                     store = store,
