@@ -9,6 +9,15 @@ Conventional Commits messages of each release.
 
 ### Added
 
+- App: every field of a pumping, a medicine, a vaccination and a growth
+  measurement can be fixed in the edit dialog, not only its time. A dose
+  from the vaccination plan opens the vaccine form with the date to move
+  ("Mark as given"), for the first ones given in the maternity hospital.
+  Health → Growth lists all measurements and Health → Medicine the
+  medicines given, each opening for a fix. A refused record says in the
+  person's language what it takes, not the rule's English text. The first
+  timer asks for notifications (Android 13+), so it shows with a Stop
+  button; without them the Now tab says so.
 - App: real charts on the Charts tab, for one period picked on top (week,
   month, 3 months, year, all): feedings and sleep a day as bars, diapers
   as wet and dirty, weight and temperature as points over time, and the

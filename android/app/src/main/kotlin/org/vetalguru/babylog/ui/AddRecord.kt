@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.model.Event
 
@@ -74,6 +76,21 @@ fun draftOf(kind: String, childId: String, at: Long, now: Long): Event? {
         updatedAt = 0,
     )
 }
+
+/** A vaccination from the plan, not saved yet: its name and dose, at [at] until the date is moved. */
+fun vaccineDraft(childId: String, name: String, dose: Int, at: Long): Event = Event(
+    id = DRAFT_ID,
+    childId = childId,
+    type = "vaccine",
+    startedAt = at,
+    endedAt = at,
+    payload = buildJsonObject {
+        put("name", JsonPrimitive(name))
+        put("dose", JsonPrimitive(dose))
+    },
+    deviceId = "",
+    updatedAt = 0,
+)
 
 /** The id of a record not saved yet. */
 const val DRAFT_ID = "draft"

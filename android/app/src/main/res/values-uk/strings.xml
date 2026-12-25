@@ -192,7 +192,7 @@
     <string name="plan_dose">%1$s, доза %2$d</string>
     <string name="plan_due">час з %1$s</string>
     <string name="plan_next">далі: %1$s</string>
-    <string name="plan_given">Зроблено сьогодні</string>
+    <string name="plan_given">Відзначити</string>
     <string name="plan_all_done">Усі планові щеплення записано.</string>
     <string name="plan_remind">Нагадати, коли настане час</string>
     <string name="plan_source">Календар щеплень МОЗ: %1$s</string>
@@ -387,4 +387,20 @@
     <string name="photo_not_here_local">Файлу фото немає на цьому телефоні. Завантажте автокопію з фото, щоб повернути його.</string>
     <string name="onboarding_tip_local">Без сервера все зберігається на цьому телефоні. Виберіть теку для автокопії в «Ще»; сервер для другого телефона можна підключити пізніше.</string>
     <string name="child_birth_pick">Вибрати</string>
+    <string name="err_amount_ml">обʼєм від 1 до 500 мл</string>
+    <string name="err_temperature">температура від 34,0 до 43,0 °C</string>
+    <string name="err_birth_date">виберіть дату народження в календарі</string>
+    <string name="err_phone">перевірте телефон: + і від 5 до 20 цифр</string>
+    <string name="err_telegram">перевірте імʼя в Telegram: 5–32 літери, цифри або _</string>
+    <string name="err_name">потрібна назва</string>
+    <string name="err_dose">доза — число від 1</string>
+    <string name="err_times">перевірте час: кінець не раніше початку й не в майбутньому</string>
+    <string name="err_growth">введіть вагу в грамах або зріст і голову в см</string>
+    <string name="err_diaper">виберіть: мокрий, брудний або обидва</string>
+    <string name="err_too_long">задовгий текст</string>
+    <string name="err_other">перевірте, що введено, і спробуйте ще раз</string>
+    <string name="timer_no_notifications">Сповіщення вимкнені: таймер, що йде, не видно в шторці з кнопкою «Стоп». Дозвольте їх у налаштуваннях телефона.</string>
+    <string name="growth_history">Усі виміри</string>
+    <string name="medicine_history">Ліки, які давали</string>
+    <string name="history_more">Показати всі (%1$d)</string>
 </resources>

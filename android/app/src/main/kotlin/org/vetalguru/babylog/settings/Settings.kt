@@ -135,6 +135,13 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(KEY_LOCAL_ONLY, v).commit()
         }
 
+    /** The phone asked once for notifications when the first timer started (they show it with a Stop button). */
+    var timerNotificationsAsked: Boolean
+        get() = prefs.getBoolean(KEY_TIMER_ASKED, false)
+        set(v) {
+            prefs.edit().putBoolean(KEY_TIMER_ASKED, v).commit()
+        }
+
     /** Forgets the token and the user; the server address stays. */
     fun signOut() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_USER_ID).remove(KEY_LOGIN).remove(KEY_NAME).remove(KEY_HOUSEHOLD).commit()
@@ -151,6 +158,7 @@ class Settings(context: Context) {
         const val KEY_THEME = "theme_mode"
         const val KEY_CHART_PERIOD = "chart_period"
         const val KEY_LOCAL_ONLY = "local_only"
+        const val KEY_TIMER_ASKED = "timer_notifications_asked"
         const val KEY_RED_NIGHT = "red_night"
         const val KEY_FEED_REMIND = "feeding_reminder_minutes"
         const val KEY_CHILD = "current_child"

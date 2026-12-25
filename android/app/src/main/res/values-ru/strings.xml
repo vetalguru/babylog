@@ -192,7 +192,7 @@
     <string name="plan_dose">%1$s, доза %2$d</string>
     <string name="plan_due">пора с %1$s</string>
     <string name="plan_next">дальше: %1$s</string>
-    <string name="plan_given">Сделано сегодня</string>
+    <string name="plan_given">Отметить</string>
     <string name="plan_all_done">Все плановые прививки записаны.</string>
     <string name="plan_remind">Напомнить, когда придёт время</string>
     <string name="plan_source">Календарь прививок МОЗ: %1$s</string>
@@ -387,4 +387,20 @@
     <string name="photo_not_here_local">Файла фото нет на этом телефоне. Загрузите автокопию с фото, чтобы вернуть его.</string>
     <string name="onboarding_tip_local">Без сервера всё хранится на этом телефоне. Выберите папку для автокопии в «Ещё»; сервер для второго телефона можно подключить потом.</string>
     <string name="child_birth_pick">Выбрать</string>
+    <string name="err_amount_ml">объём от 1 до 500 мл</string>
+    <string name="err_temperature">температура от 34,0 до 43,0 °C</string>
+    <string name="err_birth_date">выберите дату рождения в календаре</string>
+    <string name="err_phone">проверьте телефон: + и от 5 до 20 цифр</string>
+    <string name="err_telegram">проверьте имя в Telegram: 5–32 буквы, цифры или _</string>
+    <string name="err_name">нужно название</string>
+    <string name="err_dose">доза — число от 1</string>
+    <string name="err_times">проверьте время: конец не раньше начала и не в будущем</string>
+    <string name="err_growth">введите вес в граммах или рост и голову в см</string>
+    <string name="err_diaper">выберите: мокрый, грязный или оба</string>
+    <string name="err_too_long">слишком длинный текст</string>
+    <string name="err_other">проверьте, что введено, и попробуйте ещё раз</string>
+    <string name="timer_no_notifications">Уведомления выключены: идущий таймер не виден в шторке с кнопкой «Стоп». Разрешите их в настройках телефона.</string>
+    <string name="growth_history">Все замеры</string>
+    <string name="medicine_history">Лекарства, которые давали</string>
+    <string name="history_more">Показать все (%1$d)</string>
 </resources>

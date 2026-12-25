@@ -193,7 +193,7 @@
     <string name="plan_dose">%1$s, dose %2$d</string>
     <string name="plan_due">due since %1$s</string>
     <string name="plan_next">next: %1$s</string>
-    <string name="plan_given">Given today</string>
+    <string name="plan_given">Mark as given</string>
     <string name="plan_all_done">Every routine vaccination is recorded.</string>
     <string name="plan_remind">Remind when one is due</string>
     <string name="plan_source">Ukraine\'s vaccination calendar: %1$s</string>
@@ -388,4 +388,20 @@
     <string name="photo_not_here_local">The photo file is not on this phone. Load the automatic copy with photos to bring it back.</string>
     <string name="onboarding_tip_local">Without a server everything stays on this phone. Choose a folder for the automatic copy in More; a server for the second phone can be connected later.</string>
     <string name="child_birth_pick">Pick</string>
+    <string name="err_amount_ml">the amount is 1 to 500 ml</string>
+    <string name="err_temperature">the temperature is 34.0 to 43.0 °C</string>
+    <string name="err_birth_date">pick the birth date in the calendar</string>
+    <string name="err_phone">check the phone number: + and 5 to 20 digits</string>
+    <string name="err_telegram">check the Telegram username: 5 to 32 letters, digits or _</string>
+    <string name="err_name">a name is needed</string>
+    <string name="err_dose">the dose is a number from 1</string>
+    <string name="err_times">check the times: the end can’t be before the start or in the future</string>
+    <string name="err_growth">enter the weight in grams, or the length or head in cm</string>
+    <string name="err_diaper">pick wet, dirty or both</string>
+    <string name="err_too_long">the text is too long</string>
+    <string name="err_other">check what you entered and try again</string>
+    <string name="timer_no_notifications">Notifications are off: the running timer is not shown with a Stop button in the notification shade. Allow them in the phone’s settings.</string>
+    <string name="growth_history">All measurements</string>
+    <string name="medicine_history">Medicines given</string>
+    <string name="history_more">Show all (%1$d)</string>
 </resources>
