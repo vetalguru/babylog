@@ -162,7 +162,9 @@ class TabsTest {
         val afterRefresh = runCatching(done).getOrDefault(false)
         val ticksAfter = effectTicks.get()
         val log = queries.toList()
-        val queryLog = "STALL-QUERIES ${log.size} in all; the last ones:\n" + log.takeLast(25).joinToString("\n") { "STALL-Q $it" }
+        val cut = log.indexOfFirst { it.startsWith("----") }.let { if (it < 0) log.size else it }
+        val queryLog = "STALL-QUERIES ${log.size} in all, $cut before the wait ran out; the last of those:\n" +
+            log.take(cut).takeLast(30).joinToString("\n") { "STALL-Q $it" }
         val title = runCatching { compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size }.getOrDefault(-1)
         return "STALL $head; one more frame: $afterFrame; after the looper's clock moved 100 ms: $afterLooper; " +
             "direct load: $direct in $directMs ms; after sendApplyNotifications: $afterApply; after a 31 s refresh: $afterRefresh (probe ticks then $ticksAfter); roots: $title; " +
