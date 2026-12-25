@@ -7,6 +7,22 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: an automatic copy of the data. Pick a folder once (it stays after
+  the app is removed); the app writes the copy a minute after a change,
+  at start and every 6 hours, as a new file each time, keeping each
+  phone's newest 10. Photo files go next to it in photos/. A failed copy
+  shows on the Now tab and in More → Data.
+- App: after "Start without a server" the app asks where to keep the
+  copies and offers to load the newest copy in that folder, so a new
+  install or an update takes a couple of taps.
+
+### Changed
+
+- App: the copy of the data now carries the photo records too; the file
+  format stays version 1, so a copy saved by 0.4.0 still loads.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

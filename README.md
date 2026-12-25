@@ -127,12 +127,22 @@ binary: no build step and no third-party scripts.
 
 ## Backups
 
-On the phone, More → Data saves a copy of children, records and contacts
-to a JSON file (photos not included) and loads one back, merging by the
-same rule as sync. Without a server that file is the only second copy:
-save one before installing a new version, because the debug-signed APK
-can't be installed over the previous one, and uninstalling clears the
-phone.
+On the phone, More → Data has an automatic copy: pick a folder once (for
+example make `Documents/babylog`; it stays after the app is removed), and
+the app writes a copy there a minute after each change, at start and every
+6 hours: `babylog-auto-<phone>-<date-time>.json`, each phone keeping its
+newest 10, with the photo files in `photos/`. After a new install, "Start
+without a server" asks for the folder and offers the newest copy in it.
+The same screen saves a copy to a file by hand and loads one back, merging
+by the same rule as sync. Without a server these copies are the only second
+copy: the debug-signed APK can't be installed over the previous one, and
+uninstalling clears the phone.
+
+To keep the copies on the NAS without the babylog server, QNAP's Qfile Pro
+for Android can upload that folder by itself: File Transfer → Auto upload
+from selected folders → the copies folder and its `photos/` → a folder on
+the NAS, with "Duplicate file name: Skip" and "Allow background file
+transfers" on.
 
 The server copies its database every night at 03:30 into
 `/data/backups` and keeps the newest 14 copies. The copy is consistent
