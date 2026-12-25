@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
@@ -104,6 +105,9 @@ class BackupStoreTest {
         assertFailsWith<Backup.NotABackup> { Backup.decode("""{"format":"other","version":1,"exported_at":1}""") }
         assertFailsWith<Backup.NotABackup> { Backup.decode("""{"format":"babylog-backup","version":2,"exported_at":1}""") }
         assertEquals(BackupFile(exportedAt = 1), Backup.decode("""{"format":"babylog-backup","version":1,"exported_at":1,"later":true}"""))
-        assertEquals("babylog-2026-12-23.json", Backup.fileName(now, ZoneId.of("Europe/Kyiv")))
+        // 23:00 UTC on Dec 22 is already Dec 23 in Kyiv: the name follows the phone's day.
+        val lateEvening = now + 3 * 3_600_000L
+        assertEquals("babylog-2026-12-23.json", Backup.fileName(lateEvening, ZoneId.of("Europe/Kyiv")))
+        assertEquals("babylog-2026-12-22.json", Backup.fileName(lateEvening, ZoneOffset.UTC))
     }
 }
