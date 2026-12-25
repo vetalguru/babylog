@@ -239,7 +239,12 @@ def main(old_apk, new_apk, picture):
     print(f"Android API {SDK}")
     shell("rm", "-rf", FOLDER, check=False)
     shell("mkdir", "-p", FOLDER)
-    adb("push", picture, "/sdcard/Pictures/babylog-test.png")
+    # Right after boot the shared storage can still refuse files ("Operation not permitted"): wait for it.
+    for attempt in range(30):
+        shell("mkdir", "-p", "/sdcard/Pictures", check=False)
+        if adb("push", picture, "/sdcard/Pictures/babylog-test.png", check=attempt == 29).returncode == 0:
+            break
+        time.sleep(5)
     if SDK >= 30:
         shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
     else:
