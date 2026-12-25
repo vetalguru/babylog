@@ -77,6 +77,33 @@ class AutoBackupTest {
     }
 
     @Test
+    fun copiesTheFolderRenamedAreKeptAndClearedLikeAnyAndTheNewestLoads() = runTest {
+        folder.lengthen = true
+        store.saveChild(kid)
+        store.saveEvent(diaper(1, clock - 3_600_000))
+        var last = auto().run(null)
+        assertEquals(listOf("babylog-auto-1a2b3c4d-2026-12-22-200000-n2.json.gz.json"), folder.files.keys.toList())
+
+        clock += 60_000
+        assertNull(auto().run(last.hash).written, "nothing changed: no new copy, though the name was lengthened")
+
+        for (n in 2..15) {
+            clock += 60_000
+            store.saveEvent(diaper(n, clock))
+            last = auto().run(last.hash)
+        }
+        assertEquals(Retention.LATEST, folder.files.size, "the extra copies are cleared by the usual rules")
+        assertTrue(folder.files.keys.all { it.endsWith(".json.gz.json") })
+
+        // A copy with the proper name, older than the newest renamed one: the newest by time loads.
+        folder.lengthen = false
+        folder.put("babylog-auto-1a2b3c4d-2026-12-22-195900-n1.json.gz", "x", 0)
+        val found = assertNotNull(auto().newest())
+        assertEquals(folder.files.entries.maxBy { it.value.second }.key, found.name)
+        assertEquals(16, Backup.liveCount(found.file))
+    }
+
+    @Test
     fun aCopyIsWrittenAfterAChangeAndOnlyThen() = runTest {
         store.saveChild(kid)
         store.saveEvent(diaper(1, clock - 3_600_000))

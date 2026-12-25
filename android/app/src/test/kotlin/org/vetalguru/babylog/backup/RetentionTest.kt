@@ -54,6 +54,26 @@ class RetentionTest {
     }
 
     @Test
+    fun aNameTheFolderLengthenedReadsTheSame() {
+        val long = assertNotNull(Retention.parse("babylog-auto-1a2b3c4d-2026-12-25-101500-n12.json.gz.json"))
+        assertEquals(LocalDate.of(2026, 12, 25), long.day)
+        assertEquals("2026-12-25-101500", long.stamp)
+        assertEquals(12, long.records)
+        assertNull(Retention.parse("babylog-auto-1a2b3c4d-2026-12-25-101500-n12.json.json"))
+        assertNull(Retention.parse("babylog-auto-1a2b3c4d-2026-12-25-101500-n12.json.gz.json.json"))
+    }
+
+    @Test
+    fun aNewFileGetsTheTypeOfItsOwnExtension() {
+        val types = mapOf("gz" to "application/gzip", "json" to "application/json", "jpg" to "image/jpeg")
+        assertEquals("application/gzip", SafFolder.mimeOf("babylog-auto-1a2b3c4d-2026-12-25-101500-n12.json.gz", types::get))
+        assertEquals("application/json", SafFolder.mimeOf("babylog-2026-12-25.json", types::get))
+        assertEquals("image/jpeg", SafFolder.mimeOf("ab12.jpg", types::get))
+        assertEquals("application/octet-stream", SafFolder.mimeOf("babylog.gz", { null }), "unknown: the name is kept as it is")
+        assertEquals("application/octet-stream", SafFolder.mimeOf("noext", types::get))
+    }
+
+    @Test
     fun aDropIsLessThanHalfAndAtLeastTwentyFewer() {
         assertTrue(AutoBackup.dropped(51, 11))
         assertTrue(!AutoBackup.dropped(30, 12), "18 fewer is not enough")
