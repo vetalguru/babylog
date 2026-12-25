@@ -238,8 +238,9 @@ fun NowScreen(
         tick = now()
         state = loadNow(store, tick, zone, currentChildId, currentPeriod, who)
     }
-    LaunchedEffect(childId, chartPeriod) { refresh() }
-    LaunchedEffect(Unit) {
+    // One loop loads the screen and keeps it fresh; a new child or period restarts it, so an older load
+    // never lands after a newer one and two loads never run at once.
+    LaunchedEffect(childId, chartPeriod) {
         while (true) {
             refresh()
             delay(30_000)
