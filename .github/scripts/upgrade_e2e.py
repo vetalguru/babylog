@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Updating the app the way a parent does it, on one emulator.
+
+The previous release (old.apk) and this build (new.apk) are signed with
+different debug keys, as the published APKs are until a release key exists,
+so Android refuses to install one over the other. The parent's way:
+
+  old app: start without a server, choose a folder for the automatic copy,
+  add the child, a few records and a photo, save a copy;
+  uninstall; install the new app; start without a server, choose the same
+  folder, load the copy.
+
+The test checks that every child, record and photo of the old app is in
+the new one, photo files included, and that the old copy stays in the folder.
+
+Usage: upgrade_e2e.py old.apk new.apk picture.jpg
+"""
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+APP = "org.vetalguru.babylog"
+FOLDER = "/sdcard/Download/babylog-copies"
+
+
+def run(*args, check=True):
+    p = subprocess.run(list(args), capture_output=True, text=True)
+    if check and p.returncode != 0:
+        raise SystemExit(f"{' '.join(args)} failed ({p.returncode}): {p.stdout}{p.stderr}")
+    return p
+
+
+def adb(*args, check=True):
+    return run("adb", *args, check=check)
+
+
+def shell(*args, check=True):
+    return adb("shell", *args, check=check).stdout
+
+
+SDK = int(shell("getprop", "ro.build.version.sdk").strip())
+
+
+def screen():
+    """The nodes on screen: (text or description, package, centre)."""
+    for _ in range(5):
+        out = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False).stdout
+        start = out.find("<?xml")
+        end = out.rfind("</hierarchy>")
+        if start >= 0 and end > start:
+            root = ET.fromstring(out[start:end + len("</hierarchy>")])
+            nodes = []
+            for n in root.iter("node"):
+                label = (n.get("text") or "").strip() or (n.get("content-desc") or "").strip()
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+                nodes.append((label, n.get("package"), ((x1 + x2) // 2, (y1 + y2) // 2), n.get("class"), n.get("resource-id")))
+            return nodes
+        time.sleep(1)
+    return []
+
+
+def show(why):
+    print(f"--- screen ({why}):")
+    for label, pkg, centre, cls, rid in screen():
+        if label or rid:
+            print(f"  {label!r} [{pkg} {cls} {rid}] at {centre}")
+
+
+def find(*labels, exact=True, timeout=30):
+    """Waits for a node whose label is one of [labels] (case ignored)."""
+    wanted = [label.lower() for label in labels]
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        for label, _, centre, _, _ in screen():
+            low = label.lower()
+            if (low in wanted) if exact else any(w in low for w in wanted):
+                return centre
+        time.sleep(1)
+    return None
+
+
+def tap(*labels, exact=True, timeout=30):
+    centre = find(*labels, exact=exact, timeout=timeout)
+    if centre is None:
+        show(f"no {labels}")
+        raise SystemExit(f"Not on screen: {labels}")
+    shell("input", "tap", str(centre[0]), str(centre[1]))
+    time.sleep(1.5)
+
+
+def tap_if(*labels, timeout=5):
+    centre = find(*labels, timeout=timeout)
+    if centre is not None:
+        shell("input", "tap", str(centre[0]), str(centre[1]))
+        time.sleep(1.5)
+    return centre is not None
+
+
+
+def launch():
+    shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    time.sleep(3)
+
+
+def install(apk):
+    adb("install", apk)
+    if SDK >= 33:
+        shell("pm", "grant", APP, "android.permission.POST_NOTIFICATIONS", check=False)
+
+
+def start_without_server():
+    while tap_if("Next", timeout=8):
+        pass
+    tap_if("Start", timeout=5)
+    tap("Start without a server", timeout=60)
+
+
+def choose_folder():
+    """The setup screen's Choose a folder, then the system's picker: Downloads → our folder."""
+    tap("Choose a folder", timeout=60)
+    time.sleep(3)
+    name = os.path.basename(FOLDER)
+    if find(name, timeout=8) is None:
+        tap_if("Show roots", timeout=8)
+        tap("Downloads", "Download", timeout=20)
+    tap(name, timeout=20)
+    tap("Use this folder", "Select", timeout=20)
+    tap_if("Allow", timeout=10)
+
+
+def database(tag):
+    """The app's records now: live children, records and photos, and the photo files."""
+    shell("am", "force-stop", APP)
+    time.sleep(2)
+    d = tempfile.mkdtemp(prefix=f"db-{tag}-")
+    for suffix in ("", "-wal", "-shm"):
+        p = subprocess.run(["adb", "exec-out", "run-as", APP, "cat", f"databases/babylog.db{suffix}"], capture_output=True)
+        if p.returncode == 0 and p.stdout and not p.stdout.startswith(b"cat:"):
+            with open(os.path.join(d, "babylog.db" + suffix), "wb") as f:
+                f.write(p.stdout)
+    db = sqlite3.connect(os.path.join(d, "babylog.db"))
+    q = lambda sql: [tuple(r) for r in db.execute(sql)]
+    state = {
+        "children": q("SELECT id, name FROM children WHERE deleted = 0 ORDER BY id"),
+        "events": q("SELECT id, type, startedAt, endedAt, payload FROM events WHERE deleted = 0 ORDER BY id"),
+        "photos": q("SELECT id, eventId, sha256, size FROM photos WHERE deleted = 0 ORDER BY id"),
+    }
+    files = shell("run-as", APP, "ls", "files/photos", check=False).split()
+    state["photo_files"] = sorted(f for f in files if re.fullmatch(r"[0-9a-f]{64}(\.jpg)?", f))
+    print(f"{tag}: {len(state['children'])} children, {len(state['events'])} records, "
+          f"{len(state['photos'])} photos, files {state['photo_files']}")
+    return state
+
+
+def copies():
+    out = shell("ls", "-R", FOLDER, check=False)
+    print(f"Folder {FOLDER}:\n{out}")
+    return out
+
+
+def main(old_apk, new_apk, picture):
+    print(f"Android API {SDK}")
+    shell("rm", "-rf", FOLDER, check=False)
+    shell("mkdir", "-p", FOLDER)
+    adb("push", picture, "/sdcard/Pictures/babylog-test.jpg")
+    if SDK >= 30:
+        shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
+    else:
+        shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/babylog-test.jpg", check=False)
+    time.sleep(3)
+    adb("uninstall", APP, check=False)
+
+    # The previous release, as the parent used it.
+    install(old_apk)
+    launch()
+    start_without_server()
+    choose_folder()
+    tap("Child's name", timeout=60)
+    shell("input", "text", "Upgrade")
+    tap("Save")
+    tap("Diaper", timeout=30)
+    tap("Wet")
+    tap("Sleep", timeout=20)
+    time.sleep(3)
+    tap("Sleep", timeout=20)
+    tap_if("Stop", timeout=3)
+    # A photo on the diaper record, from the gallery.
+    tap("Diary")
+    tap("Wet", timeout=20)
+    tap("Gallery", timeout=20)
+    time.sleep(4)
+    pick_picture()
+    time.sleep(3)
+    tap_if("Save", timeout=10)
+    tap("More")
+    tap("Save now", timeout=20)
+    time.sleep(10)
+    old = database("old app")
+    listing = copies()
+    assert re.search(r"babylog-auto-\S+\.json", listing), "the old app saved no copy"
+    assert old["children"] and len(old["events"]) >= 2 and old["photos"], "the old app's records were not made"
+
+    # The keys differ: Android refuses the new APK over the old one.
+    over = adb("install", "-r", new_apk, check=False)
+    print(f"install over the old app: {over.returncode} {over.stdout.strip()} {over.stderr.strip()}")
+    assert over.returncode != 0 and "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in (over.stdout + over.stderr), \
+        "expected Android to refuse the update (different signing keys)"
+
+    # The parent's way: uninstall, install, load the copy.
+    adb("uninstall", APP)
+    install(new_apk)
+    launch()
+    start_without_server()
+    choose_folder()
+    if find("Load the copy?", timeout=30) is None:
+        show("no copy offered")
+    tap("Load", timeout=10)
+    time.sleep(8)
+    show("after loading")
+    new = database("new app")
+    for key in ("children", "events", "photos", "photo_files"):
+        assert new[key] == old[key], f"{key} differ:\n old {old[key]}\n new {new[key]}"
+    after = copies()
+    for line in listing.split():
+        if line.startswith("babylog-auto-"):
+            assert line in after, f"the old copy {line} is gone"
+    print("OK: everything from the old app is in the new one, photos included")
+
+
+def pick_picture():
+    """The system photo picker (or the gallery app before Android 13): the first picture."""
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        for label, pkg, centre, cls, _ in screen():
+            low = label.lower()
+            if pkg and pkg != APP and ("photo taken" in low or "image" in low or "babylog-test" in low or low.startswith("photo")) and cls != "android.widget.TextView":
+                shell("input", "tap", str(centre[0]), str(centre[1]))
+                time.sleep(2)
+                tap_if("Add", "Done", "Select", timeout=5)
+                return
+        time.sleep(1)
+    show("photo picker")
+    raise SystemExit("No picture in the picker")
+
+
+if __name__ == "__main__":
+    try:
+        main(*sys.argv[1:4])
+    except (SystemExit, AssertionError) as e:
+        show("failure")
+        print(f"::error::{e}")
+        sys.exit(1)
