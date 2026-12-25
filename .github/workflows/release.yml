@@ -87,7 +87,7 @@ jobs:
           ### Install
 
           - Server on the NAS: `docker load -i babylog-server-*-image-linux-arm-v7.tar`, then `deploy/` in the repository.
-          - App: the APK is signed with a debug key, not a release key. When releases move to the release key, the app has to be uninstalled once and installed again; records already on the server come back with sync.
+          - App: the APK is signed with a debug key that each build makes anew, so it can't be installed over an earlier version. Before updating, save a copy in More → Data, uninstall, install, and load the copy; records already on a server come back with sync.
           NOTE
           cat dist/notes.md
 
