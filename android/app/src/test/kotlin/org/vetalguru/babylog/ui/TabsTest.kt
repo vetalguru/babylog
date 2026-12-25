@@ -232,6 +232,19 @@ class TabsTest {
     }
 
     @Test
+    fun pastMeasurementsOpenForAFixWithEveryField() {
+        seed()
+        showScreen()
+        compose.waitForTag("tab_health")
+        compose.onNodeWithTag("tab_health").performClick()
+        compose.waitForTag("growth_list")
+        compose.onNodeWithTag("growth_list_00000000-0000-4000-8000-000000000002").tapAction()
+        compose.waitForTag("edit_weight")
+        compose.onNodeWithTag("edit_weight").assertTextContains("4200")
+        compose.onNodeWithTag("edit_delete").assertExists()
+    }
+
+    @Test
     fun aForgottenRecordGoesInFromTheNowTabAndTheDiary() {
         seed()
         showScreen()

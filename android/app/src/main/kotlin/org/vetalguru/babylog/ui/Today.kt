@@ -303,6 +303,7 @@ fun EditEventDialog(
 ) {
     val p = event.payload.obj()
     val moment = event.type in setOf("diaper", "health", "growth", "vaccine", "medicine", "pumping")
+    val form = rememberMomentForm(event.type, p)
     var start by remember { mutableLongStateOf(event.startedAt) }
     var end by remember { mutableStateOf(event.endedAt) }
     var side by remember { mutableStateOf(p.str("side") ?: "left") }
@@ -352,6 +353,8 @@ fun EditEventDialog(
             temp.toDoubleOrNull()?.let { put("temperature_c", JsonPrimitive(it)) }
             note.trim().takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
         }
+
+        in MomentForm.TYPES -> form.payload()
 
         else -> event.payload
     }
@@ -497,6 +500,7 @@ fun EditEventDialog(
                         OutlinedTextField(note, { note = it.take(2000) }, label = { Text(stringResource(R.string.health_note)) })
                     }
                 }
+                if (event.type in MomentForm.TYPES) MomentFields(form)
                 if (!isNew && !moment && end == null) {
                     // Forgot to stop it: give it an end, then move that end back.
                     TextButton(onClick = { end = timeNow }, modifier = Modifier.testTag("edit_set_end")) {
@@ -527,7 +531,7 @@ fun EditEventDialog(
         confirmButton = {
             TextButton(
                 onClick = { onSave(start, end, payload()) },
-                enabled = When.problem(start, end, timeNow) == null,
+                enabled = When.problem(start, end, timeNow) == null && form.ready,
                 modifier = Modifier.testTag("edit_save"),
             ) {
                 Text(stringResource(R.string.now_save))
