@@ -109,8 +109,8 @@ class AutoBackup(
         /** The start of this phone's copy names: babylog-auto-<first 8 characters of its device id>-. */
         fun prefix(device: String): String = "babylog-auto-${device.filter { it.isLetterOrDigit() }.take(DEVICE_CHARS)}-"
 
-        /** babylog-auto-1a2b3c4d-2026-12-25-101500.json, by the phone's time: one phone's names sort by time. */
-        fun autoName(device: String, at: Long, zone: ZoneId): String =
-            prefix(device) + stamp.format(Instant.ofEpochMilli(at).atZone(zone)) + ".json"
+        /** babylog-auto-1a2b3c4d-2026-12-25-101500-n1234.json.gz, by the phone's time, with the records in it: one phone's names sort by time. */
+        fun autoName(device: String, at: Long, zone: ZoneId, records: Int): String =
+            prefix(device) + stamp.format(Instant.ofEpochMilli(at).atZone(zone)) + "-n$records.json.gz"
     }
 }
