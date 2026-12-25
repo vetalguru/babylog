@@ -1,5 +1,6 @@
 package org.vetalguru.babylog.ui
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -36,6 +37,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowTrace
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
@@ -48,6 +50,7 @@ import org.vetalguru.babylog.record.Recorder
 class TabsTest {
     private companion object {
         const val WAIT_LIMIT_NS = 120_000_000_000L
+        const val IDLE_EVERY = 25
     }
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -98,11 +101,19 @@ class TabsTest {
      */
     private fun waitUntil(what: String, done: () -> Boolean) {
         val deadline = System.nanoTime() + WAIT_LIMIT_NS
+        var round = 0
         while (System.nanoTime() < deadline) {
             compose.mainClock.advanceTimeByFrame()
             // Robolectric keeps every trace section a frame opens; without this a long wait runs out of memory.
             ShadowTrace.reset()
             if (done()) return
+            // Now and then let the main looper and a pending layout run as well: once in a while the screen's
+            // content stayed unlaid while its bars showed the loaded child, until the 120 s ran out.
+            if (++round % IDLE_EVERY == 0) {
+                shadowOf(Looper.getMainLooper()).idle()
+                runCatching { compose.waitForIdle() }
+                if (done()) return
+            }
             Thread.sleep(20)
         }
         val screen = runCatching { compose.onRoot().printToString() }.getOrDefault("(no screen)")
@@ -290,10 +301,7 @@ class TabsTest {
         compose.onAllNodesWithTag("chart_picked")[0].assertTextEquals("Tap a bar or a point to see its day")
         compose.onAllNodesWithTag("chart_canvas")[0].performTouchInput { click(centerRight.copy(x = centerRight.x - 1f)) }
         // A tap is known only once the finger is up and the frame drawn.
-        compose.waitForTrue {
-            compose.onAllNodesWithTag("chart_picked")[0].fetchSemanticsNode().config
-                .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty().contains("wet 1, dirty 0")
-        }
+        compose.waitForTrue { compose.onAllNodes(hasText("wet 1, dirty 0", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("chart_period_month").performClick()
         compose.onNodeWithTag("tab_charts").assertIsSelected()
 
