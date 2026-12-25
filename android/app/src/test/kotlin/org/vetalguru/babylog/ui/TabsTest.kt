@@ -13,9 +13,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,7 +42,7 @@ import org.vetalguru.babylog.record.Recorder
 @RunWith(AndroidJUnit4::class)
 class TabsTest {
     private companion object {
-        const val WAIT_LIMIT_NS = 30_000_000_000L
+        const val WAIT_LIMIT_NS = 120_000_000_000L
     }
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -86,7 +88,8 @@ class TabsTest {
     /**
      * Frames by hand until [done]: the screen refreshes every 30 s, which an
      * automatic clock would run for ever. The limit is wall time, because the
-     * records load on Room's own threads, slowly on a cold start under coverage.
+     * records load on Room's own threads, slowly on a cold start under coverage
+     * (more than 30 s on a busy runner). A failure prints what the screen showed.
      */
     private fun waitUntil(what: String, done: () -> Boolean) {
         val deadline = System.nanoTime() + WAIT_LIMIT_NS
@@ -97,7 +100,8 @@ class TabsTest {
             if (done()) return
             Thread.sleep(20)
         }
-        fail("waited 30 s: $what")
+        val screen = runCatching { compose.onRoot().printToString() }.getOrDefault("(no screen)")
+        fail("waited ${WAIT_LIMIT_NS / 1_000_000_000} s: $what; the screen:\n${screen.take(4000)}")
     }
 
     private fun SemanticsNodeInteractionsProvider.waitForTag(tag: String) = waitUntil("a node tagged $tag") { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
@@ -169,6 +173,27 @@ class TabsTest {
     }
 
     @Test
+    fun aForgottenRecordGoesInFromTheNowTabAndTheDiary() {
+        seed()
+        showScreen()
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("btn_add_past").tapAction()
+        compose.waitForTag("add_diaper")
+        compose.onNodeWithTag("add_diaper").tapAction()
+        compose.waitForTag("add_ago_20")
+        compose.onNodeWithTag("add_ago_20").tapAction()
+        compose.onNodeWithTag("edit_save").tapAction()
+        compose.waitForTrue {
+            runBlocking { store.day(anna.id, now - day, now + day) }.any { it.type == "diaper" && it.startedAt == now - 20 * 60_000L }
+        }
+        compose.onNodeWithTag("tab_diary").performClick()
+        compose.waitForTag("diary_add")
+        compose.onNodeWithTag("diary_add").tapAction()
+        compose.waitForTag("add_growth")
+        compose.onNodeWithTag("add_when_date").assertExists()
+    }
+
+    @Test
     fun theBarHasFiveTabsAndEachShowsItsOwnPart() {
         seed()
         var signedOut = 0
@@ -176,6 +201,7 @@ class TabsTest {
 
         // Now: the time since, and the buttons that record.
         compose.waitForTag("since_feeding")
+        compose.waitForTag("tab_now")
         compose.onNodeWithTag("tab_now").assertIsSelected()
         for (t in listOf("Now", "Diary", "Charts", "Health", "More")) compose.onNodeWithText(t).assertIsDisplayed()
         compose.onNodeWithTag("day_bar").assertExists()

@@ -162,7 +162,7 @@ class Recorder(
     )
 
     /** A growth measurement: weight in grams, length and head circumference in millimetres. */
-    suspend fun growth(childId: String, weightG: Int?, lengthMm: Int?, headMm: Int?): Event = moment(
+    suspend fun growth(childId: String, weightG: Int?, lengthMm: Int?, headMm: Int?, at: Long? = null): Event = moment(
         childId,
         "growth",
         buildJsonObject {
@@ -170,10 +170,11 @@ class Recorder(
             lengthMm?.let { put("length_mm", JsonPrimitive(it)) }
             headMm?.let { put("head_mm", JsonPrimitive(it)) }
         },
+        at,
     )
 
     /** A vaccination given: the vaccine's name, the dose number if known, a note. */
-    suspend fun vaccine(childId: String, name: String, dose: Int?, note: String?): Event = moment(
+    suspend fun vaccine(childId: String, name: String, dose: Int?, note: String?, at: Long? = null): Event = moment(
         childId,
         "vaccine",
         buildJsonObject {
@@ -181,16 +182,18 @@ class Recorder(
             dose?.let { put("dose", JsonPrimitive(it)) }
             note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
         },
+        at,
     )
 
     /** Milk pumped now: the amount and optionally which breast. */
-    suspend fun pumping(childId: String, ml: Int, side: Side?): Event = moment(
+    suspend fun pumping(childId: String, ml: Int, side: Side?, at: Long? = null): Event = moment(
         childId,
         "pumping",
         buildJsonObject {
             put("amount_ml", JsonPrimitive(ml))
             side?.let { put("side", JsonPrimitive(it.wire)) }
         },
+        at,
     )
 
     /** Solid food eaten now, optionally what it was ("zucchini"). */
@@ -204,7 +207,7 @@ class Recorder(
     )
 
     /** A dose of a medicine: the name, the amount as written ("1 drop"), a note. */
-    suspend fun medicine(childId: String, name: String, amount: String?, note: String?): Event = moment(
+    suspend fun medicine(childId: String, name: String, amount: String?, note: String?, at: Long? = null): Event = moment(
         childId,
         "medicine",
         buildJsonObject {
@@ -212,6 +215,7 @@ class Recorder(
             amount?.trim()?.takeIf { it.isNotEmpty() }?.let { put("amount", JsonPrimitive(it)) }
             note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
         },
+        at,
     )
 
     /**
@@ -240,8 +244,8 @@ class Recorder(
         return e
     }
 
-    private suspend fun moment(childId: String, type: String, payload: JsonObject): Event {
-        val t = now()
+    private suspend fun moment(childId: String, type: String, payload: JsonObject, at: Long? = null): Event {
+        val t = at ?: now()
         val e = Event(
             id = newId(),
             childId = childId,
@@ -250,7 +254,28 @@ class Recorder(
             endedAt = t,
             payload = payload,
             deviceId = deviceId,
-            updatedAt = t,
+            updatedAt = now(),
+        )
+        store.saveEvent(e)
+        return e
+    }
+
+    /**
+     * A record entered by hand afterwards, with its own start and end (a
+     * moment has them equal); running timers stay as they are. The rules
+     * apply as for any record: the end not before the start, nothing more
+     * than a day in the future.
+     */
+    suspend fun add(childId: String, type: String, startedAt: Long, endedAt: Long?, payload: JsonElement): Event {
+        val e = Event(
+            id = newId(),
+            childId = childId,
+            type = type,
+            startedAt = startedAt,
+            endedAt = endedAt,
+            payload = payload,
+            deviceId = deviceId,
+            updatedAt = now(),
         )
         store.saveEvent(e)
         return e
