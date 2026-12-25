@@ -97,7 +97,7 @@ class BabyWidget : AppWidgetProvider() {
                 return v
             }
             v.setTextViewText(R.id.widget_title, model.childName)
-            val feeding = line(context, R.string.widget_feeding, model.last["feeding"])
+            val feeding = line(context, R.string.widget_feeding, model.last["feeding"], nowMs)
             val next = model.nextBreast?.let {
                 context.getString(
                     R.string.widget_next_breast,
@@ -113,7 +113,7 @@ class BabyWidget : AppWidgetProvider() {
                 )
             }
             v.setTextViewText(R.id.widget_feeding, listOfNotNull(feeding, next).joinToString(" · "))
-            v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"]))
+            v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"], nowMs))
             val since = model.sleepingSince
             if (since != null) {
                 v.setViewVisibility(R.id.widget_sleep, View.GONE)
@@ -125,7 +125,7 @@ class BabyWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.widget_sleep, View.VISIBLE)
                 v.setViewVisibility(R.id.widget_sleeping, View.GONE)
                 v.setChronometer(R.id.widget_sleeping, elapsedMs, null, false)
-                v.setTextViewText(R.id.widget_sleep, line(context, R.string.widget_sleep, model.last["sleep"]))
+                v.setTextViewText(R.id.widget_sleep, line(context, R.string.widget_sleep, model.last["sleep"], nowMs))
                 v.setTextViewText(R.id.widget_sleep_button, context.getString(R.string.widget_sleep_start))
             }
             v.setOnClickPendingIntent(R.id.widget_wet_button, action(context, ACTION_WET))
@@ -134,10 +134,10 @@ class BabyWidget : AppWidgetProvider() {
         }
 
         /** The time of [at], with the day when it isn't today, so yesterday's record doesn't read as today's. */
-        private fun line(context: Context, label: Int, at: Long?): String = context.getString(
+        private fun line(context: Context, label: Int, at: Long?, nowMs: Long): String = context.getString(
             label,
             at?.let {
-                if (DateUtils.isToday(it)) {
+                if (sameDay(it, nowMs)) {
                     DateFormat.getTimeFormat(context).format(Date(it))
                 } else {
                     DateUtils.formatDateTime(
@@ -148,6 +148,12 @@ class BabyWidget : AppWidgetProvider() {
                 }
             } ?: "—",
         )
+
+        private fun sameDay(a: Long, b: Long): Boolean {
+            val zone = java.time.ZoneId.systemDefault()
+            return java.time.Instant.ofEpochMilli(a).atZone(zone).toLocalDate() ==
+                java.time.Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
+        }
 
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
