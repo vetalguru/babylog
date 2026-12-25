@@ -14,6 +14,14 @@ Conventional Commits messages of each release.
   notifications and reminders too); on 13 and later it is the same choice
   as in the phone's per-app language settings.
 
+### Fixed
+
+- App: the automatic copy was made with the wrong file type, so the phone's
+  file provider named it "….json.gz.json". Loading worked, but those copies
+  were never cleared and a new one was written each time even with nothing
+  changed. New copies keep their name; copies already renamed are read the
+  same and cleared by the usual rules (the newest ones and one a month stay).
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
