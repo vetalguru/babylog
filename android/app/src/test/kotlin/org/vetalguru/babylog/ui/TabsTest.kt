@@ -114,7 +114,7 @@ class TabsTest {
      */
     private fun SemanticsNodeInteraction.tapAction() = performSemanticsAction(SemanticsActions.OnClick)
 
-    private fun showScreen(signedOut: () -> Unit = {}) {
+    private fun showScreen(localOnly: Boolean = false, onConnect: () -> Unit = {}, signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             BabylogTheme {
@@ -126,6 +126,8 @@ class TabsTest {
                     version = "0.3.0",
                     onSignOut = signedOut,
                     zone = ZoneOffset.UTC,
+                    localOnly = localOnly,
+                    onConnectServer = onConnect,
                 )
             }
         }
@@ -250,6 +252,23 @@ class TabsTest {
         compose.onNodeWithTag("onboarding_start").tapAction()
         compose.waitForTag("since_feeding")
         compose.onNodeWithTag("tabs").assertExists()
+    }
+
+    @Test
+    fun withoutAServerMoreOffersOneAndACopyOfTheData() {
+        seed()
+        var connect = 0
+        showScreen(localOnly = true, onConnect = { connect++ })
+        compose.waitForTag("since_feeding")
+        compose.onNodeWithTag("tab_more").performClick()
+        compose.waitForTag("local_only")
+        compose.onNodeWithTag("backup").assertExists()
+        compose.onNodeWithTag("backup_save").assertExists()
+        compose.onNodeWithTag("sign_out").assertDoesNotExist()
+        compose.onNodeWithTag("child_merge").assertDoesNotExist()
+        compose.onNodeWithTag("connect_server").tapAction()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(1, connect)
     }
 
     @Test

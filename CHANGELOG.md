@@ -7,6 +7,18 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: works without a server. The first screen offers "Only on this
+  phone"; everything works on the phone alone except sync with a second
+  phone, the web dashboard, Telegram and server backups. A server can be
+  connected later in More, and the records made so far go to it.
+- App: a copy of the data in a file, in More → Data: save children,
+  records and contacts to JSON and load them back, merged with what is on
+  the phone by the same rule as sync.
+- App: merge two children (More → Children), for the same baby added on
+  this phone and found on the server after connecting it.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

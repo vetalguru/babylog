@@ -294,4 +294,25 @@
     <string name="hint_growth">Добавьте вес, рост или окружность головы, с весов или вручную, чтобы видеть рост по стандартам ВОЗ.</string>
     <string name="hint_growth_who">Добавьте дату рождения и девочка или мальчик в разделе Ещё, чтобы видеть перцентили ВОЗ.</string>
     <string name="hint_plan">Добавьте дату рождения в разделе Ещё, чтобы видеть план прививок.</string>
+    <string name="signin_local_title">Только на этом телефоне</string>
+    <string name="signin_local_text">Можно начать сразу, без сервера. Сервер на NAS подключите потом в разделе Ещё, и записи перейдут на него.</string>
+    <string name="signin_local_button">Начать без сервера</string>
+    <string name="signin_or_server">Или войдите на свой сервер</string>
+    <string name="signin_connect_title">Подключить сервер</string>
+    <string name="signin_connect_text">Записи на этом телефоне останутся и после входа уйдут на сервер.</string>
+    <string name="more_data">Данные</string>
+    <string name="backup_title">Копия данных</string>
+    <string name="backup_hint">Дети, записи и контакты в одном файле, без фото. Загрузите его, чтобы вернуть записи.</string>
+    <string name="backup_hint_local">Без сервера единственная копия только на этом телефоне. Сохраняйте копию в файл время от времени и обязательно перед установкой новой версии.</string>
+    <string name="backup_save">Сохранить копию</string>
+    <string name="backup_load">Загрузить копию</string>
+    <string name="backup_saved">Сохранено записей: %1$d.</string>
+    <string name="backup_restored">Загружено: новых %1$d, обновлено %2$d, уже были %3$d.</string>
+    <string name="backup_failed">Не удалось прочитать или записать файл.</string>
+    <string name="backup_not_a_copy">Это не копия Babylog.</string>
+    <string name="local_title">Записи только на этом телефоне</string>
+    <string name="local_text">Без сервера работает всё, кроме второго телефона, веб-панели, отправки фото в Telegram и копий на NAS. Подключите сервер, чтобы их получить; с телефона ничего не пропадёт.</string>
+    <string name="local_connect">Подключить сервер</string>
+    <string name="child_merge">Объединить %1$s с другим ребёнком</string>
+    <string name="child_merge_title">Перенести все записи %1$s к:</string>
 </resources>

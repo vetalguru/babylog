@@ -187,6 +187,8 @@ fun NowScreen(
     chartPeriod: ChartPeriod = ChartPeriod.DEFAULT,
     onChartPeriod: (ChartPeriod) -> Unit = {},
     who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
+    localOnly: Boolean = false,
+    onConnectServer: () -> Unit = {},
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -230,6 +232,7 @@ fun NowScreen(
     // -1 once the app is set up; 0, 1 and 2 are the first-run steps.
     var onboarding by rememberSaveable { mutableIntStateOf(0) }
     var editingChild by remember { mutableStateOf(false) }
+    var merging by remember { mutableStateOf(false) }
     var diary by remember { mutableStateOf<Diary?>(null) }
     var healthPart by rememberSaveable { mutableStateOf(HealthPart.GROWTH) }
     Scaffold(
@@ -412,7 +415,7 @@ fun NowScreen(
                 }
 
                 Tab.MORE -> {
-                    if (s.pending > 0) {
+                    if (s.pending > 0 && !localOnly) {
                         Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
                     }
                     SectionTitle(wide, R.string.more_children)
@@ -434,21 +437,49 @@ fun NowScreen(
                             Text(stringResource(R.string.child_add_another))
                         }
                     }
+                    if (s.children.size > 1) {
+                        TextButton(onClick = { merging = true }, modifier = Modifier.testTag("child_merge")) {
+                            Text(stringResource(R.string.child_merge, child.name))
+                        }
+                    }
                     SectionTitle(wide, R.string.more_reminders)
                     ReminderSettings(wide, feedingReminder, onFeedingReminder)
                     SectionTitle(wide, R.string.more_look)
                     ThemeSettings(wide, themeMode, redNight, onTheme)
+                    SectionTitle(wide, R.string.more_data)
+                    BackupCard(wide, store, now, zone, localOnly) { scope.launch { refresh() } }
                     SectionTitle(wide, R.string.more_account)
-                    Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
+                    if (localOnly) {
+                        LocalOnlyCard(wide, onConnectServer)
+                    } else {
+                        Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
+                    }
                     Text(
                         stringResource(R.string.app_version, version),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.testTag("app_version"),
                     )
-                    TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
+                    if (!localOnly) {
+                        TextButton(onClick = onSignOut, modifier = Modifier.testTag("sign_out")) { Text(stringResource(R.string.sign_out)) }
+                    }
                 }
             }
 
+            if (merging) {
+                val others = s.children.filter { it.id != child.id }
+                ChoiceDialog(
+                    stringResource(R.string.child_merge_title, child.name),
+                    others.map { it.id to it.name },
+                    onDismiss = { merging = false },
+                ) { id ->
+                    merging = false
+                    val into = others.first { it.id == id }
+                    act {
+                        recorder.mergeChild(child, into)
+                        onPickChild(into.id)
+                    }
+                }
+            }
             contactDialog?.let { (existing, _) ->
                 ContactDialog(
                     existing,
@@ -662,6 +693,18 @@ fun TabBar(current: Tab, onPick: (Tab) -> Unit) {
                 label = { Text(stringResource(t.label), maxLines = 1) },
                 modifier = Modifier.testTag(t.tag),
             )
+        }
+    }
+}
+
+/** Without a server: what works, what doesn't, and the way to connect one. */
+@Composable
+private fun LocalOnlyCard(modifier: Modifier, onConnect: () -> Unit) {
+    Card(modifier.testTag("local_only")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.local_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.local_text), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onConnect, modifier = Modifier.testTag("connect_server")) { Text(stringResource(R.string.local_connect)) }
         }
     }
 }

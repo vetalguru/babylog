@@ -19,6 +19,8 @@ abstract class BabyDatabase : RoomDatabase() {
 
     abstract fun photos(): PhotosDao
 
+    abstract fun backup(): BackupDao
+
     companion object {
         /** 2 (0.2.0): contacts. The cursor goes back to 0 so contacts added on the other phone come in. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
