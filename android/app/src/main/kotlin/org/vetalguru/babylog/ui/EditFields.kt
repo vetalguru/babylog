@@ -32,7 +32,7 @@ import org.vetalguru.babylog.model.Rules
  * in the edit dialog, so a typo is fixed in place rather than deleted and
  * entered again. [payload] is what they make; [ready] says it can be saved.
  */
-class MomentForm(val type: String, p: JsonObject) {
+class MomentForm(val type: String, private val p: JsonObject) {
     private fun str(k: String) = p[k]?.jsonPrimitive?.contentOrNull
     private fun int(k: String) = p[k]?.jsonPrimitive?.intOrNull
 
