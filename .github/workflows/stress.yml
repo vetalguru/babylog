@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         # v0.6.0, then each merge on main up to #103 (git bisect run side by side).
-        ref: [840b817, 713aa04, 769ee7e, 5ac9b11, 832b522, f3f8d5f, b16a79c, 48139ed]
+        ref: [840b817ee80e69aa7bac770fade64505c3f3251c, 713aa04aaf463e1531be38aa909b7161eaad6eac, 769ee7e92bbd76700d6a5556599a7bd60ebf5129, 5ac9b112f67e1a77cdfab5be00eb0655c9f757d7, 832b5228328766c145024c5592ce506b009e0d27, f3f8d5f9031bec86c9ba7a3a78a625deede8dad9, b16a79c11de0f94764db0c7aa5c8fc23f8ffe287, 48139ed7794cd23257163803e8b3f99cb7970a3f]
         slot: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
