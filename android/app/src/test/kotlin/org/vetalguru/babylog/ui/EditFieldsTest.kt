@@ -1,12 +1,14 @@
 package org.vetalguru.babylog.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -77,7 +79,8 @@ class EditFieldsTest {
         var saved: Pair<Long, JsonElement>? = null
         compose.setContent { EditEventDialog(draft, kyiv, {}, { s, _, p -> saved = s to p }, {}, now = { at }, isNew = true) }
         compose.onNodeWithTag("edit_name").assertTextContains("BCG")
-        compose.onNodeWithTag("add_ago_60").performClick()
+        // The chip may be past the right edge of its row: press it through its click action, not a touch.
+        compose.onNodeWithTag("add_ago_60").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("edit_note").performTextInput("in the maternity hospital")
         compose.onNodeWithTag("edit_save").performClick()
         assertEquals(at - 3_600_000, saved?.first)
