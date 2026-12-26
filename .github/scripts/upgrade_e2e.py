@@ -6,7 +6,8 @@ different debug keys, as the published APKs are until a release key exists,
 so Android refuses to install one over the other. The parent's way:
 
   old app: start without a server, choose a folder for the automatic copy,
-  add the child, a few records and a photo, save a copy;
+  add the child, a diaper, a sleep, a bottle of formula, a fever with its
+  temperature and a photo, save a copy;
   uninstall; install the new app; start without a server, choose the same
   folder, load the copy.
 
@@ -233,6 +234,19 @@ def copies():
     return out
 
 
+def type_and_save(field, text):
+    """Types into a dialog's field and presses Save. Android 9 can't read the screen while a cursor
+    blinks: find Save first, type, close the keyboard, then press it."""
+    save = find("Save", timeout=10)
+    tap(field, timeout=10)
+    shell("input", "text", text)
+    time.sleep(1)
+    shell("input", "keyevent", "4")  # Back closes the keyboard only
+    time.sleep(1.5)
+    shell("input", "tap", str(save[0]), str(save[1]))
+    time.sleep(2)
+
+
 def main(old_apk, new_apk, picture):
     global SDK
     SDK = int(shell("getprop", "ro.build.version.sdk").strip())
@@ -282,6 +296,14 @@ def main(old_apk, new_apk, picture):
     time.sleep(3)
     tap("Sleep", timeout=20)
     tap_if("Stop", timeout=3)
+    # A bottle of formula and a fever with its temperature: amounts and decimals must come through exactly.
+    tap("Feeding", timeout=20)
+    tap("Bottle", timeout=10)
+    tap("Formula", timeout=10)
+    type_and_save("Amount, ml", "20")
+    tap("Health note", timeout=20, scroll=True)
+    tap("Fever", timeout=10)
+    type_and_save("Temperature, °C (optional)", "37.4")
     # A photo on the diaper record, from the gallery.
     tap("Diary")
     tap("Wet", timeout=20)
@@ -297,6 +319,11 @@ def main(old_apk, new_apk, picture):
     listing = copies()
     assert re.search(r"babylog-auto-\S+\.json", listing), "the old app saved no copy"
     assert old["children"] and len(old["events"]) >= 2 and old["photos"], "the old app's records were not made"
+    kinds = sorted({t for _, t, _, _, _ in old["events"]})
+    payloads = " ".join(p for *_, p in old["events"])
+    print(f"old app's records by kind: { {k: sum(1 for e in old['events'] if e[1] == k) for k in kinds} }")
+    assert {"diaper", "sleep", "feeding", "health"} <= set(kinds), f"a kind of record is missing: {kinds}"
+    assert '"amount_ml":20' in payloads and '"temperature_c":37.4' in payloads, f"formula or temperature missing: {payloads}"
 
     # The keys differ: Android refuses the new APK over the old one.
     over = adb("install", "-r", new_apk, check=False)
@@ -317,6 +344,7 @@ def main(old_apk, new_apk, picture):
     advance("Now", "Diary", timeout=60)
     show("after loading")
     new = database("new app")
+    # Every record as it was: kind, start and end to the millisecond, amounts, temperatures, photos.
     for key in ("children", "events", "photos", "photo_files"):
         assert new[key] == old[key], f"{key} differ:\n old {old[key]}\n new {new[key]}"
     # The new app's own copy: saved now, its real name in the folder.
