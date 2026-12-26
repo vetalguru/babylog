@@ -2,15 +2,6 @@ package org.vetalguru.babylog.ui
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
@@ -31,14 +22,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
-import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.fail
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -78,8 +68,15 @@ class TabsTest {
 
     @Before
     fun open() {
+        // The screen's queries run on the test's own thread. Resumed from Room's threads, a coroutine of the
+        // screen let the compose test's dispatcher announce the change there, and the recomposition ran on
+        // that thread: now and then (about one full run in six on a busy runner) the screen never redrew,
+        // or touched its views from the wrong thread. On a phone the screen's coroutines always resume on
+        // the main thread.
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries()
+            .setQueryCoroutineContext(OnTheCallersThread)
+            .build()
         store = LocalStore(db) { now }
     }
 
@@ -146,19 +143,6 @@ class TabsTest {
     private fun showScreen(localOnly: Boolean = false, onConnect: () -> Unit = {}, signedOut: () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            // With the test clock stopped, now and then (about one full run in six on a busy runner, since 0.3.0)
-            // the loaded Now screen never reached the screen: the load ran to the end every 30 s and the database
-            // answered at once, yet nothing redrew. On a phone every frame redraws (400 cold starts on emulators
-            // always filled the screen). A state that an effect changes each second and the content reads makes
-            // the frames the test steps recompose, as a phone's do; with it, 136 runs under load had no such stall.
-            var beat by remember { mutableIntStateOf(0) }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    delay(1_000)
-                    beat += 1
-                }
-            }
-            Text("$beat", modifier = Modifier.size(0.dp).testTag("heartbeat"))
             BabylogTheme {
                 NowScreen(
                     store = store,
@@ -411,4 +395,11 @@ class TabsTest {
         compose.onNodeWithTag("tab_more").performClick()
         assertEquals(Tab.MORE, picked)
     }
+}
+
+/** Runs each block at once on the thread that asks: Room's work in these tests never leaves the test's thread. */
+private object OnTheCallersThread : CoroutineDispatcher() {
+    override fun isDispatchNeeded(context: kotlin.coroutines.CoroutineContext): Boolean = false
+
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = block.run()
 }
