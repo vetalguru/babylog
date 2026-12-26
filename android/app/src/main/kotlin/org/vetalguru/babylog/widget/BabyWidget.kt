@@ -30,8 +30,8 @@ import org.vetalguru.babylog.timer.SleepTile
  * The home screen widget: buttons that record without opening the app, for
  * a night with one free hand: a breast (starts, switches or stops the
  * feeding; the side to offer next stands out), a wet or a dirty diaper,
- * sleep (starts or ends). Above them, only while one runs, the feeding or
- * the sleep with its time counting on its own. The summary lives in the app.
+ * sleep (starts or ends). Beside the child's name, only while one runs, the
+ * feeding or the sleep with its time counting on its own. The summary lives in the app.
  * Updated after every change in the app, after each sync, and by the system
  * every 30 minutes.
  */
@@ -108,7 +108,8 @@ class BabyWidget : AppWidgetProvider() {
             if (feeding != null) {
                 v.setTextViewText(R.id.widget_feeding, context.getString(R.string.widget_feeding_now, sideName(context, model.feedingSide)))
             }
-            running(v, R.id.widget_sleep_row, R.id.widget_sleep_ago, model.sleepingSince, nowMs, elapsedMs)
+            // One line beside the name: a feeding running wins over a sleep.
+            running(v, R.id.widget_sleep_row, R.id.widget_sleep_ago, model.sleepingSince.takeIf { feeding == null }, nowMs, elapsedMs)
             v.setTextViewText(R.id.widget_sleep, context.getString(R.string.widget_sleeping))
             val sleepLabel = if (model.sleepingSince != null) R.string.widget_wake else R.string.widget_sleep_start
             v.setTextViewText(R.id.widget_sleep_button, context.getString(sleepLabel))

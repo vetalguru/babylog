@@ -3,6 +3,7 @@ package org.vetalguru.babylog.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
@@ -25,7 +26,7 @@ class WidgetScreenshotsTest {
 
     private fun save(model: WidgetModel, name: String) {
         val context: Context = ApplicationProvider.getApplicationContext()
-        val view = BabyWidget.views(context, model, now, 50_000_000L).apply(context, FrameLayout(context))
+        val view = BabyWidget.views(context, model, now, SystemClock.elapsedRealtime()).apply(context, FrameLayout(context))
         val density = context.resources.displayMetrics.density
         // A 3x2 widget on a phone: about 280 by 190 dp.
         val w = (280 * density).toInt()
