@@ -128,14 +128,14 @@
     <string name="widget_no_child">Open babylog to add the child</string>
     <string name="widget_sleeping">Sleeping</string>
     <string name="widget_wet">Wet</string>
-    <string name="widget_sleep_start">Start sleep</string>
+    <string name="widget_sleep_start">Sleep</string>
     <string name="widget_feeding_now">Feeding, %1$s</string>
     <string name="widget_left">Left</string>
     <string name="widget_right">Right</string>
-    <string name="widget_left_stop">Stop left</string>
-    <string name="widget_right_stop">Stop right</string>
+    <string name="widget_left_stop">Stop</string>
+    <string name="widget_right_stop">Stop</string>
     <string name="widget_dirty">Dirty</string>
-    <string name="widget_wake">End sleep</string>
+    <string name="widget_wake">Awake</string>
 
     <!-- Feeding reminder -->
     <string name="reminder_setting">Remind me to feed</string>
@@ -408,4 +408,5 @@
     <string name="history_more">Show all (%1$d)</string>
     <string name="now_formula">Formula</string>
     <string name="ml_chip">%1$d ml</string>
+    <string name="widget_formula">Formula</string>
 </resources>

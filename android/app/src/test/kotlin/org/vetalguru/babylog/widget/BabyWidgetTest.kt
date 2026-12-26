@@ -78,6 +78,7 @@ class BabyWidgetTest {
             "wet" to text(R.id.widget_wet_button),
             "dirty" to text(R.id.widget_dirty_button),
             "button" to text(R.id.widget_sleep_button),
+            "formula" to text(R.id.widget_formula_button),
         )
     }
 
@@ -97,6 +98,7 @@ class BabyWidgetTest {
                 "wet" to null,
                 "dirty" to null,
                 "button" to null,
+                "formula" to null,
             ),
             shown(model),
         )
@@ -123,7 +125,8 @@ class BabyWidgetTest {
                 "right" to "Right",
                 "wet" to "Wet",
                 "dirty" to "Dirty",
-                "button" to "Start sleep",
+                "button" to "Sleep",
+                "formula" to "Formula",
             ),
             shown(model),
         )
@@ -139,7 +142,7 @@ class BabyWidgetTest {
         assertEquals("Feeding, left", shown["feeding"])
         assertEquals("running", shown["feeding_time"])
         assertEquals(null, shown["sleep"])
-        assertEquals(listOf("Stop left", "Right"), listOf(shown["left"], shown["right"]))
+        assertEquals(listOf("Stop", "Right"), listOf(shown["left"], shown["right"]))
     }
 
     @Test
@@ -151,7 +154,7 @@ class BabyWidgetTest {
         assertEquals("Sleeping", shown(model)["sleep"])
         assertEquals("running", shown(model)["sleep_time"])
         assertEquals(null, shown(model)["feeding"])
-        assertEquals("End sleep", shown(model)["button"])
+        assertEquals("Awake", shown(model)["button"])
     }
 
     @Test
@@ -186,6 +189,27 @@ class BabyWidgetTest {
         assertEquals(emptyList(), store.running(kid))
         val feedings = store.ofType(kid, "feeding").sortedBy { it.startedAt }
         assertEquals(listOf(10L, 5L), feedings.map { (it.endedAt!! - it.startedAt) / 60_000 })
+    }
+
+    @Test
+    fun theFormulaWindowRecordsABottleOfFormula() = runTest {
+        store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
+        BabyWidget.recordFormula(context, 20, store) { now }
+        val f = store.latest(kid, "feeding")!!
+        assertEquals(listOf(now, now, """{"kind":"formula","amount_ml":20}"""), listOf(f.startedAt, f.endedAt, f.payload.toString()))
+    }
+
+    @Test
+    fun theSideToOfferIsInFullColourAndTheOtherPale() = runTest {
+        store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
+        val model = WidgetModel.load(store).copy(nextBreast = "right")
+        val v = BabyWidget.views(context, model, now, 5_000_000L).apply(context, FrameLayout(context))
+        val strong = context.getColor(R.color.widget_on_strong)
+        val pale = context.getColor(R.color.widget_feed)
+        assertEquals(
+            listOf(pale, strong),
+            listOf(R.id.widget_left_button, R.id.widget_right_button).map { v.findViewById<TextView>(it).currentTextColor },
+        )
     }
 
     @Test

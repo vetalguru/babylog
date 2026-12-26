@@ -27,10 +27,11 @@ import org.vetalguru.babylog.timer.RunningTimers
 import org.vetalguru.babylog.timer.SleepTile
 
 /**
- * The home screen widget: buttons that record without opening the app, for
- * a night with one free hand: a breast (starts, switches or stops the
- * feeding; the side to offer next stands out), a wet or a dirty diaper,
- * sleep (starts or ends). Beside the child's name, only while one runs, the
+ * The home screen widget: big buttons, each in its record's colour with an
+ * icon, that record without opening the app, for a night with one free hand:
+ * a breast (starts, switches or stops the feeding; the side to offer next
+ * stands out), formula (asks how many millilitres in a small window), sleep
+ * (starts or ends), a wet or a dirty diaper. Beside the child's name, only while one runs, the
  * feeding or the sleep with its time counting on its own. The summary lives in the app.
  * Updated after every change in the app, after each sync, and by the system
  * every 30 minutes.
@@ -45,11 +46,7 @@ class BabyWidget : AppWidgetProvider() {
         if (action in ACTIONS) {
             background {
                 act(context, action!!)
-                SyncWorker.syncSoon(context)
-                // Without a server only the automatic copy keeps it safe.
-                AutoBackupWorker.soon(context)
-                FeedingReminder.reschedule(context)
-                refresh(context)
+                changed(context)
             }
         } else {
             super.onReceive(context, intent)
@@ -75,6 +72,36 @@ class BabyWidget : AppWidgetProvider() {
         const val ACTION_RIGHT = "org.vetalguru.babylog.widget.RIGHT"
         private val ACTIONS = setOf(ACTION_WET, ACTION_DIRTY, ACTION_SLEEP, ACTION_LEFT, ACTION_RIGHT)
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        /** After a record from the widget: sync, the automatic copy, the reminder and the widget itself. */
+        private fun changed(context: Context) {
+            SyncWorker.syncSoon(context)
+            // Without a server only the automatic copy keeps it safe.
+            AutoBackupWorker.soon(context)
+            FeedingReminder.reschedule(context)
+            refresh(context)
+        }
+
+        /** Records a bottle of [ml] millilitres of formula, picked in [FormulaActivity]. */
+        fun formula(context: Context, ml: Int) {
+            val app = context.applicationContext
+            scope.launch {
+                recordFormula(app, ml)
+                changed(app)
+            }
+        }
+
+        /** The bottle of formula itself, for the child chosen in the app. */
+        suspend fun recordFormula(
+            context: Context,
+            ml: Int,
+            store: LocalStore = store(context),
+            now: () -> Long = { System.currentTimeMillis() },
+        ) {
+            val settings = Settings(context)
+            val child = store.currentChild(settings.currentChildId) ?: return
+            Recorder(store, settings.deviceId, now).bottle(child.id, Recorder.Bottle.FORMULA, ml)
+        }
 
         private fun store(context: Context) = LocalStore(BabyDatabase.get(context)) { System.currentTimeMillis() }
 
@@ -117,6 +144,7 @@ class BabyWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.widget_wet_button, action(context, ACTION_WET))
             v.setOnClickPendingIntent(R.id.widget_dirty_button, action(context, ACTION_DIRTY))
             v.setOnClickPendingIntent(R.id.widget_sleep_button, action(context, ACTION_SLEEP))
+            v.setOnClickPendingIntent(R.id.widget_formula_button, askFormula(context))
             return v
         }
 
@@ -131,8 +159,11 @@ class BabyWidget : AppWidgetProvider() {
                     else -> R.string.widget_right
                 }
                 v.setTextViewText(button, context.getString(label))
+                // The side to press stands out in full colour; the other is a pale tint.
                 val marked = running || (model.feedingSide == null && model.nextBreast == side)
-                v.setInt(button, "setBackgroundResource", if (marked) R.drawable.widget_button_next else R.drawable.widget_button)
+                v.setInt(button, "setBackgroundResource", if (marked) R.drawable.widget_btn_feed else R.drawable.widget_btn_feed_soft)
+                v.setTextColor(button, context.getColor(if (marked) R.color.widget_on_strong else R.color.widget_feed))
+                v.setTextViewCompoundDrawables(button, if (marked) R.drawable.widget_ic_heart else R.drawable.widget_ic_heart_soft, 0, 0, 0)
                 v.setOnClickPendingIntent(button, action(context, if (side == "left") ACTION_LEFT else ACTION_RIGHT))
             }
         }
@@ -156,6 +187,13 @@ class BabyWidget : AppWidgetProvider() {
             context,
             0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        private fun askFormula(context: Context): PendingIntent = PendingIntent.getActivity(
+            context,
+            1,
+            Intent(context, FormulaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
 

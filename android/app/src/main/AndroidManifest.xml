@@ -43,7 +43,15 @@
             </intent-filter>
         </activity>
 
-        <!-- The home screen widget: last feeding, sleep, diaper; two buttons. -->
+        <!-- The widget's Formula button: only the millilitres window, over the home screen. -->
+        <activity
+            android:name=".widget.FormulaActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The home screen widget: big buttons for a breast, formula, sleep and a diaper. -->
         <receiver
             android:name=".widget.BabyWidget"
             android:exported="false"
