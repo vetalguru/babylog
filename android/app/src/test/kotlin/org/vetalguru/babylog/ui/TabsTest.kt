@@ -28,7 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.fail
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -75,7 +75,7 @@ class TabsTest {
         // the main thread.
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryCoroutineContext(Dispatchers.Unconfined)
+            .setQueryCoroutineContext(OnTheCallersThread)
             .build()
         store = LocalStore(db) { now }
     }
@@ -395,4 +395,11 @@ class TabsTest {
         compose.onNodeWithTag("tab_more").performClick()
         assertEquals(Tab.MORE, picked)
     }
+}
+
+/** Runs each block at once on the thread that asks: Room's work in these tests never leaves the test's thread. */
+private object OnTheCallersThread : CoroutineDispatcher() {
+    override fun isDispatchNeeded(context: kotlin.coroutines.CoroutineContext): Boolean = false
+
+    override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) = block.run()
 }
