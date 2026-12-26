@@ -7,9 +7,13 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
 ### Added
 
-- Formula in the feeding menu: pick 15, 20, 30, 50, 100 or 200 ml in one tap, or type any other amount. The same chips are in the bottle dialog and when a bottle record is edited.
+- App: Formula in the feeding menu: pick 15, 20, 30, 50, 100 or 200 ml in
+  one tap, or type any other amount. The same chips are in the bottle
+  dialog and when a bottle record is edited.
 
 ### Changed
 
@@ -22,6 +26,10 @@ Conventional Commits messages of each release.
   the feeding or the sleep with its time counting on its own. The summary
   of the last times stays in the app. The rows share the widget's height,
   so the buttons grow with it; it takes 3x3 cells by default.
+- CI: the update check restores the automatic copy of 0.7.0 (Android 9
+  and 15) and of 0.6.0 (Android 15) with a bottle of formula and a fever
+  with its temperature too, and requires every record, amount,
+  temperature and photo to come through exactly.
 
 ## [0.7.0] - 2026-12-25
 
@@ -398,7 +406,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/vetalguru/babylog/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/vetalguru/babylog/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/vetalguru/babylog/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vetalguru/babylog/compare/v0.4.0...v0.5.0

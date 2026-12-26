@@ -10,9 +10,9 @@ publishes it, build it on a computer with Docker and copy it over SSH:
 
 ```bash
 cd server
-docker buildx build --platform linux/arm/v7 --load -t babylog-server:0.7.0 \
+docker buildx build --platform linux/arm/v7 --load -t babylog-server:0.8.0 \
   --build-arg VERSION="$(cat ../VERSION)" --build-arg COMMIT="$(git rev-parse --short HEAD)" .
-docker save babylog-server:0.7.0 | gzip | ssh -p 2222 admin@nas \
+docker save babylog-server:0.8.0 | gzip | ssh -p 2222 admin@nas \
   'gunzip | /share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker load'
 ```
 
