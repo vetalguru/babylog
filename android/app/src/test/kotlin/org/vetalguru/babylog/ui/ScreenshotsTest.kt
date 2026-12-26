@@ -9,9 +9,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -137,8 +135,7 @@ class ScreenshotsTest {
     @Test
     @Config(qualifiers = "+ru")
     fun formulaInRussian() {
-        compose.setContent { BabylogTheme { FormulaDialog({}) {} } }
-        compose.onNodeWithTag("formula_ml_20").performClick()
+        compose.setContent { BabylogTheme { FormulaDialog({}, initialMl = 20) {} } }
         save(compose.onNode(isDialog()), "06-formula-ru")
     }
 

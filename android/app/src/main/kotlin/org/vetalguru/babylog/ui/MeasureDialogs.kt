@@ -61,8 +61,8 @@ private const val ML_PER_ROW = 3
 
 /** A bottle of formula: how many millilitres, picked or typed. */
 @Composable
-internal fun FormulaDialog(onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    var ml by remember { mutableStateOf("") }
+internal fun FormulaDialog(onDismiss: () -> Unit, initialMl: Int? = null, onSave: (Int) -> Unit) {
+    var ml by remember { mutableStateOf(initialMl?.toString() ?: "") }
     val amount = ml.toIntOrNull()?.takeIf { it in 1..Rules.MAX_ML }
     AlertDialog(
         onDismissRequest = onDismiss,
