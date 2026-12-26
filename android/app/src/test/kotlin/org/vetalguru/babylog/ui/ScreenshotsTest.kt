@@ -135,7 +135,10 @@ class ScreenshotsTest {
     @Test
     @Config(qualifiers = "+ru")
     fun formulaInRussian() {
+        // The text field never lets Compose go idle here: draw frames by hand, as for the Now tab.
+        compose.mainClock.autoAdvance = false
         compose.setContent { BabylogTheme { FormulaDialog({}, initialMl = 20) {} } }
+        frames { compose.onAllNodes(hasTestTag("formula_save")).fetchSemanticsNodes().isNotEmpty() }
         save(compose.onNode(isDialog()), "06-formula-ru")
     }
 
