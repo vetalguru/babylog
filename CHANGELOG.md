@@ -7,6 +7,16 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Changed
+
+- App: the home screen widget is buttons now, for a night with one free
+  hand: Left and Right start, switch or stop a breast feeding (the side to
+  offer next stands out, the running side reads Stop), Wet and Dirty record
+  a diaper, and the sleep button starts or ends sleep. Beside the child's
+  name, only while one runs, the feeding or the sleep with its time counting
+  on its own. The
+  summary of the last times stays in the app. It takes 3×2 cells by default.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

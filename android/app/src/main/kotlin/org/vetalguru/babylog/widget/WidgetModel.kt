@@ -6,9 +6,9 @@ import org.vetalguru.babylog.record.BreastSide
 
 /**
  * What the home screen widget shows: when the child last ate, slept and
- * had a diaper changed, and the sleep running now, if one is. Times are
- * absolute ("at 14:35"), so the widget is never out of date between its
- * updates; a running sleep counts up on its own (a Chronometer).
+ * had a diaper changed, and the feeding and the sleep running now, if any.
+ * Times are absolute ("at 14:35"); the time since each one counts up on its
+ * own (a Chronometer), so the widget is never out of date between updates.
  */
 data class WidgetModel(
     val childId: String?,
@@ -19,6 +19,10 @@ data class WidgetModel(
     val sleepingSince: Long?,
     /** "left" or "right": the breast to offer next (see BreastSide), or null. */
     val nextBreast: String? = null,
+    /** The running breast feeding's start, or null. */
+    val feedingSince: Long? = null,
+    /** "left" or "right": the side of the running breast feeding, or null. */
+    val feedingSide: String? = null,
 ) {
     companion object {
         val TYPES = listOf("feeding", "sleep", "diaper")
@@ -27,13 +31,17 @@ data class WidgetModel(
         suspend fun load(store: LocalStore, childId: String? = null): WidgetModel {
             val child = store.currentChild(childId) ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
             val last = TYPES.associateWith { type -> store.latest(child.id, type)?.let { lastMoment(it) } }
-            val sleep = store.running(child.id).firstOrNull { it.type == "sleep" }
+            val running = store.running(child.id)
+            val sleep = running.firstOrNull { it.type == "sleep" }
+            val feeding = running.firstOrNull { it.type == "feeding" && BreastSide.sideOf(it) != null }
             return WidgetModel(
                 child.id,
                 child.name,
                 last,
                 sleep?.startedAt,
                 BreastSide.next(store.history.recent(child.id, "feeding", BreastSide.RECENT)),
+                feeding?.startedAt,
+                feeding?.let { BreastSide.sideOf(it) },
             )
         }
 

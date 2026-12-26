@@ -25,5 +25,12 @@ object BreastSide {
         }
     }
 
+    /** "left" or "right" for a breast feeding on one side; null for anything else. */
+    fun sideOf(e: Event): String? = if (e.type == "feeding" && field(e, "kind") == "breast") {
+        field(e, "side")?.takeIf { it == "left" || it == "right" }
+    } else {
+        null
+    }
+
     private fun field(e: Event, key: String): String? = (e.payload as? JsonObject)?.get(key)?.jsonPrimitive?.contentOrNull
 }

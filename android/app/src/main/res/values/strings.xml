@@ -124,14 +124,17 @@
     <string name="photo_share">Send in Telegram</string>
 
     <!-- Home screen widget -->
-    <string name="widget_description">Last feeding, sleep and diaper, and two buttons</string>
+    <string name="widget_description">Buttons for a breast, a diaper and sleep</string>
     <string name="widget_no_child">Open babylog to add the child</string>
-    <string name="widget_feeding">Feeding: %1$s</string>
-    <string name="widget_sleep">Woke up: %1$s</string>
-    <string name="widget_diaper">Diaper: %1$s</string>
-    <string name="widget_sleeping">Sleeping: %s</string>
-    <string name="widget_wet">Wet diaper</string>
+    <string name="widget_sleeping">Sleeping</string>
+    <string name="widget_wet">Wet</string>
     <string name="widget_sleep_start">Start sleep</string>
+    <string name="widget_feeding_now">Feeding, %1$s</string>
+    <string name="widget_left">Left</string>
+    <string name="widget_right">Right</string>
+    <string name="widget_left_stop">Stop left</string>
+    <string name="widget_right_stop">Stop right</string>
+    <string name="widget_dirty">Dirty</string>
     <string name="widget_wake">End sleep</string>
 
     <!-- Feeding reminder -->
@@ -184,7 +187,6 @@
     <string name="medicine_reminder_title">Medicine today?</string>
     <string name="medicine_reminder_text">%1$s is not recorded today.</string>
     <string name="medicine_reminder_channel">Medicine reminders</string>
-    <string name="widget_next_breast">next: %1$s</string>
     <string name="timer_stop">Stop</string>
     <string name="timer_channel">Running timers</string>
     <string name="tile_sleep">Sleep</string>
