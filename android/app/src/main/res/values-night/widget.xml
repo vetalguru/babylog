@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#F2202124</color>
+    <!-- The dark theme's softer colours from ui.Palette, on a dark violet card. -->
+    <color name="widget_background">#F71E1B2E</color>
     <color name="widget_text">#FFE6E1E5</color>
-    <color name="widget_button">#FF4A4458</color>
-    <color name="widget_button_next">#FF7A61B8</color>
     <color name="widget_text_soft">#FFB0AAB8</color>
+    <color name="widget_feed">#FFE8685A</color>
+    <color name="widget_feed_soft">#FF4A2D2A</color>
+    <color name="widget_formula">#FFE58A2E</color>
+    <color name="widget_sleep">#FF7B73FF</color>
+    <color name="widget_wet">#FF1593A3</color>
+    <color name="widget_dirty">#FFFFCB66</color>
+    <color name="widget_on_strong">#FFFFFFFF</color>
+    <color name="widget_on_light">#FF3A2600</color>
 </resources>

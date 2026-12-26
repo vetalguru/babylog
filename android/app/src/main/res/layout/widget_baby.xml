@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home screen widget (widget.BabyWidget). RemoteViews: only plain
-     layouts and widgets. Buttons for what a night with one free hand needs
-     most: a breast, a diaper, sleep. Beside the child's name, only while one
+     layouts and widgets. Big buttons, each in its record's colour with an
+     icon, for what a night with one free hand needs most: a breast, formula,
+     sleep, a diaper. The rows share the widget's height, so the buttons grow
+     with it. Beside the child's name, only while one
      runs, the feeding or the sleep with its time counting on its own. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -9,7 +11,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <!-- The child's name; beside it, only while one runs, the feeding or the sleep and its time. -->
     <LinearLayout
@@ -25,7 +27,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/widget_text"
-            android:textSize="16sp"
+            android:textSize="19sp"
             android:textStyle="bold"
             android:layout_weight="1" />
 
@@ -80,65 +82,67 @@
     <LinearLayout
         android:id="@+id/widget_buttons"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal">
+        <LinearLayout style="@style/WidgetButtonRow">
 
             <Button
                 android:id="@+id/widget_left_button"
                 style="@style/WidgetButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="3dp"
-                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/widget_btn_feed"
+                android:drawableTop="@drawable/widget_ic_heart"
                 android:text="@string/widget_left" />
 
             <Button
                 android:id="@+id/widget_right_button"
                 style="@style/WidgetButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3dp"
-                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/widget_btn_feed"
+                android:drawableTop="@drawable/widget_ic_heart"
                 android:text="@string/widget_right" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal">
+        <LinearLayout style="@style/WidgetButtonRow">
+
+            <Button
+                android:id="@+id/widget_formula_button"
+                style="@style/WidgetButton"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/widget_btn_formula"
+                android:drawableTop="@drawable/widget_ic_bottle_dark"
+                android:textColor="@color/widget_on_light"
+                android:text="@string/widget_formula" />
+
+            <Button
+                android:id="@+id/widget_sleep_button"
+                style="@style/WidgetButton"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/widget_btn_sleep"
+                android:drawableTop="@drawable/widget_ic_moon"
+                android:text="@string/widget_sleep_start" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/WidgetButtonRow">
 
             <Button
                 android:id="@+id/widget_wet_button"
                 style="@style/WidgetButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="3dp"
-                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/widget_btn_wet"
+                android:drawableTop="@drawable/widget_ic_drop"
                 android:text="@string/widget_wet" />
 
             <Button
                 android:id="@+id/widget_dirty_button"
                 style="@style/WidgetButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3dp"
-                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/widget_btn_dirty"
+                android:drawableTop="@drawable/widget_ic_diaper_dark"
+                android:textColor="@color/widget_on_light"
                 android:text="@string/widget_dirty" />
         </LinearLayout>
-
-        <Button
-            android:id="@+id/widget_sleep_button"
-            style="@style/WidgetButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/widget_sleep_start" />
     </LinearLayout>
 </LinearLayout>

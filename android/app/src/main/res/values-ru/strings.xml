@@ -407,4 +407,5 @@
     <string name="history_more">Показать все (%1$d)</string>
     <string name="now_formula">Смесь</string>
     <string name="ml_chip">%1$d мл</string>
+    <string name="widget_formula">Смесь</string>
 </resources>
