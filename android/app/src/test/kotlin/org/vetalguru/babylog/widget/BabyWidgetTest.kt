@@ -3,6 +3,7 @@ package org.vetalguru.babylog.widget
 import android.content.Context
 import android.provider.Settings
 import android.view.View
+import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.room.Room
@@ -22,7 +23,7 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 
-/** The widget's model, its views (24-hour clock, UTC) and its two buttons. */
+/** The widget's model, its views (24-hour clock, UTC) and its buttons. */
 @RunWith(AndroidJUnit4::class)
 class BabyWidgetTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -61,14 +62,22 @@ class BabyWidgetTest {
 
     private fun shown(model: WidgetModel): Map<String, String?> {
         val v = BabyWidget.views(context, model, now, 5_000_000L).apply(context, FrameLayout(context))
-        fun text(id: Int) = v.findViewById<TextView>(id).let { if (it.visibility == View.VISIBLE) it.text.toString() else null }
+
+        // Shown: the view and every parent up to the widget's own root are visible.
+        fun seen(view: View): Boolean = generateSequence(view) { it.parent as? View }.all { it.visibility == View.VISIBLE }
+        fun text(id: Int) = v.findViewById<TextView>(id).let { if (seen(it)) it.text.toString() else null }
+        fun counter(id: Int) = v.findViewById<Chronometer>(id).let { if (seen(it)) "running" else null }
         return mapOf(
             "title" to text(R.id.widget_title),
             "feeding" to text(R.id.widget_feeding),
+            "feeding_time" to counter(R.id.widget_feeding_ago),
             "sleep" to text(R.id.widget_sleep),
-            "sleeping" to if (v.findViewById<View>(R.id.widget_sleeping).visibility == View.VISIBLE) "running" else null,
-            "diaper" to text(R.id.widget_diaper),
-            "button" to if (v.findViewById<View>(R.id.widget_buttons).visibility == View.VISIBLE) text(R.id.widget_sleep_button) else null,
+            "sleep_time" to counter(R.id.widget_sleep_ago),
+            "left" to text(R.id.widget_left_button),
+            "right" to text(R.id.widget_right_button),
+            "wet" to text(R.id.widget_wet_button),
+            "dirty" to text(R.id.widget_dirty_button),
+            "button" to text(R.id.widget_sleep_button),
         )
     }
 
@@ -80,9 +89,13 @@ class BabyWidgetTest {
             mapOf(
                 "title" to "Open babylog to add the child",
                 "feeding" to null,
+                "feeding_time" to null,
                 "sleep" to null,
-                "sleeping" to null,
-                "diaper" to null,
+                "sleep_time" to null,
+                "left" to null,
+                "right" to null,
+                "wet" to null,
+                "dirty" to null,
                 "button" to null,
             ),
             shown(model),
@@ -90,7 +103,7 @@ class BabyWidgetTest {
     }
 
     @Test
-    fun showsTheLastTimesAndAFinishedSleepByItsEnd() = runTest {
+    fun nothingRunningShowsOnlyTheButtonsAndKeepsTheLastTimesInItsModel() = runTest {
         store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(1, "feeding", now - 3 * 3_600_000, now - 3 * 3_600_000 + 1_200_000, """{"kind":"breast","side":"left"}"""))
         store.saveEvent(event(2, "sleep", now - 2 * 3_600_000, now - 1_800_000))
@@ -102,14 +115,31 @@ class BabyWidgetTest {
         assertEquals(
             mapOf(
                 "title" to "Малыш",
-                "feeding" to "Feeding: 17:00 · next: right",
-                "sleep" to "Woke up: 19:30",
-                "sleeping" to null,
-                "diaper" to "Diaper: —",
+                "feeding" to null,
+                "feeding_time" to null,
+                "sleep" to null,
+                "sleep_time" to null,
+                "left" to "Left",
+                "right" to "Right",
+                "wet" to "Wet",
+                "dirty" to "Dirty",
                 "button" to "Start sleep",
             ),
             shown(model),
         )
+    }
+
+    @Test
+    fun aRunningFeedingShowsItsSideAndThatSideStopsIt() = runTest {
+        store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
+        store.saveEvent(event(4, "feeding", now - 600_000, null, """{"kind":"breast","side":"left"}"""))
+        val model = WidgetModel.load(store)
+        assertEquals(listOf<Any?>(now - 600_000, "left"), listOf(model.feedingSince, model.feedingSide))
+        val shown = shown(model)
+        assertEquals("Feeding, left", shown["feeding"])
+        assertEquals("running", shown["feeding_time"])
+        assertEquals(null, shown["sleep"])
+        assertEquals(listOf("Stop left", "Right"), listOf(shown["left"], shown["right"]))
     }
 
     @Test
@@ -118,8 +148,9 @@ class BabyWidgetTest {
         store.saveEvent(event(3, "sleep", now - 600_000, null))
         val model = WidgetModel.load(store)
         assertEquals(now - 600_000, model.sleepingSince)
-        assertEquals("running", shown(model)["sleeping"])
-        assertEquals(null, shown(model)["sleep"])
+        assertEquals("Sleeping", shown(model)["sleep"])
+        assertEquals("running", shown(model)["sleep_time"])
+        assertEquals(null, shown(model)["feeding"])
         assertEquals("End sleep", shown(model)["button"])
     }
 
@@ -139,6 +170,22 @@ class BabyWidgetTest {
         assertEquals(clock, store.latest(kid, "sleep")?.endedAt)
         // The diaper, and the one sleep (started, then ended).
         assertEquals(2, store.pendingEvents().size)
+
+        BabyWidget.act(context, BabyWidget.ACTION_DIRTY, store) { clock }
+        assertEquals("""{"wet":false,"dirty":true}""", store.latest(kid, "diaper")?.payload.toString())
+
+        // Left starts; Right switches (the left one ends then); Right again stops.
+        clock += 60_000
+        BabyWidget.act(context, BabyWidget.ACTION_LEFT, store) { clock }
+        assertEquals(listOf("left"), store.running(kid).map { org.vetalguru.babylog.record.BreastSide.sideOf(it) })
+        clock += 10 * 60_000
+        BabyWidget.act(context, BabyWidget.ACTION_RIGHT, store) { clock }
+        assertEquals(listOf("right"), store.running(kid).map { org.vetalguru.babylog.record.BreastSide.sideOf(it) })
+        clock += 5 * 60_000
+        BabyWidget.act(context, BabyWidget.ACTION_RIGHT, store) { clock }
+        assertEquals(emptyList(), store.running(kid))
+        val feedings = store.ofType(kid, "feeding").sortedBy { it.startedAt }
+        assertEquals(listOf(10L, 5L), feedings.map { (it.endedAt!! - it.startedAt) / 60_000 })
     }
 
     @Test

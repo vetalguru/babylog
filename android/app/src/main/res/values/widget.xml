@@ -3,6 +3,8 @@
     <color name="widget_background">#F2FFFFFF</color>
     <color name="widget_text">#FF1C1B1F</color>
     <color name="widget_button">#FFE8DEF8</color>
+    <color name="widget_button_next">#FFB9A6E8</color>
+    <color name="widget_text_soft">#FF5F5B66</color>
 
     <style name="WidgetLine">
         <item name="android:textColor">@color/widget_text</item>
@@ -15,8 +17,21 @@
     <style name="WidgetButton">
         <item name="android:background">@drawable/widget_button</item>
         <item name="android:textColor">@color/widget_text</item>
-        <item name="android:textSize">14sp</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:minHeight">40dp</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="WidgetRow">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginTop">2dp</item>
+    </style>
+
+    <style name="WidgetAgo">
+        <item name="android:textColor">@color/widget_text_soft</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:layout_marginStart">6dp</item>
     </style>
 </resources>

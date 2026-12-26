@@ -123,14 +123,17 @@
     <string name="photo_share">Отправить в Telegram</string>
 
     <!-- Home screen widget -->
-    <string name="widget_description">Последнее кормление, сон и подгузник и две кнопки</string>
+    <string name="widget_description">Кнопки: грудь, подгузник, сон</string>
     <string name="widget_no_child">Откройте babylog, чтобы добавить ребёнка</string>
-    <string name="widget_feeding">Кормление: %1$s</string>
-    <string name="widget_sleep">Пробуждение: %1$s</string>
-    <string name="widget_diaper">Подгузник: %1$s</string>
-    <string name="widget_sleeping">Спит: %s</string>
-    <string name="widget_wet">Мокрый подгузник</string>
+    <string name="widget_sleeping">Спит</string>
+    <string name="widget_wet">Мокрый</string>
     <string name="widget_sleep_start">Начать сон</string>
+    <string name="widget_feeding_now">Кормит, %1$s</string>
+    <string name="widget_left">Левая</string>
+    <string name="widget_right">Правая</string>
+    <string name="widget_left_stop">Стоп, левая</string>
+    <string name="widget_right_stop">Стоп, правая</string>
+    <string name="widget_dirty">Грязный</string>
     <string name="widget_wake">Конец сна</string>
 
     <!-- Feeding reminder -->
@@ -183,7 +186,6 @@
     <string name="medicine_reminder_title">Лекарство сегодня?</string>
     <string name="medicine_reminder_text">%1$s сегодня не записано.</string>
     <string name="medicine_reminder_channel">Напоминания о лекарстве</string>
-    <string name="widget_next_breast">дальше: %1$s</string>
     <string name="timer_stop">Стоп</string>
     <string name="timer_channel">Идущие таймеры</string>
     <string name="tile_sleep">Сон</string>

@@ -7,11 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import android.text.format.DateFormat
-import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
-import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,17 +18,22 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.sync.SyncWorker
 import org.vetalguru.babylog.timer.RunningTimers
 import org.vetalguru.babylog.timer.SleepTile
 
 /**
- * The home screen widget: last feeding, sleep and diaper, the sleep running
- * now, and two buttons that record without opening the app (a wet diaper;
- * sleep starts or ends). Updated after every change in the app, after each
- * sync, and by the system every 30 minutes.
+ * The home screen widget: buttons that record without opening the app, for
+ * a night with one free hand: a breast (starts, switches or stops the
+ * feeding; the side to offer next stands out), a wet or a dirty diaper,
+ * sleep (starts or ends). Above them, only while one runs, the feeding or
+ * the sleep with its time counting on its own. The summary lives in the app.
+ * Updated after every change in the app, after each sync, and by the system
+ * every 30 minutes.
  */
 class BabyWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -40,12 +42,13 @@ class BabyWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        if (action == ACTION_WET || action == ACTION_SLEEP) {
+        if (action in ACTIONS) {
             background {
-                act(context, action)
+                act(context, action!!)
                 SyncWorker.syncSoon(context)
                 // Without a server only the automatic copy keeps it safe.
                 AutoBackupWorker.soon(context)
+                FeedingReminder.reschedule(context)
                 refresh(context)
             }
         } else {
@@ -66,7 +69,11 @@ class BabyWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_WET = "org.vetalguru.babylog.widget.WET"
+        const val ACTION_DIRTY = "org.vetalguru.babylog.widget.DIRTY"
         const val ACTION_SLEEP = "org.vetalguru.babylog.widget.SLEEP"
+        const val ACTION_LEFT = "org.vetalguru.babylog.widget.LEFT"
+        const val ACTION_RIGHT = "org.vetalguru.babylog.widget.RIGHT"
+        private val ACTIONS = setOf(ACTION_WET, ACTION_DIRTY, ACTION_SLEEP, ACTION_LEFT, ACTION_RIGHT)
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private fun store(context: Context) = LocalStore(BabyDatabase.get(context)) { System.currentTimeMillis() }
@@ -86,74 +93,63 @@ class BabyWidget : AppWidgetProvider() {
             ids.forEach { manager.updateAppWidget(it, views) }
         }
 
-        /** The widget's views for [model]; [nowMs] and [elapsedMs] place the running sleep's counter. */
+        /** The widget's views for [model]; [nowMs] and [elapsedMs] place the running counters. */
         fun views(context: Context, model: WidgetModel, nowMs: Long, elapsedMs: Long): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_baby)
             v.setOnClickPendingIntent(R.id.widget_root, openApp(context))
             if (model.childId == null) {
                 v.setTextViewText(R.id.widget_title, context.getString(R.string.widget_no_child))
-                listOf(R.id.widget_feeding, R.id.widget_sleep, R.id.widget_diaper, R.id.widget_buttons, R.id.widget_sleeping)
-                    .forEach { v.setViewVisibility(it, View.GONE) }
+                listOf(R.id.widget_lines, R.id.widget_buttons).forEach { v.setViewVisibility(it, View.GONE) }
                 return v
             }
             v.setTextViewText(R.id.widget_title, model.childName)
-            val feeding = line(context, R.string.widget_feeding, model.last["feeding"], nowMs)
-            val next = model.nextBreast?.let {
-                context.getString(
-                    R.string.widget_next_breast,
-                    context.getString(
-                        if (it ==
-                            "left"
-                        ) {
-                            R.string.next_side_left
-                        } else {
-                            R.string.next_side_right
-                        },
-                    ),
-                )
+            val feeding = model.feedingSince
+            running(v, R.id.widget_feeding_row, R.id.widget_feeding_ago, feeding, nowMs, elapsedMs)
+            if (feeding != null) {
+                v.setTextViewText(R.id.widget_feeding, context.getString(R.string.widget_feeding_now, sideName(context, model.feedingSide)))
             }
-            v.setTextViewText(R.id.widget_feeding, listOfNotNull(feeding, next).joinToString(" · "))
-            v.setTextViewText(R.id.widget_diaper, line(context, R.string.widget_diaper, model.last["diaper"], nowMs))
-            val since = model.sleepingSince
-            if (since != null) {
-                v.setViewVisibility(R.id.widget_sleep, View.GONE)
-                v.setViewVisibility(R.id.widget_sleeping, View.VISIBLE)
-                // The counter runs on its own: base = when the sleep began, on the elapsed-time clock.
-                v.setChronometer(R.id.widget_sleeping, elapsedMs - (nowMs - since), context.getString(R.string.widget_sleeping), true)
-                v.setTextViewText(R.id.widget_sleep_button, context.getString(R.string.widget_wake))
-            } else {
-                v.setViewVisibility(R.id.widget_sleep, View.VISIBLE)
-                v.setViewVisibility(R.id.widget_sleeping, View.GONE)
-                v.setChronometer(R.id.widget_sleeping, elapsedMs, null, false)
-                v.setTextViewText(R.id.widget_sleep, line(context, R.string.widget_sleep, model.last["sleep"], nowMs))
-                v.setTextViewText(R.id.widget_sleep_button, context.getString(R.string.widget_sleep_start))
-            }
+            running(v, R.id.widget_sleep_row, R.id.widget_sleep_ago, model.sleepingSince, nowMs, elapsedMs)
+            v.setTextViewText(R.id.widget_sleep, context.getString(R.string.widget_sleeping))
+            val sleepLabel = if (model.sleepingSince != null) R.string.widget_wake else R.string.widget_sleep_start
+            v.setTextViewText(R.id.widget_sleep_button, context.getString(sleepLabel))
+            breastButtons(context, v, model)
             v.setOnClickPendingIntent(R.id.widget_wet_button, action(context, ACTION_WET))
+            v.setOnClickPendingIntent(R.id.widget_dirty_button, action(context, ACTION_DIRTY))
             v.setOnClickPendingIntent(R.id.widget_sleep_button, action(context, ACTION_SLEEP))
             return v
         }
 
-        /** The time of [at], with the day when it isn't today, so yesterday's record doesn't read as today's. */
-        private fun line(context: Context, label: Int, at: Long?, nowMs: Long): String = context.getString(
-            label,
-            at?.let {
-                if (sameDay(it, nowMs)) {
-                    DateFormat.getTimeFormat(context).format(Date(it))
-                } else {
-                    DateUtils.formatDateTime(
-                        context,
-                        it,
-                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
-                    )
+        /** The running side reads Stop; without a feeding running, the side to offer next stands out. */
+        private fun breastButtons(context: Context, v: RemoteViews, model: WidgetModel) {
+            for ((side, button) in listOf("left" to R.id.widget_left_button, "right" to R.id.widget_right_button)) {
+                val running = model.feedingSide == side
+                val label = when {
+                    running && side == "left" -> R.string.widget_left_stop
+                    running -> R.string.widget_right_stop
+                    side == "left" -> R.string.widget_left
+                    else -> R.string.widget_right
                 }
-            } ?: "—",
-        )
-
-        private fun sameDay(a: Long, b: Long): Boolean {
-            val zone = java.time.ZoneId.systemDefault()
-            return java.time.Instant.ofEpochMilli(a).atZone(zone).toLocalDate() ==
-                java.time.Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
+                v.setTextViewText(button, context.getString(label))
+                val marked = running || (model.feedingSide == null && model.nextBreast == side)
+                v.setInt(button, "setBackgroundResource", if (marked) R.drawable.widget_button_next else R.drawable.widget_button)
+                v.setOnClickPendingIntent(button, action(context, if (side == "left") ACTION_LEFT else ACTION_RIGHT))
+            }
         }
+
+        /** A row shown only while something runs since [since], its counter running on its own. */
+        private fun running(v: RemoteViews, row: Int, counter: Int, since: Long?, nowMs: Long, elapsedMs: Long) {
+            if (since == null) {
+                v.setViewVisibility(row, View.GONE)
+                v.setChronometer(counter, elapsedMs, null, false)
+                return
+            }
+            v.setViewVisibility(row, View.VISIBLE)
+            // The base is the start, on the elapsed-time clock the counter runs on.
+            v.setChronometer(counter, elapsedMs - (nowMs - since).coerceAtLeast(0), null, true)
+        }
+
+        private fun sideName(context: Context, side: String?): String =
+            context.getString(if (side == "right") R.string.next_side_right else R.string.next_side_left)
 
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
@@ -181,6 +177,21 @@ class BabyWidget : AppWidgetProvider() {
             val recorder = Recorder(store, settings.deviceId, now)
             when (action) {
                 ACTION_WET -> recorder.diaper(child.id, wet = true, dirty = false)
+
+                ACTION_DIRTY -> recorder.diaper(child.id, wet = false, dirty = true)
+
+                ACTION_LEFT, ACTION_RIGHT -> {
+                    val side = if (action == ACTION_LEFT) Recorder.Side.LEFT else Recorder.Side.RIGHT
+                    val running = store.running(child.id).firstOrNull { BreastSide.sideOf(it) != null }
+                    // The same side stops it; the other side switches (starting it stops the running one).
+                    if (running != null &&
+                        BreastSide.sideOf(running) == side.wire
+                    ) {
+                        recorder.stop(running)
+                    } else {
+                        recorder.startBreast(child.id, side)
+                    }
+                }
 
                 ACTION_SLEEP -> {
                     val sleep = store.running(child.id).firstOrNull { it.type == "sleep" }
