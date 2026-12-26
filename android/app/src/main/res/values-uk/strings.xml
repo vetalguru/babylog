@@ -131,8 +131,8 @@
     <string name="widget_feeding_now">Годує, %1$s</string>
     <string name="widget_left">Ліва</string>
     <string name="widget_right">Права</string>
-    <string name="widget_left_stop">Стоп, ліва</string>
-    <string name="widget_right_stop">Стоп, права</string>
+    <string name="widget_left_stop">Стоп</string>
+    <string name="widget_right_stop">Стоп</string>
     <string name="widget_dirty">Брудний</string>
     <string name="widget_wake">Кінець сну</string>
 

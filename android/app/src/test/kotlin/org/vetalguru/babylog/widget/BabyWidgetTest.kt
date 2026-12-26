@@ -142,7 +142,7 @@ class BabyWidgetTest {
         assertEquals("Feeding, left", shown["feeding"])
         assertEquals("running", shown["feeding_time"])
         assertEquals(null, shown["sleep"])
-        assertEquals(listOf("Stop left", "Right"), listOf(shown["left"], shown["right"]))
+        assertEquals(listOf("Stop", "Right"), listOf(shown["left"], shown["right"]))
     }
 
     @Test

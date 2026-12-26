@@ -93,7 +93,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginEnd="4dp"
                 android:background="@drawable/widget_btn_feed"
-                android:drawableTop="@drawable/widget_ic_heart"
+                android:drawableStart="@drawable/widget_ic_heart"
                 android:text="@string/widget_left" />
 
             <Button
@@ -101,7 +101,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginStart="4dp"
                 android:background="@drawable/widget_btn_feed"
-                android:drawableTop="@drawable/widget_ic_heart"
+                android:drawableStart="@drawable/widget_ic_heart"
                 android:text="@string/widget_right" />
         </LinearLayout>
 
@@ -112,7 +112,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginEnd="4dp"
                 android:background="@drawable/widget_btn_formula"
-                android:drawableTop="@drawable/widget_ic_bottle_dark"
+                android:drawableStart="@drawable/widget_ic_bottle_dark"
                 android:textColor="@color/widget_on_light"
                 android:text="@string/widget_formula" />
 
@@ -121,7 +121,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginStart="4dp"
                 android:background="@drawable/widget_btn_sleep"
-                android:drawableTop="@drawable/widget_ic_moon"
+                android:drawableStart="@drawable/widget_ic_moon"
                 android:text="@string/widget_sleep_start" />
         </LinearLayout>
 
@@ -132,7 +132,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginEnd="4dp"
                 android:background="@drawable/widget_btn_wet"
-                android:drawableTop="@drawable/widget_ic_drop"
+                android:drawableStart="@drawable/widget_ic_drop"
                 android:text="@string/widget_wet" />
 
             <Button
@@ -140,7 +140,7 @@
                 style="@style/WidgetButton"
                 android:layout_marginStart="4dp"
                 android:background="@drawable/widget_btn_dirty"
-                android:drawableTop="@drawable/widget_ic_diaper_dark"
+                android:drawableStart="@drawable/widget_ic_diaper_dark"
                 android:textColor="@color/widget_on_light"
                 android:text="@string/widget_dirty" />
         </LinearLayout>

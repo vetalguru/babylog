@@ -163,7 +163,7 @@ class BabyWidget : AppWidgetProvider() {
                 val marked = running || (model.feedingSide == null && model.nextBreast == side)
                 v.setInt(button, "setBackgroundResource", if (marked) R.drawable.widget_btn_feed else R.drawable.widget_btn_feed_soft)
                 v.setTextColor(button, context.getColor(if (marked) R.color.widget_on_strong else R.color.widget_feed))
-                v.setTextViewCompoundDrawables(button, 0, if (marked) R.drawable.widget_ic_heart else R.drawable.widget_ic_heart_soft, 0, 0)
+                v.setTextViewCompoundDrawables(button, if (marked) R.drawable.widget_ic_heart else R.drawable.widget_ic_heart_soft, 0, 0, 0)
                 v.setOnClickPendingIntent(button, action(context, if (side == "left") ACTION_LEFT else ACTION_RIGHT))
             }
         }

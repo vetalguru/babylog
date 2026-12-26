@@ -131,8 +131,8 @@
     <string name="widget_feeding_now">Кормит, %1$s</string>
     <string name="widget_left">Левая</string>
     <string name="widget_right">Правая</string>
-    <string name="widget_left_stop">Стоп, левая</string>
-    <string name="widget_right_stop">Стоп, правая</string>
+    <string name="widget_left_stop">Стоп</string>
+    <string name="widget_right_stop">Стоп</string>
     <string name="widget_dirty">Грязный</string>
     <string name="widget_wake">Конец сна</string>
 

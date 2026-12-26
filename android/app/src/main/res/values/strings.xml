@@ -132,8 +132,8 @@
     <string name="widget_feeding_now">Feeding, %1$s</string>
     <string name="widget_left">Left</string>
     <string name="widget_right">Right</string>
-    <string name="widget_left_stop">Stop left</string>
-    <string name="widget_right_stop">Stop right</string>
+    <string name="widget_left_stop">Stop</string>
+    <string name="widget_right_stop">Stop</string>
     <string name="widget_dirty">Dirty</string>
     <string name="widget_wake">End sleep</string>
 
