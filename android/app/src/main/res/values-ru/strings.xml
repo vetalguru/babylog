@@ -405,4 +405,6 @@
     <string name="growth_history">Все замеры</string>
     <string name="medicine_history">Лекарства, которые давали</string>
     <string name="history_more">Показать все (%1$d)</string>
+    <string name="now_formula">Смесь</string>
+    <string name="ml_chip">%1$d мл</string>
 </resources>

@@ -631,6 +631,7 @@ fun NowScreen(
                     listOf(
                         "breast_left" to stringResource(R.string.now_breast_left),
                         "breast_right" to stringResource(R.string.now_breast_right),
+                        "formula" to stringResource(R.string.now_formula),
                         "bottle" to stringResource(R.string.now_bottle),
                         "solid" to stringResource(R.string.now_solid),
                         "pumping" to stringResource(R.string.now_pumping),
@@ -668,6 +669,11 @@ fun NowScreen(
                 "bottle" -> BottleDialog(onDismiss = { dialog = null }) { kind, ml ->
                     dialog = null
                     act { recorder.bottle(child.id, kind, ml) }
+                }
+
+                "formula" -> FormulaDialog(onDismiss = { dialog = null }) { ml ->
+                    dialog = null
+                    act { recorder.bottle(child.id, Recorder.Bottle.FORMULA, ml) }
                 }
 
                 "solid" -> SolidDialog(s.lastFood, onDismiss = { dialog = null }) { food ->
@@ -937,14 +943,7 @@ private fun BottleDialog(onDismiss: () -> Unit, onSave: (Recorder.Bottle, Int) -
                         label = { Text(stringResource(R.string.bottle_formula)) },
                     )
                 }
-                OutlinedTextField(
-                    ml,
-                    { v -> ml = v.filter { it.isDigit() }.take(3) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.bottle_ml)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.testTag("bottle_ml"),
-                )
+                MlPicker(ml, { ml = it }, "bottle_ml")
             }
         },
         confirmButton = {

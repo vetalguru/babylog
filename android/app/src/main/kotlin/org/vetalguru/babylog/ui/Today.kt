@@ -443,14 +443,7 @@ fun EditEventDialog(
                                 label = { Text(stringResource(R.string.bottle_formula)) },
                             )
                         }
-                        OutlinedTextField(
-                            ml,
-                            { v -> ml = v.filter { it.isDigit() }.take(3) },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.bottle_ml)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.testTag("edit_ml"),
-                        )
+                        MlPicker(ml, { ml = it }, "edit_ml")
                     }
 
                     event.type == "diaper" -> {

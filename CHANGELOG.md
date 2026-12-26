@@ -7,6 +7,10 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- Formula in the feeding menu: pick 15, 20, 30, 50, 100 or 200 ml in one tap, or type any other amount. The same chips are in the bottle dialog and when a bottle record is edited.
+
 ### Changed
 
 - App: the home screen widget is buttons now, for a night with one free
