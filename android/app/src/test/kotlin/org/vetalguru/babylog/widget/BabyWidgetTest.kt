@@ -125,7 +125,7 @@ class BabyWidgetTest {
                 "right" to "Right",
                 "wet" to "Wet",
                 "dirty" to "Dirty",
-                "button" to "Start sleep",
+                "button" to "Sleep",
                 "formula" to "Formula",
             ),
             shown(model),
@@ -154,7 +154,7 @@ class BabyWidgetTest {
         assertEquals("Sleeping", shown(model)["sleep"])
         assertEquals("running", shown(model)["sleep_time"])
         assertEquals(null, shown(model)["feeding"])
-        assertEquals("End sleep", shown(model)["button"])
+        assertEquals("Awake", shown(model)["button"])
     }
 
     @Test

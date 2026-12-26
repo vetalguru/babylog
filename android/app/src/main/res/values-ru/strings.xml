@@ -127,14 +127,14 @@
     <string name="widget_no_child">Откройте babylog, чтобы добавить ребёнка</string>
     <string name="widget_sleeping">Спит</string>
     <string name="widget_wet">Мокрый</string>
-    <string name="widget_sleep_start">Начать сон</string>
+    <string name="widget_sleep_start">Сон</string>
     <string name="widget_feeding_now">Кормит, %1$s</string>
     <string name="widget_left">Левая</string>
     <string name="widget_right">Правая</string>
     <string name="widget_left_stop">Стоп</string>
     <string name="widget_right_stop">Стоп</string>
     <string name="widget_dirty">Грязный</string>
-    <string name="widget_wake">Конец сна</string>
+    <string name="widget_wake">Подъём</string>
 
     <!-- Feeding reminder -->
     <string name="reminder_setting">Напомнить о кормлении</string>
