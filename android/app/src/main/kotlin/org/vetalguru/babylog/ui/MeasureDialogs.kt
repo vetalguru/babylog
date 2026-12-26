@@ -24,7 +24,62 @@ import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.scale.ScaleWeighing
 
-// The dialogs for a vaccination and a growth measurement on the main screen.
+// The dialogs for a vaccination, a growth measurement and a formula feeding on the main screen.
+
+/** The amounts a night feed of formula usually takes, one tap each; any other goes in the field. */
+@Suppress("MagicNumber") // the amounts themselves are the point
+internal val FORMULA_ML = listOf(15, 20, 30, 50, 100, 200)
+
+/** Millilitres: a chip for each usual amount, and a field for any other. */
+@Composable
+internal fun MlPicker(ml: String, onChange: (String) -> Unit, tag: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in FORMULA_ML.chunked(ML_PER_ROW)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (n in row) {
+                    FilterChip(
+                        ml == "$n",
+                        { onChange("$n") },
+                        label = { Text(stringResource(R.string.ml_chip, n)) },
+                        modifier = Modifier.testTag("${tag}_$n"),
+                    )
+                }
+            }
+        }
+        OutlinedTextField(
+            ml,
+            { v -> onChange(v.filter { it.isDigit() }.take(3)) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.bottle_ml)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.testTag(tag),
+        )
+    }
+}
+
+private const val ML_PER_ROW = 3
+
+/** A bottle of formula: how many millilitres, picked or typed. */
+@Composable
+internal fun FormulaDialog(onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var ml by remember { mutableStateOf("") }
+    val amount = ml.toIntOrNull()?.takeIf { it in 1..Rules.MAX_ML }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.now_formula)) },
+        text = { MlPicker(ml, { ml = it }, "formula_ml") },
+        confirmButton = {
+            TextButton(
+                onClick = { amount?.let(onSave) },
+                enabled = amount != null,
+                modifier = Modifier.testTag("formula_save"),
+            ) {
+                Text(stringResource(R.string.now_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
 
 @Composable
 internal fun VaccineDialog(onDismiss: () -> Unit, onSave: (String, Int?, String?) -> Unit) {

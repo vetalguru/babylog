@@ -265,6 +265,18 @@ class TodayUiTest {
     }
 
     @Test
+    fun editBottleAmountByAChip() {
+        var saved: Saved? = null
+        compose.setContent { EditEventDialog(bottle, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }
+        compose.onNodeWithTag("edit_ml_30").performClick()
+        compose.onNodeWithTag("edit_save").performClick()
+        assertEquals(
+            Saved(bottle.startedAt, bottle.endedAt, Json.parseToJsonElement("""{"kind":"formula","amount_ml":30}""")),
+            saved,
+        )
+    }
+
+    @Test
     fun runningTimerHasNoEnd() {
         var saved: Saved? = null
         compose.setContent { EditEventDialog(sleep, kyiv, {}, { s, e, p -> saved = Saved(s, e, p) }, {}) }

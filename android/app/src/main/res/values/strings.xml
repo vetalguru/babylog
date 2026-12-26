@@ -406,4 +406,6 @@
     <string name="growth_history">All measurements</string>
     <string name="medicine_history">Medicines given</string>
     <string name="history_more">Show all (%1$d)</string>
+    <string name="now_formula">Formula</string>
+    <string name="ml_chip">%1$d ml</string>
 </resources>
