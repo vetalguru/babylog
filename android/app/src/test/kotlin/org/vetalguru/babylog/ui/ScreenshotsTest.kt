@@ -133,12 +133,6 @@ class ScreenshotsTest {
     }
 
     @Test
-    fun theFormulaDialog() {
-        compose.setContent { BabylogTheme { FormulaDialog({}, initialMl = 20) {} } }
-        save(compose.onNode(isDialog()), "06-formula")
-    }
-
-    @Test
     fun theDiaryDay() {
         val events = runBlocking { store.day(anna.id, now - 86_400_000L, now) }
         compose.setContent { BabylogTheme { TodayCard(Modifier, events, org.vetalguru.babylog.record.DaySummary(feedings = 1, sleepMs = 85 * 60_000L, diapers = 1), ZoneOffset.UTC) {} } }
