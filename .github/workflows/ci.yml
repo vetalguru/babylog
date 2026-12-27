@@ -8,7 +8,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
   workflow_dispatch:
 
@@ -364,6 +364,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-android
       - run: ./gradlew lintDebug
         working-directory: android
@@ -406,6 +408,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-android
       - run: ./gradlew testDebugUnitTest -PtestLevel=unit
         working-directory: android
@@ -423,6 +427,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-android
       - run: ./gradlew testDebugUnitTest -PtestLevel=integration
         working-directory: android
@@ -458,6 +464,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-android
       - name: Tests, report and minimum (app/build.gradle.kts, minLineCoverage)
         working-directory: android
@@ -493,6 +501,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-android
       - run: ./gradlew assembleDebug
         working-directory: android
@@ -523,6 +533,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: true
 
       # The release [back] versions before this one; from 0.5.0 on (the first with the automatic copy).
       - name: Which release
@@ -530,7 +541,8 @@ jobs:
         env:
           BACK: ${{ matrix.back }}
         run: |
-          tag=$(git tag -l 'v*' --sort=-v:refname | grep -vx "v$(cat VERSION)" | sed -n "${BACK}p")
+          # The newest releases, but for this very commit when it is one.
+          tag=$(git tag -l 'v*' --sort=-v:refname --no-contains HEAD | sed -n "${BACK}p")
           if [ -n "$tag" ] && [ "$(printf '%s\nv0.5.0\n' "$tag" | sort -V | head -1)" = "v0.5.0" ]; then
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
             echo "From $tag to $(cat VERSION)"
@@ -558,6 +570,7 @@ jobs:
           (cd android && ./gradlew assembleDebug)
           cp android/app/build/outputs/apk/debug/*.apk /tmp/new.apk
           git worktree add /tmp/old "$prev"
+          git -C /tmp/old submodule update --init
           (cd /tmp/old/android && ./gradlew assembleDebug)
           cp /tmp/old/android/app/build/outputs/apk/debug/*.apk /tmp/old.apk
           # Each published APK has a key of its own; two fresh test keys do the same here.
@@ -568,6 +581,8 @@ jobs:
             "$tools/apksigner" sign --ks /tmp/$a.jks --ks-pass pass:test-only /tmp/$a.apk
             echo "$a:"; "$tools/apksigner" verify --print-certs /tmp/$a.apk | grep SHA-256
           done
+          # And this build with the old key: the update as it will be once there is a release key.
+          "$tools/apksigner" sign --ks /tmp/old.jks --ks-pass pass:test-only --out /tmp/same.apk /tmp/new.apk
           python3 .github/scripts/upgrade_e2e.py --picture /tmp/picture.png
 
       - name: Update on the emulator and check every record
@@ -580,7 +595,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           disable-animations: true
-          script: python3 .github/scripts/upgrade_e2e.py /tmp/old.apk /tmp/new.apk /tmp/picture.png
+          script: python3 .github/scripts/upgrade_e2e.py /tmp/old.apk /tmp/new.apk /tmp/picture.png /tmp/same.apk
 
   e2e:
     name: "E2E: two emulators + server (Android ${{ matrix.api }})"
@@ -600,6 +615,8 @@ jobs:
             target: google_apis
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Enable KVM for the emulators
         run: |
@@ -617,6 +634,10 @@ jobs:
           # The household of the two-phone sync test: papa (user 1), mama (user 2).
           printf 'papa-pass-1\n' | docker exec -i server /babylog adduser -name Papa papa
           printf 'mama-pass-1\n' | docker exec -i server /babylog adduser -household-id 1 -name Mama mama
+
+      # The folder on a NAS: Apache's WebDAV, as QNAP has it (10.0.2.2:8088 from the emulators).
+      - name: Start a WebDAV server
+        run: offline-sync/.github/scripts/webdav.sh apache 8088
 
       - uses: ./.github/actions/setup-android
 

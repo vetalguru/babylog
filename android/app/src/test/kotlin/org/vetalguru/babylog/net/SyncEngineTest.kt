@@ -16,6 +16,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.photos.PhotoFiles
@@ -34,7 +35,7 @@ class SyncEngineTest {
     @Before
     fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 
@@ -43,6 +44,8 @@ class SyncEngineTest {
         db.close()
         server.close()
     }
+
+    private suspend fun unsent() = SyncEngine(store, ApiClient(server.url), "home").unsent()
 
     @Test
     fun pushesPendingThenPullsEveryPage() = runTest {
@@ -53,9 +56,9 @@ class SyncEngineTest {
         server.answer(200, """{"cursor":1,"more":true,"children":[${childJson.dropLast(1)},"server_seq":1}],"events":[]}""")
         server.answer(200, """{"cursor":2,"more":false,"children":[],"events":[$other]}""")
 
-        val report = SyncEngine(store, ApiClient(server.url, token = { "t" })).run()
+        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), "home").run()
 
-        assertEquals(SyncEngine.Report(rounds = 2, pushed = 1, pulled = 2, cursor = 2), report)
+        assertEquals(SyncEngine.Report(rounds = 2, pushed = 1, pulled = 1), report)
         assertEquals(
             listOf(
                 """{"since":0,"children":[$childJson],"events":[],"contacts":[],"photos":[]}""",
@@ -63,20 +66,27 @@ class SyncEngineTest {
             ),
             server.requests.map { it.body },
         )
-        assertEquals(emptyList(), store.pendingChildren())
-        assertEquals(emptyList(), store.pendingEvents())
+        assertEquals(0, unsent())
         assertEquals("00000000-0000-4000-8000-000000000001", store.latest(kid, "diaper")?.id)
-        assertEquals(2L, store.cursor())
+
+        // The next sync goes on from there, and a server never seen before gets everything.
+        server.answer(200, """{"cursor":2,"more":false,"children":[],"events":[]}""")
+        SyncEngine(store, ApiClient(server.url, token = { "t" }), "home").run()
+        assertEquals("""{"since":2,"children":[],"events":[],"contacts":[],"photos":[]}""", server.requests.last().body)
+        assertEquals(2, SyncEngine(store, ApiClient(server.url), "another").unsent())
     }
 
     @Test
-    fun aFailedCallKeepsChangesPendingAndTheCursor() = runTest {
+    fun aFailedCallLosesNothing() = runTest {
         store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = now))
         server.answer(503, """{"error":"internal"}""")
-        val ex = runCatching { SyncEngine(store, ApiClient(server.url, token = { "t" })).run() }.exceptionOrNull()
+        val ex = runCatching { SyncEngine(store, ApiClient(server.url, token = { "t" }), "home").run() }.exceptionOrNull()
         assertEquals(503, (ex as ApiException).status)
-        assertEquals(1, store.pendingChildren().size)
-        assertEquals(0L, store.cursor())
+        assertEquals(1, unsent())
+        server.answer(200, empty.format(1, ""))
+        SyncEngine(store, ApiClient(server.url, token = { "t" }), "home").run()
+        assertEquals(server.requests[0].body, server.requests[1].body, "the same once more, from the same place")
+        assertEquals(0, unsent())
     }
 
     private val photoId = "00000000-0000-4000-8000-000000000021"
@@ -98,7 +108,7 @@ class SyncEngineTest {
                 updatedAt = now,
             ),
         )
-        val rec = Recorder(store, "s26", { now }, newId = { photoId }, photoFiles = files)
+        val rec = Recorder(store, now = { now }, newId = { photoId }, photoFiles = files)
         return rec.addPhoto(eventId, jpeg).sha256
     }
 
@@ -112,18 +122,18 @@ class SyncEngineTest {
         server.answer(200, empty.format(3, "$record,\"uploaded\":false,\"server_seq\":3}"))
         server.answerBytes(204, ByteArray(0))
 
-        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run()
+        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run()
 
-        assertEquals(SyncEngine.Report(rounds = 1, pushed = 3, pulled = 1, cursor = 3, uploaded = 1, downloaded = 0), report)
+        assertEquals(SyncEngine.Report(rounds = 1, pushed = 3, pulled = 0, uploaded = 1, downloaded = 0), report)
         assertEquals(listOf("POST /api/v1/sync", "PUT /api/v1/photos/$photoId/file"), server.requests.map { "${it.method} ${it.path}" })
-        assertTrue(server.requests[0].body.contains(""""photos":[$record,"uploaded":false}]"""))
+        assertTrue(server.requests[0].body.contains(""""photos":[$record}]"""))
         assertEquals(jpeg.toList(), server.requests[1].bytes.toList())
         assertEquals(true, store.photo(photoId)?.uploaded, "uploaded: the next sync sends no file")
-        assertEquals(emptyList(), store.pendingPhotos())
+        assertEquals(0, unsent())
 
         // The next sync uploads nothing.
         server.answer(200, empty.format(3, ""))
-        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run().uploaded)
+        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run().uploaded)
         assertEquals(3, server.requests.size)
     }
 
@@ -136,14 +146,14 @@ class SyncEngineTest {
         server.answer(200, empty.format(5, record))
         server.answerBytes(200, jpeg)
 
-        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run()
+        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run()
 
         assertEquals(1, report.downloaded)
         assertEquals(jpeg.toList(), files.read(sha).toList())
         assertEquals("GET /api/v1/photos/$photoId/file", server.requests.last().let { "${it.method} ${it.path}" })
         // Already here: no second download.
         server.answer(200, empty.format(5, ""))
-        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run().downloaded)
+        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run().downloaded)
         assertEquals(3, server.requests.size)
     }
 
@@ -154,7 +164,7 @@ class SyncEngineTest {
             """"size":7,"device_id":"s22","updated_at":$now,"deleted":false,"uploaded":true,"server_seq":5}"""
         server.answer(200, empty.format(5, record))
         server.answerBytes(200, byteArrayOf(1, 2, 3))
-        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run().downloaded)
+        assertEquals(0, SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run().downloaded)
         assertEquals(false, files.has(PhotoFiles.sha256(jpeg)))
     }
 
@@ -164,7 +174,7 @@ class SyncEngineTest {
         diaperWithPhoto(files)
         server.answer(200, empty.format(3, ""))
         server.answer(409, """{"error":"photo_changed","message":"the photo changed: sync and send its new file"}""")
-        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run()
+        val report = SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run()
         assertEquals(0, report.uploaded)
         assertEquals(false, store.photo(photoId)?.uploaded)
     }
@@ -181,7 +191,7 @@ class SyncEngineTest {
         File(dir, "$fresh.jpg").setLastModified(now - 60_000)
         server.answer(200, empty.format(3, ""))
         server.answerBytes(204, ByteArray(0))
-        SyncEngine(store, ApiClient(server.url, token = { "t" }), files, now = { now }).run()
+        SyncEngine(store, ApiClient(server.url, token = { "t" }), "home", files, now = { now }).run()
         assertEquals(listOf(true, false, true), listOf(files.has(sha), files.has(old), files.has(fresh)))
     }
 }

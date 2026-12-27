@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.ChartPeriod
@@ -35,7 +36,7 @@ class LoadNowTest {
     @Before
     fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 

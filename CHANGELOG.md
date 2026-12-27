@@ -7,6 +7,31 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: two phones can exchange records and photos through a shared folder
+  on a NAS, with no server: More → Account → Folder on a NAS, or on the
+  first screen. The address is `//nas/share/babylog` for a network folder
+  (SMB) or an https address for WebDAV. The first phone makes a code; the
+  other phone joins with it, and the records of both become one. Everything
+  in the folder is encrypted with a key made from the code.
+
+### Changed
+
+- App: the records are kept and synced by
+  [offline-sync](https://github.com/vetalguru/offline-sync), the library
+  moneylog uses too. The first start brings everything over, deleted
+  records too, with the times and phones they had, and checks it; if a
+  record were to differ, nothing would change. Copies in files stay the
+  same and go both ways. The sync with the server is the same for the
+  server. A change made while the phone's clock is behind still replaces
+  what it was made from.
+- App: signing out and in again sends everything once more, so a server
+  that was set up anew gets all the records.
+- CI: the update check also puts this build over the old one with the same
+  key, as updates will go once there is a release key; the two emulators
+  also sync through a folder on a WebDAV server.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

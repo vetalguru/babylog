@@ -2,41 +2,15 @@ package org.vetalguru.babylog.data
 
 import androidx.room.Dao
 import androidx.room.Query
-import androidx.room.Upsert
 
 @Dao
 interface RecordsDao {
-    @Upsert suspend fun upsertChild(c: ChildEntity)
-
-    @Upsert suspend fun upsertEvent(e: EventEntity)
-
-    @Upsert suspend fun upsertContact(c: ContactEntity)
-
-    @Query("SELECT * FROM children WHERE id = :id")
-    suspend fun child(id: String): ChildEntity?
-
-    @Query("SELECT * FROM events WHERE id = :id")
-    suspend fun event(id: String): EventEntity?
-
-    @Query("SELECT * FROM contacts WHERE id = :id")
-    suspend fun contact(id: String): ContactEntity?
-
     /** Contacts not deleted, by name. */
     @Query("SELECT * FROM contacts WHERE deleted = 0 ORDER BY name, id")
     suspend fun contacts(): List<ContactEntity>
 
-    @Query("SELECT * FROM contacts WHERE pending = 1 ORDER BY updatedAt, id LIMIT :limit")
-    suspend fun pendingContacts(limit: Int): List<ContactEntity>
-
     @Query("SELECT * FROM children WHERE deleted = 0 ORDER BY name")
     suspend fun children(): List<ChildEntity>
-
-    /** Changes waiting for the server, oldest change first. */
-    @Query("SELECT * FROM children WHERE pending = 1 ORDER BY updatedAt, id LIMIT :limit")
-    suspend fun pendingChildren(limit: Int): List<ChildEntity>
-
-    @Query("SELECT * FROM events WHERE pending = 1 ORDER BY updatedAt, id LIMIT :limit")
-    suspend fun pendingEvents(limit: Int): List<EventEntity>
 
     /** The latest event of a type for a child, deleted ones left out. */
     @Query(
@@ -63,9 +37,4 @@ interface RecordsDao {
             "ORDER BY startedAt DESC, id DESC",
     )
     suspend fun day(childId: String, from: Long, to: Long): List<EventEntity>
-
-    @Query("SELECT cursor FROM sync_state WHERE id = 1")
-    suspend fun cursor(): Long?
-
-    @Upsert suspend fun setSyncState(s: SyncState)
 }

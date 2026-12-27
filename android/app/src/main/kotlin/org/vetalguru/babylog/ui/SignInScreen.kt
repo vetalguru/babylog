@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -57,6 +58,7 @@ fun SignInScreen(
     signIn: SignIn,
     initialServer: String,
     onLocal: (() -> Unit)? = null,
+    onFolder: () -> Unit = {},
     onCancel: (() -> Unit)? = null,
     onSignedIn: (User) -> Unit,
 ) {
@@ -95,6 +97,15 @@ fun SignInScreen(
                         Text(stringResource(R.string.signin_local_text), style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = onLocal, modifier = Modifier.fillMaxWidth().testTag("signin_local")) {
                             Text(stringResource(R.string.signin_local_button))
+                        }
+                    }
+                }
+                Card(field.testTag("signin_folder_card")) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.signin_folder_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.signin_folder_text), style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(onClick = onFolder, modifier = Modifier.fillMaxWidth().testTag("signin_folder")) {
+                            Text(stringResource(R.string.signin_folder_button))
                         }
                     }
                 }

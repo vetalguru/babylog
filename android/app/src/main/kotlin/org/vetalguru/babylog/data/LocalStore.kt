@@ -1,7 +1,9 @@
 package org.vetalguru.babylog.data
 
-import androidx.room.withTransaction
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import org.vetalguru.babylog.data.LibraryRecords.draft
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
@@ -14,49 +16,58 @@ class InvalidRecordException(val error: FieldError) : IllegalArgumentException("
 
 /**
  * The phone's records. Every change made here is checked with the server's
- * rules, stored at once (offline first) and marked pending until the server
- * accepts it. Changes from the server are merged with the same rule as on the
- * server: the later updated_at wins, on a tie the larger device id.
+ * rules and stored at once (offline first); the library gives it its time and
+ * this phone's id, and keeps it until a server or a folder has it too. The
+ * reads below are of Room's tables, which hold the same.
  */
 class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
     private val dao = db.records()
     private val photoDao = db.photos()
 
-    /** Saves a child made or changed on this phone. */
-    suspend fun saveChild(c: Child) {
-        Rules.validateChild(c, now())?.let { throw InvalidRecordException(it) }
-        dao.upsertChild(c.toEntity(pending = true))
+    // Room's own thread, so that writes and reads take turns the way they did.
+    private val thread = db.queryExecutor.asCoroutineDispatcher()
+
+    /** Blocks: the first use brings the records of an older version over. */
+    val library by lazy { Library(SupportDb(db.openHelper.writableDatabase), now) }
+
+    /** Brings the records of an older version over now, not at the first tap. */
+    suspend fun prepare() = write { }
+
+    /** Saves a child made or changed on this phone; returns it with its time and device. */
+    suspend fun saveChild(c: Child): Child = write {
+        val new = c.copy(deviceId = records.deviceId, updatedAt = now())
+        Rules.validateChild(new, now())?.let { throw InvalidRecordException(it) }
+        LibraryRecords.child(records.save(LibraryRecords.of(home, new).draft()))
     }
 
-    /** Saves an event made or changed on this phone. */
-    suspend fun saveEvent(e: Event) {
-        Rules.validate(e, now())?.let { throw InvalidRecordException(it) }
-        dao.upsertEvent(e.toEntity(pending = true))
+    /** Saves an event made or changed on this phone; returns it with its time and device. */
+    suspend fun saveEvent(e: Event): Event = write {
+        val new = e.copy(deviceId = records.deviceId, updatedAt = now())
+        Rules.validate(new, now())?.let { throw InvalidRecordException(it) }
+        LibraryRecords.event(records.save(LibraryRecords.of(home, new).draft()))
     }
 
-    /** Saves a contact made or changed on this phone. */
-    suspend fun saveContact(c: Contact) {
-        Rules.validateContact(c, now())?.let { throw InvalidRecordException(it) }
-        dao.upsertContact(c.toEntity(pending = true))
+    /** Saves a contact made or changed on this phone; returns it with its time and device. */
+    suspend fun saveContact(c: Contact): Contact = write {
+        val new = c.copy(deviceId = records.deviceId, updatedAt = now())
+        Rules.validateContact(new, now())?.let { throw InvalidRecordException(it) }
+        LibraryRecords.contact(records.save(LibraryRecords.of(home, new).draft()))
     }
 
-    /**
-     * Saves a photo record made or changed on this phone. The server's
-     * [Photo.uploaded] is kept as it was for the same file.
-     */
-    suspend fun savePhoto(p: Photo) {
-        Rules.validatePhoto(p, now())?.let { throw InvalidRecordException(it) }
-        val local = photoDao.photo(p.id)
-        val uploaded = local != null && local.uploaded && local.sha256 == p.sha256
-        photoDao.upsertPhoto(p.toEntity(pending = true, uploaded = uploaded))
+    /** Saves a photo record made or changed on this phone; returns it with its time and device. */
+    suspend fun savePhoto(p: Photo): Photo = write {
+        val new = p.copy(deviceId = records.deviceId, updatedAt = now())
+        Rules.validatePhoto(new, now())?.let { throw InvalidRecordException(it) }
+        LibraryRecords.photo(records.save(LibraryRecords.of(home, new).draft()))
     }
+
+    // In one transaction, so that joining a folder, which gives the space another id, does not come in between.
+    private suspend fun <T> write(block: Library.() -> T): T = withContext(thread) { library.run { records.together { block() } } }
 
     suspend fun photo(id: String): Photo? = photoDao.photo(id)?.toModel()
 
     /** The photos of an event, not deleted, oldest first. */
     suspend fun photos(eventId: String): List<Photo> = photoDao.photos(eventId).map { it.toModel() }
-
-    suspend fun pendingPhotos(limit: Int = 1000): List<Photo> = photoDao.pendingPhotos(limit).map { it.toModel() }
 
     /** Photos whose file the server does not hold yet, oldest first. */
     suspend fun photosNotUploaded(): List<Photo> = photoDao.photosNotUploaded().map { it.toModel() }
@@ -73,63 +84,14 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
     /** Contacts not deleted, by name. */
     suspend fun contacts(): List<Contact> = dao.contacts().map { it.toModel() }
 
-    suspend fun pendingContacts(limit: Int = 1000): List<Contact> = dao.pendingContacts(limit).map { it.toModel() }
-
     /** Children not deleted, by name. */
     suspend fun children(): List<Child> = dao.children().map { it.toModel() }
 
     /** The child shown on this phone: [id] while it exists, else the first by name. */
     suspend fun currentChild(id: String?): Child? = children().let { all -> all.firstOrNull { it.id == id } ?: all.firstOrNull() }
 
-    suspend fun pendingChildren(limit: Int = 1000): List<Child> = dao.pendingChildren(limit).map { it.toModel() }
-    suspend fun pendingEvents(limit: Int = 1000): List<Event> = dao.pendingEvents(limit).map { it.toModel() }
-
-    suspend fun cursor(): Long = dao.cursor() ?: 0L
-
-    /**
-     * Merges what the server sent and moves the cursor, in one transaction.
-     * A server version that equals the local pending one means the server
-     * accepted it; a newer one replaces it; an older one (the phone changed
-     * the record again meanwhile) leaves the local change pending.
-     */
-    suspend fun applyFromServer(
-        children: List<Child>,
-        events: List<Event>,
-        cursor: Long,
-        contacts: List<Contact> = emptyList(),
-        photos: List<Photo> = emptyList(),
-    ) {
-        db.withTransaction {
-            for (c in contacts) {
-                val local = dao.contact(c.id)
-                if (local == null || !local.pending || !olderThan(c.updatedAt, c.deviceId, local.updatedAt, local.deviceId)) {
-                    dao.upsertContact(c.toEntity(pending = false))
-                }
-            }
-            for (c in children) {
-                val local = dao.child(c.id)
-                if (local == null || !local.pending || !olderThan(c.updatedAt, c.deviceId, local.updatedAt, local.deviceId)) {
-                    dao.upsertChild(c.toEntity(pending = false))
-                }
-            }
-            for (e in events) {
-                val local = dao.event(e.id)
-                if (local == null || !local.pending || !olderThan(e.updatedAt, e.deviceId, local.updatedAt, local.deviceId)) {
-                    dao.upsertEvent(e.toEntity(pending = false))
-                }
-            }
-            for (p in photos) {
-                val local = photoDao.photo(p.id)
-                if (local == null || !local.pending || !olderThan(p.updatedAt, p.deviceId, local.updatedAt, local.deviceId)) {
-                    photoDao.upsertPhoto(p.toEntity(pending = false, uploaded = p.uploaded == true))
-                }
-            }
-            if (cursor > (dao.cursor() ?: 0L)) dao.setSyncState(SyncState(cursor = cursor))
-        }
-    }
-
     /** Copies of the data in a file: read everything, restore a copy. */
-    fun backups(): BackupStore = BackupStore(db, now)
+    fun backups(): BackupStore = BackupStore(db, { library }, now)
 
     /** Bounded reads for screens that refresh often. */
     val history: HistoryStore get() = HistoryStore(db)
@@ -144,17 +106,7 @@ class LocalStore(private val db: BabyDatabase, private val now: () -> Long) {
 
     /** The day's timeline for a child, newest first (see Day.touches). */
     suspend fun day(childId: String, from: Long, to: Long): List<Event> = dao.day(childId, from, to).map { it.toModel() }
-
-    companion object {
-        /** True when version A is older than version B (same order as the server). */
-        fun olderThan(updA: Long, devA: String, updB: Long, devB: String): Boolean = updA < updB || (updA == updB && devA < devB)
-    }
 }
-
-internal fun Child.toEntity(pending: Boolean) = ChildEntity(
-    id = id, name = name, birthDate = birthDate, sex = sex, deviceId = deviceId,
-    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq, pending = pending,
-)
 
 internal fun ChildEntity.toModel() = Child(
     id = id,
@@ -167,31 +119,15 @@ internal fun ChildEntity.toModel() = Child(
     serverSeq = serverSeq,
 )
 
-internal fun Contact.toEntity(pending: Boolean) = ContactEntity(
-    id = id, name = name, role = role, phone = phone, telegram = telegram, note = note, deviceId = deviceId,
-    updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq, pending = pending,
-)
-
 internal fun ContactEntity.toModel() = Contact(
     id = id, name = name, role = role, phone = phone, telegram = telegram, note = note, deviceId = deviceId,
     updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq,
-)
-
-internal fun Event.toEntity(pending: Boolean) = EventEntity(
-    id = id, childId = childId, type = type, startedAt = startedAt, endedAt = endedAt,
-    payload = payload.toString(), deviceId = deviceId, updatedAt = updatedAt, deleted = deleted,
-    authorUserId = authorUserId, serverSeq = serverSeq, pending = pending,
 )
 
 internal fun EventEntity.toModel() = Event(
     id = id, childId = childId, type = type, startedAt = startedAt, endedAt = endedAt,
     payload = Json.parseToJsonElement(payload), deviceId = deviceId, updatedAt = updatedAt,
     deleted = deleted, authorUserId = authorUserId, serverSeq = serverSeq,
-)
-
-internal fun Photo.toEntity(pending: Boolean, uploaded: Boolean) = PhotoEntity(
-    id = id, eventId = eventId, takenAt = takenAt, problem = problem, note = note, sha256 = sha256, size = size,
-    uploaded = uploaded, deviceId = deviceId, updatedAt = updatedAt, deleted = deleted, serverSeq = serverSeq, pending = pending,
 )
 
 internal fun PhotoEntity.toModel() = Photo(

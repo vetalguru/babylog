@@ -146,7 +146,7 @@ class TabsTest {
             BabylogTheme {
                 NowScreen(
                     store = store,
-                    recorder = Recorder(store, "s26", now = { now }),
+                    recorder = Recorder(store, now = { now }),
                     now = { now },
                     signedInAs = "vetal",
                     version = "0.3.0",

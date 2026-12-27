@@ -1,46 +1,46 @@
 package org.vetalguru.babylog.net
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.photos.PhotoFiles
+import org.vetalguru.offlinesync.ServerSync
 
 /**
- * One sync: push this phone's pending changes, pull what is new, and repeat
- * while the server says more or changes are still waiting. Each round is
- * applied in one transaction, so a dropped connection loses nothing: the
- * next sync starts from the stored cursor and pushes what is still pending.
+ * One sync with the babylog server: the library pushes what the server has
+ * not seen, pulls what is new, and repeats while either side has more. A
+ * dropped connection loses nothing: the next sync goes on from there.
  *
  * Then the photo files: upload the ones the server does not hold yet (their
  * records are on the server by then), fetch the ones this phone lacks, and
  * remove the files no photo uses any more.
+ *
+ * @param name tells servers and households apart: a new one gets everything.
  */
 class SyncEngine(
     private val store: LocalStore,
     private val api: ApiClient,
+    private val name: String,
     private val files: PhotoFiles? = null,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
-    data class Report(val rounds: Int, val pushed: Int, val pulled: Int, val cursor: Long, val uploaded: Int = 0, val downloaded: Int = 0)
+    /** What a sync did; [pulled] are the records that changed here. */
+    data class Report(val rounds: Int, val pushed: Int, val pulled: Int, val uploaded: Int = 0, val downloaded: Int = 0)
 
-    suspend fun run(maxRounds: Int = 50): Report {
-        var rounds = 0
-        var pushed = 0
-        var pulled = 0
-        while (rounds < maxRounds) {
-            val children = store.pendingChildren(BATCH)
-            val events = store.pendingEvents(BATCH)
-            val contacts = store.pendingContacts(BATCH)
-            val photos = store.pendingPhotos(BATCH)
-            val res = api.sync(SyncRequest(store.cursor(), children, events, contacts, photos))
-            store.applyFromServer(res.children, res.events, res.cursor, res.contacts, res.photos)
-            rounds++
-            pushed += children.size + events.size + contacts.size + photos.size
-            pulled += res.children.size + res.events.size + res.contacts.size + res.photos.size
-            val fullBatch = listOf(children.size, events.size, contacts.size, photos.size).any { it == BATCH }
-            if (!res.more && !fullBatch) break
-        }
-        val f = files ?: return Report(rounds, pushed, pulled, store.cursor())
-        return Report(rounds, pushed, pulled, store.cursor(), upload(f), download(f).also { cleanUp(f) })
+    // Made at the first use: it needs the database.
+    private val records by lazy { ServerSync(store.library.records, LibraryServer(api, store.library), name, batch = BATCH) }
+
+    suspend fun run(): Report {
+        val r = withContext(Dispatchers.IO) { records.sync() }
+        val f = files ?: return Report(r.rounds, r.sent, r.received)
+        return Report(r.rounds, r.sent, r.received, upload(f), download(f).also { cleanUp(f) })
     }
+
+    /** How many changes the server has not seen. */
+    suspend fun unsent(): Int = withContext(Dispatchers.IO) { records.unsent }
+
+    /** Forgets the server: signed in again, it gets everything once more, which changes nothing there. */
+    suspend fun forget() = withContext(Dispatchers.IO) { records.forget() }
 
     private suspend fun upload(f: PhotoFiles): Int {
         var n = 0

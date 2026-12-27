@@ -16,6 +16,12 @@ import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.InvalidRecordException
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
+import org.vetalguru.babylog.data.everyChild
+import org.vetalguru.babylog.data.everyContact
+import org.vetalguru.babylog.data.everyEvent
+import org.vetalguru.babylog.data.everyPhoto
+import org.vetalguru.babylog.data.receive
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
@@ -39,9 +45,9 @@ class RecorderTest {
     @Before
     fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-            .allowMainThreadQueries().build()
+            .allowMainThreadQueries().build().asPhone("dev-a")
         store = LocalStore(db) { clock }
-        rec = Recorder(store, deviceId = "dev-a", now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) })
+        rec = Recorder(store, now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) })
     }
 
     @After fun close() = db.close()
@@ -70,7 +76,7 @@ class RecorderTest {
         val right = rec.startBreast(kid, Recorder.Side.RIGHT)
         val running = store.running(kid).map { it.id }.toSet()
         assertEquals(setOf(sleep.id, right.id), running)
-        val oldLeft = store.pendingEvents().single { it.id == left.id }
+        val oldLeft = store.everyEvent().single { it.id == left.id }
         assertEquals(1_797_970_200_000L, oldLeft.endedAt)
     }
 
@@ -148,7 +154,7 @@ class RecorderTest {
             FieldError("payload", "at least one of wet and dirty must be true"),
             assertFailsWith<InvalidRecordException> { rec.diaper(kid, wet = false, dirty = false) }.error,
         )
-        assertEquals(emptyList(), store.pendingEvents())
+        assertEquals(emptyList(), store.everyEvent())
     }
 
     @Test
@@ -157,7 +163,7 @@ class RecorderTest {
         clock += 1000
         rec.delete(d)
         assertEquals(null, store.latest(kid, "diaper"))
-        assertEquals(listOf(true), store.pendingEvents().map { it.deleted })
+        assertEquals(listOf(true), store.everyEvent().map { it.deleted })
     }
 
     @Test
@@ -173,7 +179,7 @@ class RecorderTest {
             deviceId = "dev-b",
             updatedAt = clock - 10 * 60_000,
         )
-        store.applyFromServer(emptyList(), listOf(other.copy(serverSeq = 7, authorUserId = 2)), 7)
+        store.receive(other)
         clock += 60_000
         val edited = rec.edit(
             store.latest(kid, "feeding")!!,
@@ -184,10 +190,10 @@ class RecorderTest {
         assertEquals(
             """{"id":"00000000-0000-4000-8000-000000000099","child_id":"$kid","type":"feeding","started_at":1797967500000,""" +
                 """"ended_at":1797969000000,"payload":{"kind":"breast","side":"right"},"device_id":"dev-a",""" +
-                """"updated_at":1797969660000,"deleted":false,"author_user_id":2,"server_seq":7}""",
+                """"updated_at":1797969660000,"deleted":false}""",
             json(edited),
         )
-        assertEquals(listOf(edited), store.pendingEvents())
+        assertEquals(listOf(edited), store.everyEvent())
     }
 
     @Test
@@ -203,7 +209,7 @@ class RecorderTest {
             assertFailsWith<InvalidRecordException> { rec.edit(s, s.startedAt, s.startedAt - 1, s.payload) }.error,
         )
         // Nothing changed: the stored versions are the ones first saved.
-        assertEquals(listOf(d, s), store.pendingEvents())
+        assertEquals(listOf(d, s), store.everyEvent())
     }
 
     @Test
@@ -221,7 +227,7 @@ class RecorderTest {
         clock += 1000
         rec.deleteContact(changed)
         assertEquals(emptyList(), store.contacts())
-        assertEquals(listOf(true), store.pendingContacts().map { it.deleted })
+        assertEquals(listOf(true), store.everyContact().map { it.deleted })
     }
 
     @Test
@@ -234,13 +240,13 @@ class RecorderTest {
             FieldError("phone", "must be an optional + and 5 to 20 digits"),
             assertFailsWith<InvalidRecordException> { rec.saveContact(null, "X", "pediatrician", "12-3", "", "") }.error,
         )
-        assertEquals(emptyList(), store.pendingContacts())
+        assertEquals(emptyList(), store.everyContact())
     }
 
     @Test
     fun addChild() = runTest {
         val c = rec.addChild("  Малыш ", "2026-11-30")
-        assertEquals(listOf(c), store.pendingChildren())
+        assertEquals(listOf(c), store.everyChild())
         assertEquals("Малыш", c.name)
     }
 
@@ -259,7 +265,7 @@ class RecorderTest {
         assertEquals(setOf(d.id, s.id), moved.map { it.id }.toSet(), "the same records, not copies")
         assertEquals(emptyList(), store.day(local.id, 0, Long.MAX_VALUE))
         assertTrue(moved.all { it.updatedAt == clock && it.deviceId == "dev-a" }, "newer, so they win on the server")
-        assertTrue(store.pendingChildren().any { it.id == local.id && it.deleted })
+        assertTrue(store.everyChild().any { it.id == local.id && it.deleted })
         assertFailsWith<IllegalArgumentException> { rec.mergeChild(server, server) }
     }
 
@@ -274,14 +280,14 @@ class RecorderTest {
         assertEquals("2026-11-20", changed.birthDate)
         assertEquals("male", changed.sex)
         assertEquals(clock, changed.updatedAt)
-        assertEquals(listOf(changed), store.pendingChildren())
+        assertEquals(listOf(changed), store.everyChild())
         assertEquals(null, rec.updateChild(changed, "Mila", "2026-11-20", null).sex, "not said any more")
     }
 
     @Test
     fun aPhotoIsKeptThenMarkedThenDeleted() = runTest {
         val files = PhotoFiles(tmp.newFolder("photos"))
-        val r = Recorder(store, deviceId = "dev-a", now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) }, photoFiles = files)
+        val r = Recorder(store, now = { clock }, newId = { "00000000-0000-4000-8000-%012d".format(++nextId) }, photoFiles = files)
         val jpeg = "abc".toByteArray()
         val p = r.addPhoto("00000000-0000-4000-8000-000000000099", jpeg)
         assertEquals(
@@ -297,7 +303,7 @@ class RecorderTest {
             p,
         )
         assertEquals(jpeg.toList(), files.read(p.sha256).toList())
-        assertEquals(listOf(p.copy(uploaded = false)), store.pendingPhotos())
+        assertEquals(listOf(p.copy(uploaded = false)), store.everyPhoto())
 
         clock += 60_000
         val marked = r.markPhoto(p, problem = true, note = "  rash on the cheek ")

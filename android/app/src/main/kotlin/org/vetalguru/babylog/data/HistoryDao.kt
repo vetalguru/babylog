@@ -13,11 +13,4 @@ interface HistoryDao {
     /** When the child's first record (not deleted) started, or null with none. */
     @Query("SELECT MIN(startedAt) FROM events WHERE childId = :childId AND deleted = 0")
     suspend fun firstStart(childId: String): Long?
-
-    /** How many records of every kind wait to go to the server, counted in the database. */
-    @Query(
-        "SELECT (SELECT COUNT(*) FROM events WHERE pending = 1) + (SELECT COUNT(*) FROM children WHERE pending = 1) + " +
-            "(SELECT COUNT(*) FROM contacts WHERE pending = 1) + (SELECT COUNT(*) FROM photos WHERE pending = 1)",
-    )
-    suspend fun pendingCount(): Int
 }

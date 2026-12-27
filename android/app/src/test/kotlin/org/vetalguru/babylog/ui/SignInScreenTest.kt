@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
@@ -27,11 +28,14 @@ class SignInScreenTest {
     @Test
     fun theFirstScreenOffersThisPhoneOnly() {
         var local = 0
-        compose.setContent { SignInScreen(signIn, "", onLocal = { local++ }) { } }
+        var folder = 0
+        compose.setContent { SignInScreen(signIn, "", onLocal = { local++ }, onFolder = { folder++ }) { } }
         compose.onNodeWithText("Only on this phone").assertIsDisplayed()
         compose.onNodeWithTag("signin_cancel").assertDoesNotExist()
         compose.onNodeWithTag("signin_local").performClick()
         assertEquals(1, local)
+        compose.onNodeWithTag("signin_folder").performScrollTo().performClick()
+        assertEquals(1, folder)
         compose.onNodeWithTag("signin_button").assertExists()
     }
 

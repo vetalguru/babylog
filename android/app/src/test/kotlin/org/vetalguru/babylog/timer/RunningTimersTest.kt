@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 
@@ -52,7 +53,7 @@ class RunningTimersTest {
     @Before
     fun open() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 

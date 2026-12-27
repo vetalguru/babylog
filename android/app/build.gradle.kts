@@ -47,6 +47,9 @@ android {
     // The WHO growth tables (third_party/who-growth, under the WHO's own licence) ship as assets.
     sourceSets["main"].assets.srcDir(rootProject.file("../third_party"))
 
+    // Bouncy Castle, which SMB brings, has these twice.
+    packaging.resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {
@@ -72,6 +75,10 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    // No versions: they are the submodule's.
+    implementation("org.vetalguru.offlinesync:core")
+    implementation("org.vetalguru.offlinesync:webdav")
+    implementation("org.vetalguru.offlinesync:smb")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

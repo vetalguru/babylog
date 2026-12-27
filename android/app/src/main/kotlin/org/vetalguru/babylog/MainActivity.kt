@@ -10,8 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.backup.BackupPrefs
 import org.vetalguru.babylog.data.BabyDatabase
@@ -26,9 +29,12 @@ import org.vetalguru.babylog.reminder.VaccineReminder
 import org.vetalguru.babylog.settings.Language
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.SignIn
+import org.vetalguru.babylog.sync.FolderLink
+import org.vetalguru.babylog.sync.Remote
 import org.vetalguru.babylog.sync.SyncWorker
 import org.vetalguru.babylog.ui.BabylogTheme
 import org.vetalguru.babylog.ui.BackupSetupScreen
+import org.vetalguru.babylog.ui.FolderSetupScreen
 import org.vetalguru.babylog.ui.NowScreen
 import org.vetalguru.babylog.ui.SignInScreen
 import org.vetalguru.babylog.widget.BabyWidget
@@ -48,7 +54,9 @@ class MainActivity : ComponentActivity() {
         val clock = { System.currentTimeMillis() }
         val store = LocalStore(db, clock)
         val photoFiles = PhotoFiles.of(applicationContext)
-        val recorder = Recorder(store, settings.deviceId, clock, photoFiles = photoFiles)
+        val recorder = Recorder(store, clock, photoFiles = photoFiles)
+        // The records of an older version come over to the library now, not at the first tap.
+        lifecycleScope.launch { store.prepare() }
         // Plain HTTP to any host only in debug builds (the emulator's test server); release builds allow it to home-network addresses.
         val signIn = SignIn(
             settings,
@@ -65,7 +73,7 @@ class MainActivity : ComponentActivity() {
             VaccineReminder.reschedule(applicationContext)
             // The automatic copy, if a folder was picked: a minute after the change.
             AutoBackupWorker.soon(applicationContext)
-            if (settings.session == null) return
+            if (!Remote.isOn(applicationContext)) return
             SyncWorker.schedulePeriodic(applicationContext)
             SyncWorker.syncSoon(applicationContext)
         }
@@ -94,6 +102,10 @@ private fun App(
     var childId by remember { mutableStateOf(settings.currentChildId) }
     var localOnly by remember { mutableStateOf(settings.localOnly) }
     var connecting by remember { mutableStateOf(false) }
+    // The first start with a folder on a NAS instead of a server.
+    var choosingFolder by remember { mutableStateOf(false) }
+    val folder = remember { FolderLink(app, store, photoFiles) }
+    val scope = rememberCoroutineScope()
     val backupPrefs = remember { BackupPrefs(app) }
     var backupAsked by remember { mutableStateOf(backupPrefs.asked || backupPrefs.folder != null) }
     var chartPeriod by remember { mutableStateOf(settings.chartPeriod) }
@@ -102,7 +114,14 @@ private fun App(
     BabylogTheme(themeMode, redNight) {
         var session by remember { mutableStateOf(settings.session) }
         val s = session
-        if ((s == null && !localOnly) || connecting) {
+        if (s == null && !localOnly && choosingFolder) {
+            FolderSetupScreen(folder, onCancel = { choosingFolder = false }) {
+                settings.localOnly = true
+                localOnly = true
+                choosingFolder = false
+                syncNow()
+            }
+        } else if ((s == null && !localOnly) || connecting) {
             // First start: this phone only, or a server. Later, from More: connect one;
             // the records made on this phone are still waiting and go up with the first sync.
             SignInScreen(
@@ -116,6 +135,7 @@ private fun App(
                         localOnly = true
                     }
                 },
+                onFolder = { choosingFolder = true },
                 onCancel = if (connecting) ({ connecting = false }) else null,
             ) {
                 settings.localOnly = false
@@ -135,11 +155,15 @@ private fun App(
                 store = store, recorder = recorder, now = clock, photoFiles = photoFiles,
                 signedInAs = s?.user?.displayName.orEmpty(), version = version,
                 localOnly = s == null,
+                waiting = { if (s == null) 0 else Remote.of(app, store)?.unsent() ?: 0 },
+                folder = folder,
                 onConnectServer = { connecting = true },
                 onSignOut = {
                     SyncWorker.cancelAll(app)
+                    val server = Remote.of(app, store)
                     settings.signOut()
                     session = null
+                    scope.launch { server?.forget() }
                 },
                 onChanged = { syncNow() },
                 themeMode = themeMode,

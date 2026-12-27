@@ -22,7 +22,8 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
   diapers with stool colour, health notes with temperature, growth
   (weight, length, head), vaccinations and medicines.
 - **Two phones, one history**: offline first; each phone syncs with the
-  server and sees the other's records, photos and contacts.
+  server and sees the other's records, photos and contacts. Or with no
+  server at all: through a shared folder on a NAS, encrypted.
 - **Records afterwards**: a forgotten record goes in from the Now tab or
   the Diary, for any day and any kind, with Android's date and time
   pickers; "20 min ago" in one tap. Times are changed the same way.
@@ -56,6 +57,7 @@ for the parents, in Russian: [`docs/guide.ru.md`](docs/guide.ru.md).
 |---|---|
 | `server/` | Go server: REST API, sync, web UI, SQLite |
 | `android/` | the Android app: Kotlin, Jetpack Compose, Material 3 |
+| `offline-sync/` | [the library](https://github.com/vetalguru/offline-sync) that keeps the app's records and syncs them, a git submodule |
 | `api/` | `openapi.yaml`, the contract between the app and the server |
 | `deploy/` | `compose.yaml` and notes for running on the NAS |
 | `third_party/who-growth/` | WHO growth tables for percentiles, under the WHO's own licence |
@@ -153,6 +155,16 @@ from selected folders → the copies folder and its `photos/` → a folder on
 the NAS, with "Duplicate file name: Skip" and "Allow background file
 transfers" on.
 
+Two phones without a server can share a folder on the NAS: More → Account →
+Folder on a NAS takes `//nas/share/babylog` (SMB, at home or through
+Tailscale) or an https WebDAV address, and the name and password of a NAS
+user, best one that can open only this folder. The first phone shows a
+code; enter it on the other one. Keep the code somewhere else too: what is
+in the folder is encrypted and opens only with it. The phones sync a few
+seconds after a change and every 15 minutes; away from the NAS everything
+waits on the phone. The server and the web page can come later: connect the
+server after disconnecting the folder, and everything goes to it.
+
 The server copies its database every night at 03:30 into
 `/data/backups` and keeps the newest 14 copies. The copy is consistent
 while the server keeps working (SQLite `VACUUM INTO`). Copy that folder off
@@ -235,6 +247,7 @@ for `api/openapi.yaml`; gitleaks.
 Locally:
 
 ```bash
+git submodule update --init      # offline-sync, for the app
 cd server && ../.github/scripts/go-test-level.sh unit unit.out
 golangci-lint run ./...          # v2.16.0
 cd android && ./gradlew testDebugUnitTest koverLogDebug

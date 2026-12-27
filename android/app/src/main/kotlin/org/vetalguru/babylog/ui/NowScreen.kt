@@ -105,12 +105,15 @@ import org.vetalguru.babylog.report.DoctorReport
 import org.vetalguru.babylog.settings.Language
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.settings.ThemeMode
+import org.vetalguru.babylog.sync.FolderLink
+import org.vetalguru.babylog.sync.FolderPrefs
 
 /** What the "now" screen shows; read from the phone's database. */
 data class NowState(
     val child: Child?,
     val latest: Map<String, Event?>,
     val running: List<Event>,
+    /** Changes the server has not seen. */
     val pending: Int,
     val today: List<Event> = emptyList(),
     val summary: DaySummary = DaySummary(),
@@ -142,8 +145,9 @@ suspend fun loadNow(
     childId: String? = null,
     period: ChartPeriod = ChartPeriod.DEFAULT,
     who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
+    pending: Int = 0,
 ): NowState {
-    val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), store.history.pendingCount())
+    val child = store.currentChild(childId) ?: return NowState(null, emptyMap(), emptyList(), pending)
     val latest = listOf("feeding", "sleep", "diaper", "walk").associateWith { store.latest(child.id, it) }
     val day = Day.of(now, zone)
     val today = store.day(child.id, day.start, day.end)
@@ -157,7 +161,7 @@ suspend fun loadNow(
         child,
         latest,
         store.running(child.id),
-        store.history.pendingCount(),
+        pending,
         today,
         Day.summary(today, day.start, day.end, now),
         store.contacts(),
@@ -216,6 +220,8 @@ fun NowScreen(
     who: WhoGrowth.Tables = WhoGrowth.Tables(emptyMap()),
     localOnly: Boolean = false,
     onConnectServer: () -> Unit = {},
+    waiting: suspend () -> Int = { 0 },
+    folder: FolderLink? = null,
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
@@ -234,9 +240,11 @@ fun NowScreen(
     val currentChildId by rememberUpdatedState(childId)
     val currentPeriod by rememberUpdatedState(chartPeriod)
     var addingChild by remember { mutableStateOf(false) }
+    val context0 = LocalContext.current
+    var folderOn by remember { mutableStateOf(FolderPrefs(context0).address != null) }
     suspend fun refresh() {
         tick = now()
-        state = loadNow(store, tick, zone, currentChildId, currentPeriod, who)
+        state = loadNow(store, tick, zone, currentChildId, currentPeriod, who, waiting())
     }
     // One loop loads the screen and keeps it fresh; a new child or period restarts it, so an older load
     // never lands after a newer one and two loads never run at once.
@@ -247,7 +255,6 @@ fun NowScreen(
         }
     }
     // A running timer shows in the notification shade with a Stop button; Android 13+ asks first, once, at the first timer.
-    val context0 = LocalContext.current
     var notificationsOff by remember { mutableStateOf(!FeedingReminder.allowed(context0)) }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> notificationsOff = !ok }
     fun timerStarting() {
@@ -317,7 +324,7 @@ fun NowScreen(
             val context = LocalContext.current
             when (tab) {
                 Tab.NOW -> {
-                    backupWarning(tick, localOnly)?.let { BackupWarning(wide, stringResource(it)) { tab = Tab.MORE } }
+                    backupWarning(tick, localOnly && !folderOn)?.let { BackupWarning(wide, stringResource(it)) { tab = Tab.MORE } }
                     for (r in s.running) RunningBanner(wide, r, tick) { act { recorder.stop(r) } }
                     if (s.running.isNotEmpty() && notificationsOff && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         Text(
@@ -497,7 +504,7 @@ fun NowScreen(
                 }
 
                 Tab.MORE -> {
-                    if (s.pending > 0 && !localOnly) {
+                    if (s.pending > 0) {
                         Text(stringResource(R.string.now_pending, s.pending), style = MaterialTheme.typography.bodySmall)
                     }
                     SectionTitle(wide, R.string.more_children)
@@ -534,7 +541,15 @@ fun NowScreen(
                     AutoBackupCard(wide, zone) { scope.launch { refresh() } }
                     SectionTitle(wide, R.string.more_account)
                     if (localOnly) {
-                        LocalOnlyCard(wide, onConnectServer)
+                        folder?.let { link ->
+                            FolderCard(wide, link, zone) {
+                                folderOn = FolderPrefs(context0).address != null
+                                onChanged()
+                                scope.launch { refresh() }
+                            }
+                        }
+                        // One way at a time: a folder, or a server.
+                        if (!folderOn) LocalOnlyCard(wide, onConnectServer)
                     } else {
                         Text(stringResource(R.string.home_signed_in_as, signedInAs), style = MaterialTheme.typography.bodySmall)
                     }
@@ -841,14 +856,14 @@ private fun SectionTitle(modifier: Modifier, label: Int) {
 
 /** The warning for the Now tab when copies are not being saved; read again each [tick]. */
 @Composable
-private fun backupWarning(tick: Long, localOnly: Boolean): Int? {
+private fun backupWarning(tick: Long, onlyHere: Boolean): Int? {
     val context = LocalContext.current
     val prefs = remember { BackupPrefs(context) }
     return tick.let {
         when {
             prefs.folder != null && prefs.problem != null -> R.string.warn_failed
             prefs.folder != null && prefs.drop != null -> R.string.warn_drop
-            localOnly && prefs.folder == null -> R.string.warn_no_folder
+            onlyHere && prefs.folder == null -> R.string.warn_no_folder
             else -> null
         }
     }

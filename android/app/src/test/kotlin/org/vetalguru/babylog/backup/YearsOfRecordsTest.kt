@@ -1,7 +1,7 @@
 package org.vetalguru.babylog.backup
 
 import androidx.room.Room
-import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.ZoneOffset
@@ -19,7 +19,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
-import org.vetalguru.babylog.data.toEntity
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.photos.PhotoFiles
@@ -45,7 +45,7 @@ class YearsOfRecordsTest {
     private lateinit var db: BabyDatabase
     private lateinit var fresh: BabyDatabase
 
-    private fun memory() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java).allowMainThreadQueries().build()
+    private fun memory() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java).allowMainThreadQueries().build().asPhone("s26")
 
     private var n = 0L
 
@@ -76,6 +76,21 @@ class YearsOfRecordsTest {
         }
     }
 
+    private fun fillAsBefore(sql: SupportSQLiteDatabase) {
+        sql.beginTransaction()
+        sql.execSQL("INSERT INTO children VALUES (?, ?, ?, ?, 's26', ?, 0, NULL, 1)", arrayOf<Any?>(kid.id, kid.name, kid.birthDate, kid.sex, kid.updatedAt))
+        for (d in 0 until days) {
+            for (e in dayOf(born + d * day)) {
+                sql.execSQL(
+                    "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, 's26', ?, 0, NULL, NULL, 1)",
+                    arrayOf<Any?>(e.id, e.childId, e.type, e.startedAt, e.endedAt, e.payload.toString(), e.updatedAt),
+                )
+            }
+        }
+        sql.setTransactionSuccessful()
+        sql.endTransaction()
+    }
+
     private inline fun <T> timed(what: String, block: () -> T): Pair<T, Long> {
         val t0 = System.nanoTime()
         val r = block()
@@ -99,17 +114,14 @@ class YearsOfRecordsTest {
     @Test
     fun fiveYearsOfRecordsStayWholeAndQuick() = runTest(timeout = 10.minutes) {
         val store = LocalStore(db) { now }
-        store.saveChild(kid)
-        timed("filling the database") {
-            for (chunk in 0 until days step 100) {
-                db.withTransaction {
-                    for (d in chunk until minOf(days, chunk + 100)) {
-                        for (e in dayOf(born + d * day)) db.records().upsertEvent(e.toEntity(pending = true))
-                    }
-                }
-            }
-        }
         val total = days * 24
+        // As 0.8.0 left them, and then the first start of this version.
+        timed("filling the database") { fillAsBefore(db.openHelper.writableDatabase) }
+        val before = store.backups().everything()
+        val (_, overMs) = timed("bringing the records over to the library") { store.prepare() }
+        assertTrue(overMs < 120_000, "over in $overMs ms")
+        assertEquals(total + 1, store.library.records.all(deleted = null).size)
+        assertEquals(before, store.backups().everything(), "what the screens read is as it was")
         val folder = MemoryFolder()
         val auto = AutoBackup(store.backups(), PhotoFiles(tmp.newFolder("p")), folder, "1a2b3c4d", { now }, ZoneOffset.UTC)
         val (saved, saveMs) = timed("the automatic copy") { auto.run(null) }
@@ -134,7 +146,6 @@ class YearsOfRecordsTest {
         loadNow(freshStore, now, ZoneOffset.UTC, kid.id)
         val (state, nowMs) = timed("the Now tab") { loadNow(freshStore, now, ZoneOffset.UTC, kid.id) }
         assertEquals("left", state.nextBreast, "the last feeding of the day was on the right")
-        assertEquals(total + 1, state.pending, "without a server everything waits, counted in the database")
         assertTrue(nowMs < 3_000, "Now tab in $nowMs ms")
         val (all, allMs) = timed("the whole-history chart") { loadNow(freshStore, now, ZoneOffset.UTC, kid.id, ChartPeriod.ALL) }
         assertEquals(total.toLong() / 3, all.charts.bars.sumOf { it.summary.feedings.toLong() }, "every feeding counted once")

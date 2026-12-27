@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.settings.Settings as AppSettings
@@ -47,7 +48,7 @@ class FeedingReminderTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "24")
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 

@@ -28,4 +28,6 @@ dependencyResolutionManagement {
     }
 }
 
+// The records and their sync: a git submodule (git submodule update --init).
+includeBuild("../offline-sync")
 include(":app")

@@ -134,7 +134,7 @@ object RunningTimers {
         val settings = Settings(context)
         val child = store.currentChild(settings.currentChildId) ?: return false
         val e = store.running(child.id).firstOrNull { it.id == eventId } ?: return false
-        Recorder(store, settings.deviceId, now).stop(e)
+        Recorder(store, now).stop(e)
         return true
     }
 

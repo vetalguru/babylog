@@ -109,7 +109,10 @@ fi
 # A starts a walk, B stops it, A sees it stopped (phases 4 to 6);
 # B sends a photo, A gets its file (phases 7 and 8);
 # A records growth and a vaccine, B gets them (phases 9 and 10);
-# B gives a medicine, A gets it (phases 11 and 12).
+# B gives a medicine, A gets it (phases 11 and 12);
+# both leave the server and go on through a folder on a WebDAV server, as
+# on a NAS: A connects it, B joins with A's code, A gets B's records and
+# photo (phases 13 to 15).
 first=$(echo "$serials" | sed -n 1p)
 second=$(echo "$serials" | sed -n 2p)
 run_phase() {
@@ -121,8 +124,8 @@ run_phase() {
     org.vetalguru.babylog.test/androidx.test.runner.AndroidJUnitRunner)
   echo "$out" | grep -E "INSTRUMENTATION_STATUS: test=|^OK|FAILURES|Tests run" || true
   echo "::endgroup::"
-  # Twelve tests in the class; eleven are skipped (other phases), one must pass.
-  if ! echo "$out" | tr -d '\r' | grep -qE '^OK \(12 tests\)'; then
+  # Fifteen tests in the class; fourteen are skipped (other phases), one must pass.
+  if ! echo "$out" | tr -d '\r' | grep -qE '^OK \(15 tests\)'; then
     echo "::error::Two-phone sync phase $phase failed on $serial"
     echo "$out" | tail -60
     exit 1
@@ -152,4 +155,7 @@ run_phase "$first" 9
 run_phase "$second" 10
 run_phase "$second" 11
 run_phase "$first" 12
+run_phase "$first" 13
+run_phase "$second" 14
+run_phase "$first" 15
 echo "Two-phone sync: OK"

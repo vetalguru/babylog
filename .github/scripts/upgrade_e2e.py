@@ -11,10 +11,14 @@ so Android refuses to install one over the other. The parent's way:
   uninstall; install the new app; start without a server, choose the same
   folder, load the copy.
 
+Before that, a build signed with the old app's own key goes over it, as an
+update will once the key stays: the first start brings the records over to
+the library, and all of them must be there.
+
 The test checks that every child, record and photo of the old app is in
 the new one, photo files included, and that the old copy stays in the folder.
 
-Usage: upgrade_e2e.py old.apk new.apk picture.png
+Usage: upgrade_e2e.py old.apk new.apk picture.png new-with-the-old-key.apk
        upgrade_e2e.py --picture picture.png   (writes the test picture)
 """
 import os
@@ -222,6 +226,10 @@ def database(tag):
         "photos": q("SELECT id, eventId, sha256, size FROM photos WHERE deleted = 0 ORDER BY id"),
     }
     files = shell("run-as", APP, "ls", "files/photos", check=False).split()
+    state["all"] = q("SELECT count(*) FROM children UNION ALL SELECT count(*) FROM events "
+                     "UNION ALL SELECT count(*) FROM contacts UNION ALL SELECT count(*) FROM photos")
+    if q("SELECT 1 FROM sqlite_master WHERE name = 'os_records'"):
+        state["library"] = q("SELECT count(*) FROM os_records")[0][0]
     state["photo_files"] = sorted(f for f in files if re.fullmatch(r"[0-9a-f]{64}(\.jpg)?", f))
     print(f"{tag}: {len(state['children'])} children, {len(state['events'])} records, "
           f"{len(state['photos'])} photos, files {state['photo_files']}")
@@ -247,7 +255,7 @@ def type_and_save(field, text):
     time.sleep(2)
 
 
-def main(old_apk, new_apk, picture):
+def main(old_apk, new_apk, picture, same_key_apk):
     global SDK
     SDK = int(shell("getprop", "ro.build.version.sdk").strip())
     print(f"Android API {SDK}")
@@ -330,6 +338,16 @@ def main(old_apk, new_apk, picture):
     print(f"install over the old app: {over.returncode} {over.stdout.strip()} {over.stderr.strip()}")
     assert over.returncode != 0 and "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in (over.stdout + over.stderr), \
         "expected Android to refuse the update (different signing keys)"
+
+    # With the same key it goes over the old app, and its records come over to the library.
+    adb("install", "-r", same_key_apk)
+    launch()
+    advance("More", timeout=60)
+    updated = database("updated in place")
+    for key in ("children", "events", "photos", "photo_files", "all"):
+        assert updated[key] == old[key], f"{key} differ after the update:\n old {old[key]}\n new {updated[key]}"
+    assert updated.get("library") == sum(n for n, in old["all"]), f"not every record is in the library: {updated}"
+    listing = copies()
 
     # The parent's way: uninstall, install, load the copy.
     adb("uninstall", APP)
@@ -415,7 +433,7 @@ if __name__ == "__main__":
         write_picture(sys.argv[2])
         sys.exit(0)
     try:
-        main(*sys.argv[1:4])
+        main(*sys.argv[1:5])
     except (SystemExit, AssertionError) as e:
         show("failure")
         print(f"::error::{e}")

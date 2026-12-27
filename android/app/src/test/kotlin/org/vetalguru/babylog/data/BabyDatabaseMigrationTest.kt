@@ -14,8 +14,7 @@ import org.vetalguru.babylog.model.Photo
 
 /**
  * Databases written by older apps (the exact tables Room made for them)
- * open in the new app: records kept, new tables added, the cursor back
- * to 0. Room checks the migrated schema against the entities
+ * open in the new app: records kept, new tables added. Room checks the migrated schema against the entities
  * when it opens, so a wrong column fails here.
  */
 @RunWith(AndroidJUnit4::class)
@@ -58,16 +57,11 @@ class BabyDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, BabyDatabase::class.java, "migration-test.db")
             .addMigrations(BabyDatabase.MIGRATION_1_2, BabyDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
-            .build()
+            .build().asPhone("s26")
         try {
             val store = LocalStore(db) { 1_797_969_600_000L }
             assertEquals(listOf("Малыш"), store.children().map { it.name })
-            assertEquals(
-                listOf("00000000-0000-4000-8000-000000000001"),
-                store.pendingEvents().map { it.id },
-                "a change not yet sent stays pending",
-            )
-            assertEquals(0L, store.cursor(), "cursor back to 0, so the other phone's contacts come in")
+            assertEquals(listOf("00000000-0000-4000-8000-000000000001"), store.everyEvent().map { it.id })
             assertEquals(emptyList(), store.contacts())
             val c = Contact(
                 id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
@@ -78,6 +72,7 @@ class BabyDatabaseMigrationTest {
             )
             store.saveContact(c)
             assertEquals(listOf(c), store.contacts())
+            assertEquals(3, store.library.records.all(deleted = null).size, "the old records and the new contact")
             assertEquals(emptyList(), store.photos("00000000-0000-4000-8000-000000000001"))
             assertEquals(3, db.openHelper.readableDatabase.version)
         } finally {
@@ -109,11 +104,10 @@ class BabyDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, BabyDatabase::class.java, "migration-test-2.db")
             .addMigrations(BabyDatabase.MIGRATION_1_2, BabyDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
-            .build()
+            .build().asPhone("s26")
         try {
             val store = LocalStore(db) { 1_797_969_600_000L }
             assertEquals(listOf("Др. Олена"), store.contacts().map { it.name })
-            assertEquals(0L, store.cursor(), "cursor back to 0, so the other phone's photos come in")
             val p = Photo(
                 id = "5d1f6c2a-8b3e-4a7f-9c0d-2e4f6a8b0c1d",
                 eventId = "00000000-0000-4000-8000-000000000001",

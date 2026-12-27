@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.BackupStore
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.Photo
@@ -58,7 +59,7 @@ class AutoBackupTest {
     )
 
     private fun memory() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-        .allowMainThreadQueries().build()
+        .allowMainThreadQueries().build().asPhone("s26")
 
     private fun auto(s: BackupStore = store.backups(), files: PhotoFiles = photos, device: String = phoneA, f: BackupFolder = folder) = AutoBackup(s, files, f, device, { clock }, ZoneOffset.UTC)
 

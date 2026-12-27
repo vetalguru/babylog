@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -55,11 +56,12 @@ class SyncWorkerTest {
         signIn()
         val store = LocalStore(BabyDatabase.get(context)) { now }
         store.saveChild(Child(id = kid, name = "A", deviceId = "s26", updatedAt = now))
-        server.answer(200, """{"cursor":1,"more":false,"children":[{"id":"$kid","name":"A","device_id":"s26","updated_at":$now,"deleted":false,"server_seq":1}],"events":[]}""")
+        assertEquals(1, Remote.of(context, store)!!.unsent())
+        server.answer(200, """{"cursor":1,"more":false,"children":[],"events":[]}""")
         assertEquals(Result.success(), runWorker())
         assertEquals("Bearer tok", server.requests.single().auth)
-        assertEquals(emptyList(), store.pendingChildren())
-        assertEquals(1L, store.cursor())
+        assertTrue(""""children":[{"id":"$kid","name":"A",""" in server.requests.single().body)
+        assertEquals(0, Remote.of(context, store)!!.unsent())
     }
 
     @Test

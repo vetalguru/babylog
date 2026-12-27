@@ -27,6 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowTrace
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.Recorder
@@ -50,7 +51,7 @@ class ScreenshotsTest {
 
     @Before
     fun open() {
-        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java).allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
         runBlocking {
             store.saveChild(anna)
@@ -96,7 +97,7 @@ class ScreenshotsTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             BabylogTheme {
-                NowScreen(store = store, recorder = Recorder(store, "s26", now = { now }), now = { now }, signedInAs = "", version = "", onSignOut = {}, zone = ZoneOffset.UTC, localOnly = true)
+                NowScreen(store = store, recorder = Recorder(store, now = { now }), now = { now }, signedInAs = "", version = "", onSignOut = {}, zone = ZoneOffset.UTC, localOnly = true)
             }
         }
         frames { compose.onAllNodes(hasTestTag("since_feeding")).fetchSemanticsNodes().isNotEmpty() }

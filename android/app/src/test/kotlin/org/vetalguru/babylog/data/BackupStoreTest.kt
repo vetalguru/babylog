@@ -38,7 +38,7 @@ class BackupStoreTest {
     )
 
     private fun memory() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
-        .allowMainThreadQueries().build()
+        .allowMainThreadQueries().build().asPhone("s26")
 
     @Before
     fun open() {
@@ -72,9 +72,9 @@ class BackupStoreTest {
         assertEquals(listOf(kid), fresh.children())
         assertEquals(listOf(nurse), fresh.contacts())
         assertEquals(listOf(diaper(1, now - 3_600_000)), fresh.day(kid.id, 0, Long.MAX_VALUE))
-        // All of it waits for a server, which takes an identical version as already there.
-        assertEquals(2, fresh.pendingEvents().size)
-        assertEquals(listOf(kid), fresh.pendingChildren())
+        // Deleted ones too: a server or a folder has to know of them.
+        assertEquals(2, fresh.everyEvent().size)
+        assertEquals(listOf(kid), fresh.everyChild())
         // Loading the same copy again changes nothing.
         assertEquals(BackupStore.Restored(added = 0, updated = 0, kept = 4, refused = 0), Backup.restore(fresh.backups(), file) { true })
     }
@@ -82,8 +82,7 @@ class BackupStoreTest {
     @Test
     fun aNewerRecordOnThePhoneWinsAndBadRecordsAreRefused() = runTest {
         store.saveChild(kid)
-        store.saveEvent(diaper(1, now - 3_600_000, updated = now - 10))
-        store.saveEvent(diaper(2, now - 3_600_000, updated = now))
+        store.receive(diaper(1, now - 3_600_000, updated = now - 10), diaper(2, now - 3_600_000, updated = now))
         val file = BackupFile(
             exportedAt = now,
             children = listOf(kid),

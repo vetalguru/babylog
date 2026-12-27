@@ -100,7 +100,7 @@ class BabyWidget : AppWidgetProvider() {
         ) {
             val settings = Settings(context)
             val child = store.currentChild(settings.currentChildId) ?: return
-            Recorder(store, settings.deviceId, now).bottle(child.id, Recorder.Bottle.FORMULA, ml)
+            Recorder(store, now).bottle(child.id, Recorder.Bottle.FORMULA, ml)
         }
 
         private fun store(context: Context) = LocalStore(BabyDatabase.get(context)) { System.currentTimeMillis() }
@@ -213,7 +213,7 @@ class BabyWidget : AppWidgetProvider() {
         ) {
             val settings = Settings(context)
             val child = store.currentChild(settings.currentChildId) ?: return
-            val recorder = Recorder(store, settings.deviceId, now)
+            val recorder = Recorder(store, now)
             when (action) {
                 ACTION_WET -> recorder.diaper(child.id, wet = true, dirty = false)
 

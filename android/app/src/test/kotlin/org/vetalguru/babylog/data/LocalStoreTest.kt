@@ -48,7 +48,7 @@ class LocalStoreTest {
     fun open() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), BabyDatabase::class.java)
             .allowMainThreadQueries()
-            .build()
+            .build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 
@@ -68,7 +68,7 @@ class LocalStoreTest {
     }
 
     @Test
-    fun savesAValidEventAsPending() = runTest {
+    fun savesAValidEvent() = runTest {
         val e = Event(
             id = id(1),
             childId = kid,
@@ -83,11 +83,11 @@ class LocalStoreTest {
             EventEntity(
                 id = id(1), childId = kid, type = "feeding", startedAt = now - 600_000, endedAt = null,
                 payload = """{"kind":"formula","amount_ml":120}""", deviceId = "s26", updatedAt = now,
-                deleted = false, authorUserId = null, serverSeq = null, pending = true,
+                deleted = false, authorUserId = null, serverSeq = null, pending = false,
             ),
-            db.records().event(id(1)),
+            db.backup().allEvents().single(),
         )
-        assertEquals(listOf(e.copy(payload = Json.parseToJsonElement("""{"kind":"formula","amount_ml":120}"""))), store.pendingEvents())
+        assertEquals(listOf(e.copy(payload = Json.parseToJsonElement("""{"kind":"formula","amount_ml":120}"""))), store.everyEvent())
     }
 
     @Test
@@ -103,62 +103,7 @@ class LocalStoreTest {
         )
         val ex = assertFailsWith<InvalidRecordException> { store.saveEvent(bad) }
         assertEquals(FieldError("payload.amount_ml", "must be 1 to 500"), ex.error)
-        assertNull(db.records().event(id(1)))
-    }
-
-    @Test
-    fun serverEchoClearsPendingAndSetsServerFields() = runTest {
-        val e = sleep(1, now - 3_600_000, now)
-        store.saveEvent(e)
-        store.applyFromServer(emptyList(), listOf(e.copy(authorUserId = 1, serverSeq = 7)), cursor = 7)
-        assertEquals(e.toEntity(pending = false).copy(authorUserId = 1, serverSeq = 7), db.records().event(id(1)))
-        assertEquals(emptyList(), store.pendingEvents())
-        assertEquals(7L, store.cursor())
-    }
-
-    @Test
-    fun newerServerVersionReplacesThePendingOne() = runTest {
-        store.saveEvent(sleep(1, now - 3_600_000, now - 1000))
-        val theirs = sleep(1, now - 3_600_000, now, device = "s22", end = now - 60_000).copy(serverSeq = 3)
-        store.applyFromServer(emptyList(), listOf(theirs), cursor = 3)
-        assertEquals(theirs.toEntity(pending = false), db.records().event(id(1)))
-    }
-
-    @Test
-    fun tieGoesToTheLargerDeviceId() = runTest {
-        store.saveEvent(sleep(1, now - 3_600_000, now, device = "s26"))
-        // Same updated_at, smaller device id: the local change stays pending.
-        store.applyFromServer(emptyList(), listOf(sleep(1, now - 3_600_000, now, device = "s22").copy(serverSeq = 2)), cursor = 2)
-        assertEquals(sleep(1, now - 3_600_000, now, device = "s26").toEntity(pending = true), db.records().event(id(1)))
-        // Same updated_at, larger device id: the server's version wins.
-        val s27 = sleep(1, now - 3_600_000, now, device = "s27").copy(serverSeq = 3)
-        store.applyFromServer(emptyList(), listOf(s27), cursor = 3)
-        assertEquals(s27.toEntity(pending = false), db.records().event(id(1)))
-    }
-
-    @Test
-    fun olderServerVersionLeavesALaterLocalChangePending() = runTest {
-        val mine = sleep(1, now - 3_600_000, now, end = now - 60_000)
-        store.saveEvent(mine)
-        store.applyFromServer(emptyList(), listOf(sleep(1, now - 3_600_000, now - 5000).copy(serverSeq = 4)), cursor = 4)
-        assertEquals(mine.toEntity(pending = true), db.records().event(id(1)))
-        assertEquals(4L, store.cursor())
-    }
-
-    @Test
-    fun recordsFromTheOtherPhoneAreStoredAsSynced() = runTest {
-        val theirs = diaper(5, now - 1000).copy(deviceId = "s22", authorUserId = 2, serverSeq = 9)
-        store.applyFromServer(emptyList(), listOf(theirs), cursor = 9)
-        assertEquals(theirs.toEntity(pending = false), db.records().event(id(5)))
-        assertEquals(emptyList(), store.pendingEvents())
-    }
-
-    @Test
-    fun cursorStartsAtZeroAndNeverMovesBack() = runTest {
-        assertEquals(0L, store.cursor())
-        store.applyFromServer(emptyList(), emptyList(), cursor = 12)
-        store.applyFromServer(emptyList(), emptyList(), cursor = 5)
-        assertEquals(12L, store.cursor())
+        assertEquals(emptyList(), store.everyEvent())
     }
 
     @Test
@@ -181,18 +126,15 @@ class LocalStoreTest {
     }
 
     @Test
-    fun childrenAreCheckedAndMergedTheSameWay() = runTest {
+    fun childrenAreChecked() = runTest {
         val c = Child(id = kid, name = "Малыш", birthDate = "2026-11-30", deviceId = "s26", updatedAt = now)
         store.saveChild(c)
-        assertEquals(listOf(c), store.pendingChildren())
+        assertEquals(listOf(c), store.everyChild())
         val bad = c.copy(birthDate = "2026-12-24")
         assertEquals(
             FieldError("birth_date", "must not be in the future"),
             assertFailsWith<InvalidRecordException> { store.saveChild(bad) }.error,
         )
-        store.applyFromServer(listOf(c.copy(serverSeq = 1)), emptyList(), cursor = 1)
-        assertEquals(c.copy(serverSeq = 1).toEntity(pending = false), db.records().child(kid))
-        assertEquals(emptyList(), store.pendingChildren())
     }
 
     @Test
@@ -210,7 +152,7 @@ class LocalStoreTest {
     }
 
     @Test
-    fun contactsAreCheckedAndMergedTheSameWay() = runTest {
+    fun contactsAreChecked() = runTest {
         val c = Contact(
             id = "7c3e9a51-2b4d-4f6a-9e8c-1d2f3a4b5c6d",
             name = "Др. Олена",
@@ -220,30 +162,11 @@ class LocalStoreTest {
             updatedAt = now,
         )
         store.saveContact(c)
-        assertEquals(listOf(c), store.pendingContacts())
+        assertEquals(listOf(c), store.everyContact())
         assertEquals(
             FieldError("role", "must be one of pediatrician, doctor, nurse, other"),
             assertFailsWith<InvalidRecordException> { store.saveContact(c.copy(role = "dentist")) }.error,
         )
-        // An older server version leaves the local change pending ...
-        store.applyFromServer(emptyList(), emptyList(), 1, listOf(c.copy(phone = "+380000000000", updatedAt = now - 1, serverSeq = 1)))
-        assertEquals(listOf(c), store.pendingContacts())
-        // ... the accepted one clears it, and a newer one from the other phone replaces it.
-        store.applyFromServer(emptyList(), emptyList(), 2, listOf(c.copy(serverSeq = 2)))
-        assertEquals(emptyList(), store.pendingContacts())
-        val theirs = c.copy(telegram = "dr_olena", deviceId = "s22", updatedAt = now + 1, serverSeq = 3)
-        store.applyFromServer(emptyList(), emptyList(), 3, listOf(theirs))
-        assertEquals(listOf(theirs), store.contacts())
-        assertEquals(3L, store.cursor())
-    }
-
-    @Test
-    fun olderThanMatchesTheServersOrder() {
-        assertEquals(true, LocalStore.olderThan(1, "b", 2, "a"))
-        assertEquals(false, LocalStore.olderThan(2, "a", 1, "b"))
-        assertEquals(true, LocalStore.olderThan(1, "a", 1, "b"))
-        assertEquals(false, LocalStore.olderThan(1, "b", 1, "a"))
-        assertEquals(false, LocalStore.olderThan(1, "a", 1, "a"))
     }
 
     private val sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -259,12 +182,12 @@ class LocalStoreTest {
     )
 
     @Test
-    fun photosAreSavedPendingAndListedPerEvent() = runTest {
+    fun photosAreSavedAndListedPerEvent() = runTest {
         store.savePhoto(photo(22))
         store.savePhoto(photo(21).copy(takenAt = now - 120_000))
         store.savePhoto(photo(23).copy(eventId = id(2)))
         assertEquals(listOf(id(21), id(22)), store.photos(id(1)).map { it.id })
-        assertEquals(listOf(id(21), id(22), id(23)), store.pendingPhotos().map { it.id })
+        assertEquals(listOf(id(21), id(22), id(23)), store.everyPhoto().map { it.id })
         assertEquals(listOf(false, false), store.photos(id(1)).map { it.uploaded })
         assertEquals(setOf(sha), store.liveShas())
     }
@@ -273,7 +196,7 @@ class LocalStoreTest {
     fun anInvalidPhotoIsRefused() = runTest {
         val ex = assertFailsWith<InvalidRecordException> { store.savePhoto(photo(21, sha256 = "ABC")) }
         assertEquals(FieldError("sha256", "must be 64 lower-case hex digits"), ex.error)
-        assertEquals(emptyList(), store.pendingPhotos())
+        assertEquals(emptyList(), store.everyPhoto())
     }
 
     @Test
@@ -296,24 +219,29 @@ class LocalStoreTest {
     }
 
     @Test
-    fun photosFromTheServerFollowTheSameRule() = runTest {
-        store.savePhoto(photo(21, updated = now + 5000).copy(problem = true))
-        store.applyFromServer(
-            emptyList(),
-            emptyList(),
-            7,
-            photos = listOf(
-                photo(21, updated = now, device = "s22").copy(uploaded = true, serverSeq = 6),
-                photo(22, device = "s22").copy(uploaded = true, serverSeq = 7, deleted = true),
-            ),
-        )
-        // The phone's newer change stays pending and as it was.
-        val mine = store.photo(id(21))!!
-        assertEquals(listOf(true, true), listOf(mine.problem, store.pendingPhotos().any { it.id == id(21) }))
-        // The deleted one is stored but not listed, and its file is not live.
-        assertEquals(listOf(id(21)), store.photos(id(1)).map { it.id })
-        assertEquals(true, store.photo(id(22))?.deleted)
-        assertEquals(emptyList<String>(), store.photosUploaded().map { it.id })
-        assertEquals(7L, store.cursor())
+    fun theServerSaysWhichFilesItHolds() = runTest {
+        store.savePhoto(photo(21))
+        val theirs = photo(22, device = "s22").copy(takenAt = now)
+        // As LibraryServer does: the marks first, then the records of the same answer.
+        store.library.filesOnServer(listOf(photo(21).copy(uploaded = true), theirs.copy(uploaded = true)))
+        store.library.records.load(listOf(LibraryRecords.of(store.library.home, theirs)))
+        assertEquals(listOf(id(22), id(21)), store.photosUploaded().map { it.id })
+        // Another server, which has the record but not the file.
+        store.library.filesOnServer(listOf(photo(21).copy(uploaded = false)))
+        assertEquals(listOf(id(21)), store.photosNotUploaded().map { it.id })
+    }
+
+    @Test
+    fun aVersionFromTheOtherPhoneReplacesAnOlderOne() = runTest {
+        store.saveEvent(sleep(1, now - 3_600_000, now))
+        store.receive(sleep(1, now - 3_600_000, now - 1000, device = "s22"))
+        assertEquals("s26", store.latest(kid, "sleep")?.deviceId)
+        val theirs = sleep(1, now - 3_600_000, now + 1000, device = "s22", end = now - 60_000)
+        store.receive(theirs)
+        assertEquals(listOf(theirs), store.everyEvent())
+        // The phone's clock is behind: a change made after seeing theirs still wins.
+        val mine = store.saveEvent(theirs.copy(endedAt = now - 30_000))
+        assertEquals(now + 1001, mine.updatedAt)
+        assertEquals(listOf(mine), store.everyEvent())
     }
 }

@@ -15,12 +15,13 @@ import org.vetalguru.babylog.photos.PhotoFiles
 
 /**
  * What the buttons on the "now" screen do. Every record is saved on the
- * phone at once (offline first) and checked with the server's rules.
+ * phone at once (offline first) and checked with the server's rules; the
+ * store gives it this phone's id and the time of the change, so new
+ * records are made here without them.
  * Timers: one running timer per type; starting a new one stops the old one.
  */
 class Recorder(
     private val store: LocalStore,
-    private val deviceId: String,
     private val now: () -> Long,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val photoFiles: PhotoFiles? = null,
@@ -28,11 +29,9 @@ class Recorder(
     enum class Side(val wire: String) { LEFT("left"), RIGHT("right"), BOTH("both") }
     enum class Bottle(val wire: String) { BREAST_MILK("bottle_breastmilk"), FORMULA("formula") }
 
-    suspend fun addChild(name: String, birthDate: String?, sex: String? = null): Child {
-        val c = Child(id = newId(), name = name.trim(), birthDate = birthDate, sex = sex, deviceId = deviceId, updatedAt = now())
-        store.saveChild(c)
-        return c
-    }
+    suspend fun addChild(name: String, birthDate: String?, sex: String? = null): Child = store.saveChild(
+        Child(id = newId(), name = name.trim(), birthDate = birthDate, sex = sex, deviceId = "", updatedAt = 0),
+    )
 
     /**
      * Moves every record of [from] to [into] and removes [from]: for the same
@@ -41,17 +40,14 @@ class Recorder(
     suspend fun mergeChild(from: Child, into: Child): Int {
         require(from.id != into.id) { "a child can't be merged into itself" }
         val events = store.day(from.id, 0, Long.MAX_VALUE)
-        for (e in events) store.saveEvent(e.copy(childId = into.id, deviceId = deviceId, updatedAt = now()))
-        store.saveChild(from.copy(deleted = true, deviceId = deviceId, updatedAt = now()))
+        for (e in events) store.saveEvent(e.copy(childId = into.id))
+        store.saveChild(from.copy(deleted = true))
         return events.size
     }
 
     /** Changes a child's name, birth date or sex (female, male, or null for not said). */
-    suspend fun updateChild(child: Child, name: String, birthDate: String?, sex: String?): Child {
-        val c = child.copy(name = name.trim(), birthDate = birthDate, sex = sex, deviceId = deviceId, updatedAt = now())
-        store.saveChild(c)
-        return c
-    }
+    suspend fun updateChild(child: Child, name: String, birthDate: String?, sex: String?): Child =
+        store.saveChild(child.copy(name = name.trim(), birthDate = birthDate, sex = sex))
 
     /**
      * Adds a contact, or changes [existing]. The phone keeps digits and a
@@ -59,21 +55,20 @@ class Recorder(
      */
     suspend fun saveContact(existing: Contact?, name: String, role: String, phone: String, telegram: String, note: String): Contact {
         val c = Contact(
-            id = existing?.id ?: newId(), name = name.trim(), role = role,
-            phone = ContactLinks.normalizePhone(phone), telegram = ContactLinks.normalizeTelegram(telegram),
-            note = note.trim().ifEmpty { null }, deviceId = deviceId, updatedAt = now(),
-            serverSeq = existing?.serverSeq,
+            id = existing?.id ?: newId(),
+            name = name.trim(),
+            role = role,
+            phone = ContactLinks.normalizePhone(phone),
+            telegram = ContactLinks.normalizeTelegram(telegram),
+            note = note.trim().ifEmpty { null },
+            deviceId = "",
+            updatedAt = 0,
         )
-        store.saveContact(c)
-        return c
+        return store.saveContact(c)
     }
 
     /** Deletes a contact: a change like any other, so it syncs. */
-    suspend fun deleteContact(c: Contact): Contact {
-        val d = c.copy(deleted = true, deviceId = deviceId, updatedAt = now())
-        store.saveContact(d)
-        return d
-    }
+    suspend fun deleteContact(c: Contact): Contact = store.saveContact(c.copy(deleted = true))
 
     /**
      * Attaches a photo (a JPEG from PhotoImport) to an event: the file is
@@ -88,26 +83,18 @@ class Recorder(
             takenAt = now(),
             sha256 = sha,
             size = jpeg.size.toLong(),
-            deviceId = deviceId,
-            updatedAt = now(),
+            deviceId = "",
+            updatedAt = 0,
         )
-        store.savePhoto(p)
-        return p
+        return store.savePhoto(p)
     }
 
     /** Marks a photo as a problem to show the doctor, or not, with a note. */
-    suspend fun markPhoto(p: Photo, problem: Boolean, note: String): Photo {
-        val c = p.copy(problem = problem, note = note.trim().ifEmpty { null }, deviceId = deviceId, updatedAt = now())
-        store.savePhoto(c)
-        return c
-    }
+    suspend fun markPhoto(p: Photo, problem: Boolean, note: String): Photo =
+        store.savePhoto(p.copy(problem = problem, note = note.trim().ifEmpty { null }))
 
     /** Deletes a photo; its file goes at the next sync. */
-    suspend fun deletePhoto(p: Photo): Photo {
-        val d = p.copy(deleted = true, deviceId = deviceId, updatedAt = now())
-        store.savePhoto(d)
-        return d
-    }
+    suspend fun deletePhoto(p: Photo): Photo = store.savePhoto(p.copy(deleted = true))
 
     /** Starts breastfeeding on a side. */
     suspend fun startBreast(childId: String, side: Side): Event = startTimer(
@@ -125,9 +112,7 @@ class Recorder(
     /** Stops a running timer now. */
     suspend fun stop(e: Event): Event {
         val t = now()
-        val stopped = e.copy(endedAt = maxOf(t, e.startedAt), deviceId = deviceId, updatedAt = t)
-        store.saveEvent(stopped)
-        return stopped
+        return store.saveEvent(e.copy(endedAt = maxOf(t, e.startedAt)))
     }
 
     /** A bottle given now. */
@@ -234,25 +219,18 @@ class Recorder(
      * one. The server's rules apply (end not before start, a moment has its
      * end equal to its start, valid details); nothing is stored if they fail.
      */
-    suspend fun edit(e: Event, startedAt: Long, endedAt: Long?, payload: JsonElement): Event {
-        val changed = e.copy(startedAt = startedAt, endedAt = endedAt, payload = payload, deviceId = deviceId, updatedAt = now())
-        store.saveEvent(changed)
-        return changed
-    }
+    suspend fun edit(e: Event, startedAt: Long, endedAt: Long?, payload: JsonElement): Event =
+        store.saveEvent(e.copy(startedAt = startedAt, endedAt = endedAt, payload = payload))
 
     /** Deletes a record: a change like any other, so it syncs. */
-    suspend fun delete(e: Event): Event {
-        val d = e.copy(deleted = true, deviceId = deviceId, updatedAt = now())
-        store.saveEvent(d)
-        return d
-    }
+    suspend fun delete(e: Event): Event = store.saveEvent(e.copy(deleted = true))
 
     private suspend fun startTimer(childId: String, type: String, payload: JsonObject): Event {
         store.running(childId).filter { it.type == type }.forEach { stop(it) }
         val t = now()
-        val e = Event(id = newId(), childId = childId, type = type, startedAt = t, payload = payload, deviceId = deviceId, updatedAt = t)
-        store.saveEvent(e)
-        return e
+        return store.saveEvent(
+            Event(id = newId(), childId = childId, type = type, startedAt = t, payload = payload, deviceId = "", updatedAt = 0),
+        )
     }
 
     private suspend fun moment(childId: String, type: String, payload: JsonObject, at: Long? = null): Event {
@@ -264,11 +242,10 @@ class Recorder(
             startedAt = t,
             endedAt = t,
             payload = payload,
-            deviceId = deviceId,
-            updatedAt = now(),
+            deviceId = "",
+            updatedAt = 0,
         )
-        store.saveEvent(e)
-        return e
+        return store.saveEvent(e)
     }
 
     /**
@@ -285,10 +262,9 @@ class Recorder(
             startedAt = startedAt,
             endedAt = endedAt,
             payload = payload,
-            deviceId = deviceId,
-            updatedAt = now(),
+            deviceId = "",
+            updatedAt = 0,
         )
-        store.saveEvent(e)
-        return e
+        return store.saveEvent(e)
     }
 }

@@ -20,6 +20,8 @@ import org.junit.runner.RunWith
 import org.vetalguru.babylog.R
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.data.asPhone
+import org.vetalguru.babylog.data.everyEvent
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Event
 
@@ -50,7 +52,7 @@ class BabyWidgetTest {
     fun open() {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "24")
-        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(context, BabyDatabase::class.java).allowMainThreadQueries().build().asPhone("s26")
         store = LocalStore(db) { now }
     }
 
@@ -172,7 +174,7 @@ class BabyWidgetTest {
         assertEquals(emptyList(), store.running(kid))
         assertEquals(clock, store.latest(kid, "sleep")?.endedAt)
         // The diaper, and the one sleep (started, then ended).
-        assertEquals(2, store.pendingEvents().size)
+        assertEquals(2, store.everyEvent().size)
 
         BabyWidget.act(context, BabyWidget.ACTION_DIRTY, store) { clock }
         assertEquals("""{"wet":false,"dirty":true}""", store.latest(kid, "diaper")?.payload.toString())
@@ -215,6 +217,6 @@ class BabyWidgetTest {
     @Test
     fun theButtonsDoNothingBeforeAChild() = runTest {
         BabyWidget.act(context, BabyWidget.ACTION_WET, store) { now }
-        assertEquals(emptyList(), store.pendingEvents())
+        assertEquals(emptyList(), store.everyEvent())
     }
 }
