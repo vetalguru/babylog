@@ -3,9 +3,13 @@ module github.com/vetalguru/babylog/server
 go 1.26.0
 
 require (
-	golang.org/x/crypto v0.62.0
+	github.com/vetalguru/offline-sync/go v0.0.0-20261225112517-1583017065fd
 	golang.org/x/term v0.49.0
-	modernc.org/sqlite v1.64.0
+)
+
+require (
+	golang.org/x/crypto v0.62.0 // indirect
+	modernc.org/sqlite v1.64.0 // indirect
 )
 
 require (

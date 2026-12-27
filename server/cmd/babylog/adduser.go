@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/vetalguru/babylog/server/internal/auth"
 	"github.com/vetalguru/babylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 const addUserUsage = "usage: babylog adduser [-name NAME] [-household NAME | -household-id ID] LOGIN\n" +

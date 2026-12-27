@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vetalguru/babylog/server/internal/auth"
 	"github.com/vetalguru/babylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 func tokenFor(t *testing.T, st *store.Store, u store.User) string {

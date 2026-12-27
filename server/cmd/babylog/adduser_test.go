@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vetalguru/babylog/server/internal/auth"
 	"github.com/vetalguru/babylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 var now = time.Date(2026, 12, 22, 20, 0, 0, 0, time.UTC)

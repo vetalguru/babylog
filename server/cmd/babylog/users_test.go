@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vetalguru/babylog/server/internal/auth"
 	"github.com/vetalguru/babylog/server/internal/store"
+	"github.com/vetalguru/offline-sync/go/auth"
 )
 
 func run2(f func(stdin *strings.Reader, out, errb *bytes.Buffer) int, stdin string) (int, string, string) {

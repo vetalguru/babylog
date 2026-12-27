@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/vetalguru/offline-sync/go/sqlitedb"
 )
 
 func openTemp(t *testing.T) (*Store, string) {
@@ -48,7 +50,7 @@ func TestOpenCreatesLatestSchema(t *testing.T) {
 	if v != 4 || LatestSchemaVersion() != 4 {
 		t.Fatalf("schema version %d, latest %d, want 4 and 4", v, LatestSchemaVersion())
 	}
-	got := strings.Join(tables(t, s.DB), ",")
+	got := strings.Join(tables(t, s.DB.DB), ",")
 	want := "children,contacts,events,households,photos,schema_version,seq,tokens,users"
 	if got != want {
 		t.Fatalf("tables %q, want %q", got, want)
@@ -105,9 +107,9 @@ func TestForeignKeysEnforced(t *testing.T) {
 
 func TestEventChecks(t *testing.T) {
 	s, _ := openTemp(t)
-	mustExec(t, s.DB, `INSERT INTO households (id, name, created_at) VALUES (1, 'Home', 1)`)
-	mustExec(t, s.DB, `INSERT INTO users (id, household_id, login, display_name, password_hash, created_at) VALUES (1, 1, 'a', 'A', 'x', 1)`)
-	mustExec(t, s.DB, `INSERT INTO children (id, household_id, name, updated_at, device_id, server_seq) VALUES ('c1', 1, 'Baby', 1, 'd', 1)`)
+	mustExec(t, s.DB.DB, `INSERT INTO households (id, name, created_at) VALUES (1, 'Home', 1)`)
+	mustExec(t, s.DB.DB, `INSERT INTO users (id, household_id, login, display_name, password_hash, created_at) VALUES (1, 1, 'a', 'A', 'x', 1)`)
+	mustExec(t, s.DB.DB, `INSERT INTO children (id, household_id, name, updated_at, device_id, server_seq) VALUES ('c1', 1, 'Baby', 1, 'd', 1)`)
 
 	insert := func(typ string, started, ended any, seq int) error {
 		_, err := s.DB.Exec(`INSERT INTO events (id, household_id, child_id, type, started_at, ended_at, payload, author_user_id, device_id, updated_at, server_seq)
@@ -136,50 +138,6 @@ func TestEventChecks(t *testing.T) {
 	}
 }
 
-func TestFailedMigrationRollsBack(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "m.db")
-	db, err := sql.Open("sqlite", "file:"+path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	ctx := context.Background()
-	steps := []string{
-		`CREATE TABLE a (x INTEGER);`,
-		`CREATE TABLE b (y INTEGER); THIS IS NOT SQL;`,
-	}
-	if err := migrate(ctx, db, steps); err == nil || !strings.Contains(err.Error(), "migration 2") {
-		t.Fatalf("err %v, want an error naming migration 2", err)
-	}
-	v, err := schemaVersion(ctx, db)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v != 1 {
-		t.Fatalf("version %d after a failed migration 2, want 1", v)
-	}
-	if got := strings.Join(tables(t, db), ","); got != "a,schema_version" {
-		t.Fatalf("tables %q, want a,schema_version (b rolled back)", got)
-	}
-}
-
-func TestNewerDatabaseIsRefused(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "n.db")
-	db, err := sql.Open("sqlite", "file:"+path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	ctx := context.Background()
-	if err := migrate(ctx, db, []string{`CREATE TABLE a (x INTEGER);`, `CREATE TABLE b (x INTEGER);`}); err != nil {
-		t.Fatal(err)
-	}
-	err = migrate(ctx, db, []string{`CREATE TABLE a (x INTEGER);`})
-	if err == nil || !strings.Contains(err.Error(), "newer than this server") {
-		t.Fatalf("err %v, want a refusal of a newer schema", err)
-	}
-}
-
 func mustExec(t *testing.T, db *sql.DB, q string) {
 	t.Helper()
 	if _, err := db.Exec(q); err != nil {
@@ -192,11 +150,8 @@ func mustExec(t *testing.T, db *sql.DB, q string) {
 func TestUpgradeFromSchema1(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "babylog.db")
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	db, err := sqlitedb.Open(ctx, path, migrations[:1])
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := migrate(ctx, db, migrations[:1]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO households (name, created_at) VALUES ('Home', 1);
@@ -228,11 +183,8 @@ func TestUpgradeFromSchema1(t *testing.T) {
 func TestUpgradeFromSchema3KeepsEvents(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "babylog.db")
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	db, err := sqlitedb.Open(ctx, path, migrations[:3])
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := migrate(ctx, db, migrations[:3]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`

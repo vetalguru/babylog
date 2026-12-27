@@ -13,6 +13,7 @@ import (
 	"github.com/vetalguru/babylog/server/internal/buildinfo"
 	"github.com/vetalguru/babylog/server/internal/store"
 	"github.com/vetalguru/babylog/server/web"
+	"github.com/vetalguru/offline-sync/go/loginlimit"
 )
 
 type api struct {
@@ -20,7 +21,7 @@ type api struct {
 	now      func() time.Time
 	log      *slog.Logger
 	photoDir string
-	limit    *loginLimiter
+	limit    *loginlimit.Limiter
 }
 
 // Option changes how NewHandler serves.
@@ -33,7 +34,7 @@ func WithPhotoDir(dir string) Option { return func(a *api) { a.photoDir = dir } 
 // NewHandler returns the HTTP handler of the server. now is the clock, so
 // tests can fix it.
 func NewHandler(info buildinfo.Info, log *slog.Logger, st *store.Store, now func() time.Time, opts ...Option) http.Handler {
-	a := &api{store: st, now: now, log: log, limit: newLoginLimiter()}
+	a := &api{store: st, now: now, log: log, limit: loginlimit.New()}
 	for _, o := range opts {
 		o(a)
 	}
