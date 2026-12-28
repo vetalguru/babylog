@@ -59,7 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
@@ -79,6 +82,7 @@ import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.photos.EventPhotos
 import org.vetalguru.babylog.photos.PhotoFiles
+import org.vetalguru.babylog.record.Age
 import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Chart
 import org.vetalguru.babylog.record.ChartBlock
@@ -289,7 +293,7 @@ fun NowScreen(
     var diary by remember { mutableStateOf<Diary?>(null) }
     var healthPart by rememberSaveable { mutableStateOf(HealthPart.GROWTH) }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(state?.child?.name ?: stringResource(R.string.app_name)) }) },
+        topBar = { TopAppBar(title = { ChildTitle(state?.child, tick, zone) }) },
         bottomBar = { if (state?.child != null && onboarding != 2) TabBar(tab) { tab = it } },
     ) { padding ->
         Column(
@@ -514,7 +518,7 @@ fun NowScreen(
                             act { recorder.updateChild(child, name, date, sex) }
                         }, onCancel = { editingChild = false })
                     } else {
-                        ChildRow(wide, child) { editingChild = true }
+                        ChildRow(wide, child, tick, zone) { editingChild = true }
                     }
                     if (addingChild) {
                         ChildForm(wide, null, R.string.now_add_child_title, { name, date, sex ->
@@ -915,9 +919,28 @@ private fun LocalOnlyCard(modifier: Modifier, onConnect: () -> Unit) {
     }
 }
 
+/** The bar's title: the child's name and, smaller, the age in brackets, read again each [tick]. */
+@Composable
+private fun ChildTitle(child: Child?, tick: Long, zone: ZoneId) {
+    if (child == null) {
+        Text(stringResource(R.string.app_name))
+        return
+    }
+    val age = Age.label(LocalContext.current.resources, child.birthDate, tick, zone)
+    Text(
+        buildAnnotatedString {
+            append(child.name)
+            if (age != null) withStyle(MaterialTheme.typography.titleSmall.toSpanStyle()) { append(" $age") }
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.testTag("child_title"),
+    )
+}
+
 /** The current child in one line, with a button to change it. */
 @Composable
-private fun ChildRow(modifier: Modifier, child: Child, onEdit: () -> Unit) {
+private fun ChildRow(modifier: Modifier, child: Child, tick: Long, zone: ZoneId, onEdit: () -> Unit) {
     val sex = when (child.sex) {
         "female" -> stringResource(R.string.child_sex_female)
         "male" -> stringResource(R.string.child_sex_male)
@@ -926,7 +949,10 @@ private fun ChildRow(modifier: Modifier, child: Child, onEdit: () -> Unit) {
     Card(modifier.testTag("child_row")) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(child.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    Age.withName(LocalContext.current.resources, child.name, child.birthDate, tick, zone),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(
                     listOfNotNull(child.birthDate, sex).joinToString(" · ").ifEmpty { stringResource(R.string.child_no_details) },
                     style = MaterialTheme.typography.bodySmall,

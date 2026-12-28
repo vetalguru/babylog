@@ -78,7 +78,7 @@ h1, h2, p { margin: 0; }
   min-width: 0; max-width: 100%;
 }
 select.child { background: transparent; border: 0; padding: 0; cursor: pointer; }
-.age { color: var(--muted); white-space: nowrap; font-size: .95rem; }
+.age { color: var(--muted); white-space: nowrap; font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .clock { font-size: clamp(1.25rem, 3vw, 1.75rem); font-weight: 500; font-variant-numeric: tabular-nums; }
 .right { display: flex; justify-content: flex-end; align-items: center; gap: .5em; min-width: 0; }
 .status {

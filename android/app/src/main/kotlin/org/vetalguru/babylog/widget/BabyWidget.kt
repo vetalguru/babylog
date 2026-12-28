@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,6 +19,7 @@ import org.vetalguru.babylog.R
 import org.vetalguru.babylog.backup.AutoBackupWorker
 import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
+import org.vetalguru.babylog.record.Age
 import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.reminder.FeedingReminder
@@ -129,7 +131,10 @@ class BabyWidget : AppWidgetProvider() {
                 listOf(R.id.widget_lines, R.id.widget_buttons).forEach { v.setViewVisibility(it, View.GONE) }
                 return v
             }
-            v.setTextViewText(R.id.widget_title, model.childName)
+            v.setTextViewText(
+                R.id.widget_title,
+                Age.withName(context.resources, model.childName.orEmpty(), model.birthDate, nowMs, ZoneId.systemDefault()),
+            )
             val feeding = model.feedingSince
             running(v, R.id.widget_feeding_row, R.id.widget_feeding_ago, feeding, nowMs, elapsedMs)
             if (feeding != null) {

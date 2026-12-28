@@ -7,6 +7,17 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- The child's age in brackets beside the name, in years, months, weeks and
+  days with the word forms of each language ("Anna (2 weeks 3 days)",
+  "(1 год 2 месяца)"), counted from the birth date in the local day: in
+  the app's title bar on every tab and in More → Children, on the widget,
+  and on the web dashboard. A month is full on the same day of a later
+  month, or on its last day when that month is shorter; born on February
+  29, a year on February 28 of a common year. Without a birth date only
+  the name shows.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

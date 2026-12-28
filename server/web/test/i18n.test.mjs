@@ -46,9 +46,16 @@ test("durations and ages", () => {
   assert.equal(durationText("en", 59 * 60_000 + 59_999), "59 min");
   assert.equal(durationText("uk", (3 * 60 + 7) * 60_000), "3 год 07 хв");
   assert.equal(durationText("ru", 25 * 3_600_000), "25 ч 00 мин");
-  assert.equal(ageText("en", { months: 2, days: 3 }), "2 mo 3 d");
-  assert.equal(ageText("uk", { months: 0, days: 22 }), "0 міс 22 дн");
-  assert.equal(ageText("ru", { months: 11, days: 0 }), "11 мес 0 дн");
+  const a = (years, months, weeks, days) => ({ years, months, weeks, days });
+  assert.equal(ageText("en", a(0, 2, 0, 3)), "(2 months 3 days)");
+  assert.equal(ageText("en", a(1, 0, 1, 1)), "(1 year 1 week 1 day)");
+  assert.equal(ageText("en", a(0, 0, 0, 0)), "(0 days)");
+  assert.equal(ageText("uk", a(0, 0, 3, 1)), "(3 тижні 1 день)");
+  assert.equal(ageText("uk", a(5, 11, 0, 0)), "(5 років 11 місяців)");
+  assert.equal(ageText("uk", a(0, 0, 0, 0)), "(0 днів)");
+  assert.equal(ageText("ru", a(21, 4, 2, 5)), "(21 год 4 месяца 2 недели 5 дней)");
+  assert.equal(ageText("ru", a(2, 1, 1, 2)), "(2 года 1 месяц 1 неделя 2 дня)");
+  assert.equal(ageText("ru", a(0, 0, 0, 0)), "(0 дней)");
 });
 
 test("t fills placeholders and falls back to English", () => {

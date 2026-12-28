@@ -1,5 +1,6 @@
 // The dashboard's words in English, Ukrainian and Russian. Units are
-// abbreviated, as in the app, so no plural forms are needed.
+// abbreviated, as in the app, so no plural forms are needed; the child's
+// age, in whole words, takes its forms from AGE_WORDS.
 
 export const LANGS = ["en", "uk", "ru"];
 
@@ -41,7 +42,6 @@ export const STRINGS = {
     ago_hours: "{h} h {mm} min ago",
     dur_minutes: "{m} min",
     dur_hours: "{h} h {mm} min",
-    age: "{months} mo {days} d",
     today: "Today",
     nothing_today: "Nothing recorded today yet.",
     sum_feedings: "Feedings",
@@ -154,7 +154,6 @@ export const STRINGS = {
     ago_hours: "{h} год {mm} хв тому",
     dur_minutes: "{m} хв",
     dur_hours: "{h} год {mm} хв",
-    age: "{months} міс {days} дн",
     today: "Сьогодні",
     nothing_today: "Сьогодні ще нічого не записано.",
     sum_feedings: "Годувань",
@@ -267,7 +266,6 @@ export const STRINGS = {
     ago_hours: "{h} ч {mm} мин назад",
     dur_minutes: "{m} мин",
     dur_hours: "{h} ч {mm} мин",
-    age: "{months} мес {days} дн",
     today: "Сегодня",
     nothing_today: "Сегодня ещё ничего не записано.",
     sum_feedings: "Кормлений",
@@ -376,6 +374,27 @@ export function durationText(lang, ms) {
   return t(lang, "dur_hours", { h: Math.floor(minutes / 60), mm: pad2(minutes % 60) });
 }
 
+/** The words of an age, by Intl.PluralRules' category: "one", "few", "many", "other". */
+export const AGE_WORDS = {
+  en: {
+    years: { one: "year", other: "years" }, months: { one: "month", other: "months" },
+    weeks: { one: "week", other: "weeks" }, days: { one: "day", other: "days" },
+  },
+  uk: {
+    years: { one: "рік", few: "роки", many: "років", other: "року" }, months: { one: "місяць", few: "місяці", many: "місяців", other: "місяця" },
+    weeks: { one: "тиждень", few: "тижні", many: "тижнів", other: "тижня" }, days: { one: "день", few: "дні", many: "днів", other: "дня" },
+  },
+  ru: {
+    years: { one: "год", few: "года", many: "лет", other: "года" }, months: { one: "месяц", few: "месяца", many: "месяцев", other: "месяца" },
+    weeks: { one: "неделя", few: "недели", many: "недель", other: "недели" }, days: { one: "день", few: "дня", many: "дней", other: "дня" },
+  },
+};
+
+/** "(1 year 2 months 3 days)": the parts that are not zero; on the day of birth "(0 days)". */
 export function ageText(lang, age) {
-  return t(lang, "age", { months: age.months, days: age.days });
+  const words = AGE_WORDS[lang] ?? AGE_WORDS.en;
+  const rules = new Intl.PluralRules(AGE_WORDS[lang] ? lang : "en");
+  const word = (kind, n) => `${n} ${words[kind][rules.select(n)] ?? words[kind].other}`;
+  const parts = ["years", "months", "weeks", "days"].filter((k) => age[k] > 0).map((k) => word(k, age[k]));
+  return `(${parts.length ? parts.join(" ") : word("days", 0)})`;
 }

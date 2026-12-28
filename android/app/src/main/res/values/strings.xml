@@ -442,4 +442,20 @@
     <string name="folder_problem_newer">A newer version keeps this folder. Update the app.</string>
     <string name="folder_problem_other">The NAS answered with an error.</string>
     <string name="folder_problem_clock">The clocks here and on the NAS differ. Check the time.</string>
+    <plurals name="age_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <plurals name="age_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="age_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>
