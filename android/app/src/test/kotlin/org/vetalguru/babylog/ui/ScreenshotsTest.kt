@@ -5,10 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -101,6 +103,9 @@ class ScreenshotsTest {
             }
         }
         frames { compose.onAllNodes(hasTestTag("since_feeding")).fetchSemanticsNodes().isNotEmpty() }
+        // The title bar shows the child's name and age once the screen has the child.
+        frames { compose.onAllNodes(hasTestTag("child_title")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("child_title").assertTextEquals("Anna (2 months 3 weeks)")
         save(compose.onRoot(), "01-now")
     }
 
