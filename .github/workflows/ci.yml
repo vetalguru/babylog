@@ -321,12 +321,15 @@ jobs:
           for i in $(seq 1 20); do curl -fsS 127.0.0.1:8080/healthz && break; sleep 1; done
           printf 'web-pass-1\n' | BABYLOG_DATA=/tmp/data /tmp/babylog adduser -name Web web
           node server/web/e2e/seed.mjs
-      # The browsers' system packages come from apt, which now and then hangs;
-      # each try is cut at 6 minutes and the install is tried up to 3 times.
+      # The browsers' system packages come from apt, whose mirror now and then stalls on a
+      # download. A stalled connection is dropped after 30 seconds and that file fetched again
+      # (up to 5 times), so a slow mirror no longer eats a whole try; each try is still cut at
+      # 6 minutes, keeps the packages already downloaded, and the install is tried up to 3 times.
       - name: Install Playwright
         working-directory: server/web/e2e
         run: |
           npm ci
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-babylog-retries > /dev/null
           for try in 1 2 3; do
             # Another apt-get (the runner's own, or a try cut by the timeout) can hold the package lock:
             # stop it and wait for the lock, or every try fails with "Could not get lock".
