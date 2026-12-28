@@ -921,7 +921,7 @@ private fun LocalOnlyCard(modifier: Modifier, onConnect: () -> Unit) {
 
 /** The bar's title: the child's name and, smaller, the age in brackets, read again each [tick]. */
 @Composable
-private fun ChildTitle(child: Child?, tick: Long, zone: ZoneId) {
+internal fun ChildTitle(child: Child?, tick: Long, zone: ZoneId) {
     if (child == null) {
         Text(stringResource(R.string.app_name))
         return
