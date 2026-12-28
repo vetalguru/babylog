@@ -177,12 +177,30 @@ test("mergeRecords keeps the newer version by updated_at, then device", () => {
   assert.equal(m.get("a"), v3);
 });
 
-test("ageOf: months and days from the birth date, in local days", () => {
-  assert.deepEqual(ageOf("2026-12-01", DAY + 10 * H), { months: 0, days: 22 });
-  assert.deepEqual(ageOf("2026-10-23", DAY + 10 * H), { months: 2, days: 0 });
-  assert.deepEqual(ageOf("2026-01-31", DAY + 10 * H), { months: 10, days: 23 });
-  assert.equal(ageOf(undefined, DAY), null);
+test("ageOf: years, months, weeks and days from the birth date, in local days", () => {
+  const at = (y, mo, d, h = 10) => new Date(y, mo - 1, d, h).getTime();
+  assert.deepEqual(ageOf("2026-12-01", DAY + 10 * H), { years: 0, months: 0, weeks: 3, days: 1 });
+  assert.deepEqual(ageOf("2026-10-23", DAY + 10 * H), { years: 0, months: 2, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2026-01-31", DAY + 10 * H), { years: 0, months: 10, weeks: 3, days: 2 });
+  // Born today; a birth date still to come; none.
+  assert.deepEqual(ageOf("2026-12-28", at(2026, 12, 28, 0)), { years: 0, months: 0, weeks: 0, days: 0 });
   assert.equal(ageOf("2027-01-01", DAY), null);
+  assert.equal(ageOf(undefined, DAY), null);
+  assert.equal(ageOf("not a date", DAY), null);
+  // The end of a month: born on January 31, a month on the last day of February.
+  assert.deepEqual(ageOf("2025-01-31", at(2025, 2, 27)), { years: 0, months: 0, weeks: 3, days: 6 });
+  assert.deepEqual(ageOf("2025-01-31", at(2025, 2, 28)), { years: 0, months: 1, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2024-01-31", at(2024, 2, 29)), { years: 0, months: 1, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2025-01-31", at(2025, 3, 31)), { years: 0, months: 2, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2025-01-31", at(2025, 4, 30)), { years: 0, months: 3, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2024-02-29", at(2025, 2, 27)), { years: 0, months: 11, weeks: 4, days: 1 });
+  // A leap day: a year on February 28 of a common year, the day after on March 1.
+  assert.deepEqual(ageOf("2024-02-29", at(2025, 2, 28)), { years: 1, months: 0, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2024-02-29", at(2025, 3, 1)), { years: 1, months: 0, weeks: 0, days: 1 });
+  assert.deepEqual(ageOf("2024-02-29", at(2028, 2, 29)), { years: 4, months: 0, weeks: 0, days: 0 });
+  // The day turns at local midnight.
+  assert.deepEqual(ageOf("2026-12-25", at(2026, 12, 27, 23) + 59 * 60_000), { years: 0, months: 0, weeks: 0, days: 2 });
+  assert.deepEqual(ageOf("2026-12-25", at(2026, 12, 28, 0) + 60_000), { years: 0, months: 0, weeks: 0, days: 3 });
 });
 
 test("resolveLook: twelve combinations, as the app", async () => {

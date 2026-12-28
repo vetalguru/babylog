@@ -215,6 +215,22 @@ class BabyWidgetTest {
     }
 
     @Test
+    fun theAgeIsBesideTheNameAndTurnsWithTheDay() {
+        val model = WidgetModel("kid", "Anna", emptyMap(), null, birthDate = "2026-12-25")
+        val zone = java.time.ZoneId.systemDefault()
+        val evening = java.time.LocalDate.parse("2026-12-27").atTime(23, 59).atZone(zone).toInstant().toEpochMilli()
+        fun title(at: Long) = BabyWidget.views(context, model, at, 5_000_000L).apply(context, FrameLayout(context))
+            .findViewById<TextView>(R.id.widget_title).text.toString()
+        assertEquals("Anna (2 days)", title(evening))
+        assertEquals("Anna (3 days)", title(evening + 2 * 60_000))
+        assertEquals(
+            "Anna",
+            BabyWidget.views(context, model.copy(birthDate = null), evening, 5_000_000L).apply(context, FrameLayout(context))
+                .findViewById<TextView>(R.id.widget_title).text.toString(),
+        )
+    }
+
+    @Test
     fun theButtonsDoNothingBeforeAChild() = runTest {
         BabyWidget.act(context, BabyWidget.ACTION_WET, store) { now }
         assertEquals(emptyList(), store.everyEvent())

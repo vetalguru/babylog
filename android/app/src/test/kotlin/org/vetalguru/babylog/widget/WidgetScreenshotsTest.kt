@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 class WidgetScreenshotsTest {
     private val now = 1_797_969_600_000L
     private val out = File(System.getProperty("user.dir"), "build/screenshots").apply { mkdirs() }
-    private val rest = WidgetModel("kid", "Anna", mapOf("feeding" to now - 7_800_000, "sleep" to now - 2_400_000, "diaper" to now - 2_100_000), null, "right")
+    private val rest = WidgetModel("kid", "Anna", mapOf("feeding" to now - 7_800_000, "sleep" to now - 2_400_000, "diaper" to now - 2_100_000), null, "right", birthDate = "2026-12-04")
 
     private fun save(model: WidgetModel, name: String, wDp: Int = 300, hDp: Int = 280) {
         val context: Context = ApplicationProvider.getApplicationContext()

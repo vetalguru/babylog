@@ -23,6 +23,8 @@ data class WidgetModel(
     val feedingSince: Long? = null,
     /** "left" or "right": the side of the running breast feeding, or null. */
     val feedingSide: String? = null,
+    /** The child's birth date (yyyy-mm-dd) for the age beside the name, or null. */
+    val birthDate: String? = null,
 ) {
     companion object {
         val TYPES = listOf("feeding", "sleep", "diaper")
@@ -42,6 +44,7 @@ data class WidgetModel(
                 BreastSide.next(store.history.recent(child.id, "feeding", BreastSide.RECENT)),
                 feeding?.startedAt,
                 feeding?.let { BreastSide.sideOf(it) },
+                child.birthDate,
             )
         }
 

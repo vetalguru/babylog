@@ -175,14 +175,14 @@ export function ageOf(birthDate, now) {
   const t = new Date(now);
   const ty = t.getFullYear(), tm = t.getMonth(), td = t.getDate();
   if (new Date(by, bm, bd) > new Date(ty, tm, td)) return null;
-  let months = (ty - by) * 12 + (tm - bm);
-  if (td < bd) months--;
-  // The day the last full month was reached, clamped to the month's end.
-  const ay = by + Math.floor((bm + months) / 12), am = (bm + months) % 12;
-  const lastDay = new Date(ay, am + 1, 0).getDate();
-  const anchor = new Date(ay, am, Math.min(bd, lastDay));
-  const days = Math.round((new Date(ty, tm, td) - anchor) / 86_400_000);
-  return { months, days };
+  let total = (ty - by) * 12 + (tm - bm);
+  // A month is full on the same day of a later month, or on its last day when it is shorter
+  // (born on January 31: a month on February 28; born on February 29: a year on February 28).
+  const monthDay = (k) => Math.min(bd, new Date(by, bm + k + 1, 0).getDate());
+  if (td < monthDay(total)) total--;
+  const anchor = new Date(by, bm + total, monthDay(total));
+  const days = Math.round((Date.UTC(ty, tm, td) - Date.UTC(anchor.getFullYear(), anchor.getMonth(), anchor.getDate())) / 86_400_000);
+  return { years: Math.floor(total / 12), months: total % 12, weeks: Math.floor(days / 7), days: days % 7 };
 }
 
 /** Which palette to show, as the app: the red night mode only applies when
