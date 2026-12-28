@@ -192,6 +192,8 @@ test("ageOf: years, months, weeks and days from the birth date, in local days", 
   assert.deepEqual(ageOf("2025-01-31", at(2025, 2, 28)), { years: 0, months: 1, weeks: 0, days: 0 });
   assert.deepEqual(ageOf("2024-01-31", at(2024, 2, 29)), { years: 0, months: 1, weeks: 0, days: 0 });
   assert.deepEqual(ageOf("2025-01-31", at(2025, 3, 31)), { years: 0, months: 2, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2025-01-31", at(2025, 4, 30)), { years: 0, months: 3, weeks: 0, days: 0 });
+  assert.deepEqual(ageOf("2024-02-29", at(2025, 2, 27)), { years: 0, months: 11, weeks: 4, days: 1 });
   // A leap day: a year on February 28 of a common year, the day after on March 1.
   assert.deepEqual(ageOf("2024-02-29", at(2025, 2, 28)), { years: 1, months: 0, weeks: 0, days: 0 });
   assert.deepEqual(ageOf("2024-02-29", at(2025, 3, 1)), { years: 1, months: 0, weeks: 0, days: 1 });
