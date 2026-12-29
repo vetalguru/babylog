@@ -7,16 +7,26 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
 ### Added
 
-- The child's age in brackets beside the name, in years, months, weeks and
-  days with the word forms of each language ("Anna (2 weeks 3 days)",
+- App and web: the child's age in brackets beside the name, in years,
+  months, weeks and days with the word forms of each language ("Anna (2 weeks 3 days)",
   "(1 год 2 месяца)"), counted from the birth date in the local day: in
   the app's title bar on every tab and in More → Children, on the widget,
   and on the web dashboard. A month is full on the same day of a later
   month, or on its last day when that month is shorter; born on February
   29, a year on February 28 of a common year. Without a birth date only
   the name shows.
+
+### Changed
+
+- CI: a stalled apt download for the web job's browsers is dropped after
+  30 seconds and fetched again. The update check now also restores the
+  automatic copies of the releases three and four back (0.7.0 and 0.6.0
+  for this version), and a pull request that changes VERSION builds the
+  release files as a dry run.
 
 ## [0.9.0] - 2026-12-27
 
@@ -444,7 +454,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/vetalguru/babylog/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/vetalguru/babylog/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/vetalguru/babylog/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/vetalguru/babylog/compare/v0.6.0...v0.7.0

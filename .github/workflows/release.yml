@@ -3,7 +3,8 @@ name: Release
 # A tag vX.Y.Z makes a GitHub release with the server for the NAS and the
 # app. Run by hand (Actions -> Release -> Run workflow) to make or redo the
 # release of a tag that already exists. A pull request that changes this
-# workflow builds everything the same way and publishes nothing.
+# workflow or VERSION (a release) builds everything the same way and
+# publishes nothing.
 #
 # Assets:
 #   babylog-server-X.Y.Z-linux-arm-v7.tar.gz  the static server, QNAP TS-431P
@@ -27,6 +28,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - .github/scripts/release-notes.sh
+      - VERSION
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref }}
