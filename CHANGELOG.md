@@ -24,8 +24,9 @@ Conventional Commits messages of each release.
 
 - CI: a stalled apt download for the web job's browsers is dropped after
   30 seconds and fetched again. The update check now also restores the
-  automatic copy of the release three back (0.7.0 for this version), and a
-  pull request that changes VERSION builds the release files as a dry run.
+  automatic copies of the releases three and four back (0.7.0 and 0.6.0
+  for this version), and a pull request that changes VERSION builds the
+  release files as a dry run.
 
 ## [0.9.0] - 2026-12-27
 
