@@ -532,6 +532,7 @@ jobs:
           - { api: 28, target: default, back: 1 }      # minSdk, Android 9
           - { api: 35, target: google_apis, back: 1 }  # Android 15
           - { api: 35, target: google_apis, back: 2 }
+          - { api: 35, target: google_apis, back: 3 }
     steps:
       - uses: actions/checkout@v4
         with:
