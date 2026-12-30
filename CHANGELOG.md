@@ -7,6 +7,18 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Fixed
+
+- App: a sleep, feeding or walk timer left running for more than a day
+  can be stopped again. A record is at most a day long, so Stop used to
+  refuse with "check the times: the end can't be before the start or in
+  the future", and starting a new sleep failed the same way. Now Stop
+  asks when it really ended (after the start, at most a day later and
+  not in the future) and saves that time; nothing is deleted or ended
+  by guess. The same in the app, the notification's Stop (its text says
+  so), the widget and the Quick Settings tile. A refused end over a day
+  now names that reason.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added

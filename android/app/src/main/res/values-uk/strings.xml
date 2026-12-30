@@ -465,4 +465,9 @@
         <item quantity="many">%d днів</item>
         <item quantity="other">%d дня</item>
     </plurals>
+    <string name="long_timer_title">%1$s триває понад добу</string>
+    <string name="long_timer_text">Почалося %1$s. Запис не може бути довшим за добу: коли закінчилося?</string>
+    <string name="long_timer_too_late">Не пізніше доби після початку й не в майбутньому.</string>
+    <string name="long_timer_notice">Понад добу: натисніть «Стоп» і вкажіть, коли закінчилося</string>
+    <string name="err_longer_than_day">запис не довший за добу: вкажіть, коли він закінчився</string>
 </resources>

@@ -43,6 +43,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Stop for a timer over a day (notification, widget, tile): only the window that asks when it ended. -->
+        <activity
+            android:name=".timer.LongTimerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- The widget's Formula button: only the millilitres window, over the home screen. -->
         <activity
             android:name=".widget.FormulaActivity"

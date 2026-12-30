@@ -18,6 +18,7 @@ fun problemText(res: Resources, error: FieldError): String {
         field == "telegram" -> R.string.err_telegram
         field == "name" -> R.string.err_name
         field == "dose" -> R.string.err_dose
+        field == "ended_at" && "24 hours after" in error.message -> R.string.err_longer_than_day
         field in setOf("started_at", "ended_at") -> R.string.err_times
         "weight_g" in error.message || field in setOf("weight_g", "length_mm", "head_mm") -> R.string.err_growth
         "wet and dirty" in error.message -> R.string.err_diaper

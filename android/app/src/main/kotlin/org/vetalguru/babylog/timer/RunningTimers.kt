@@ -21,6 +21,8 @@ import org.vetalguru.babylog.data.BabyDatabase
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.record.TooLongException
+import org.vetalguru.babylog.record.tooLong
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.sync.SyncWorker
@@ -69,7 +71,7 @@ object RunningTimers {
     }
 
     /** Shows a notification for each running timer of the child this phone shows; removes the rest. */
-    suspend fun update(context: Context, store: LocalStore = store(context)) {
+    suspend fun update(context: Context, store: LocalStore = store(context), nowMs: Long = System.currentTimeMillis()) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val child = store.currentChild(Settings(context).currentChildId)
         val running = child?.let { store.running(it.id) }.orEmpty().filter { it.type in TYPES }
@@ -80,28 +82,34 @@ object RunningTimers {
                 manager.cancel(notificationId(type))
             } else {
                 createChannel(context)
-                manager.notify(notificationId(type), build(context, child?.name.orEmpty(), e))
+                manager.notify(notificationId(type), build(context, child?.name.orEmpty(), e, nowMs))
             }
         }
     }
 
-    private fun build(context: Context, childName: String, e: Event): Notification {
+    private fun build(context: Context, childName: String, e: Event, nowMs: Long): Notification {
         val open = PendingIntent.getActivity(
             context,
             0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val stop = PendingIntent.getBroadcast(
-            context,
-            notificationId(e.type),
-            Intent(context, StopReceiver::class.java).setAction(ACTION_STOP).putExtra(EXTRA_EVENT, e.id),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        // Over a day it can't end now: Stop opens the window that asks when it ended.
+        val long = tooLong(e, nowMs)
+        val stop = if (long) {
+            LongTimerActivity.open(context, e.id, notificationId(e.type))
+        } else {
+            PendingIntent.getBroadcast(
+                context,
+                notificationId(e.type),
+                Intent(context, StopReceiver::class.java).setAction(ACTION_STOP).putExtra(EXTRA_EVENT, e.id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title(context, e))
-            .setContentText(childName)
+            .setContentText(if (long) context.getString(R.string.long_timer_notice) else childName)
             .setWhen(e.startedAt)
             .setShowWhen(true)
             .setUsesChronometer(true)
@@ -134,8 +142,14 @@ object RunningTimers {
         val settings = Settings(context)
         val child = store.currentChild(settings.currentChildId) ?: return false
         val e = store.running(child.id).firstOrNull { it.id == eventId } ?: return false
-        Recorder(store, now).stop(e)
-        return true
+        return try {
+            Recorder(store, now).stop(e)
+            true
+        } catch (_: TooLongException) {
+            // Over a day (the notification was made before): show it again, with Stop asking when it ended.
+            update(context, store, now())
+            false
+        }
     }
 
     /** The Stop button of a timer's notification. */

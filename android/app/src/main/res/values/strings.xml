@@ -458,4 +458,9 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="long_timer_title">%1$s has run for over a day</string>
+    <string name="long_timer_text">It started on %1$s. A record can be at most a day long: when did it end?</string>
+    <string name="long_timer_too_late">At most a day after the start, and not in the future.</string>
+    <string name="long_timer_notice">Over a day: tap Stop and say when it ended</string>
+    <string name="err_longer_than_day">a record is at most a day long: set when it ended</string>
 </resources>

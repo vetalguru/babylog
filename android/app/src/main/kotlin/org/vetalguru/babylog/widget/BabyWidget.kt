@@ -22,9 +22,11 @@ import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.record.Age
 import org.vetalguru.babylog.record.BreastSide
 import org.vetalguru.babylog.record.Recorder
+import org.vetalguru.babylog.record.TooLongException
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.settings.Settings
 import org.vetalguru.babylog.sync.SyncWorker
+import org.vetalguru.babylog.timer.LongTimerActivity
 import org.vetalguru.babylog.timer.RunningTimers
 import org.vetalguru.babylog.timer.SleepTile
 
@@ -47,7 +49,11 @@ class BabyWidget : AppWidgetProvider() {
         val action = intent.action
         if (action in ACTIONS) {
             background {
-                act(context, action!!)
+                try {
+                    act(context, action!!)
+                } catch (_: TooLongException) {
+                    // Over a day, and the widget was drawn before: draw it again, its button now asks when it ended.
+                }
                 changed(context)
             }
         } else {
@@ -72,8 +78,16 @@ class BabyWidget : AppWidgetProvider() {
         const val ACTION_SLEEP = "org.vetalguru.babylog.widget.SLEEP"
         const val ACTION_LEFT = "org.vetalguru.babylog.widget.LEFT"
         const val ACTION_RIGHT = "org.vetalguru.babylog.widget.RIGHT"
+
+        // Request codes of the buttons that open the window for a timer over a day.
+        private const val LONG_SLEEP = 101
+        private const val LONG_LEFT = 102
+        private const val LONG_RIGHT = 103
         private val ACTIONS = setOf(ACTION_WET, ACTION_DIRTY, ACTION_SLEEP, ACTION_LEFT, ACTION_RIGHT)
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        /** After a change made away from the app: sync, the automatic copy, the reminder, the widget and the notifications. */
+        fun afterChange(context: Context) = changed(context)
 
         /** After a record from the widget: sync, the automatic copy, the reminder and the widget itself. */
         private fun changed(context: Context) {
@@ -148,7 +162,10 @@ class BabyWidget : AppWidgetProvider() {
             breastButtons(context, v, model)
             v.setOnClickPendingIntent(R.id.widget_wet_button, action(context, ACTION_WET))
             v.setOnClickPendingIntent(R.id.widget_dirty_button, action(context, ACTION_DIRTY))
-            v.setOnClickPendingIntent(R.id.widget_sleep_button, action(context, ACTION_SLEEP))
+            v.setOnClickPendingIntent(
+                R.id.widget_sleep_button,
+                model.longSleepId?.let { LongTimerActivity.open(context, it, LONG_SLEEP) } ?: action(context, ACTION_SLEEP),
+            )
             v.setOnClickPendingIntent(R.id.widget_formula_button, askFormula(context))
             return v
         }
@@ -169,7 +186,11 @@ class BabyWidget : AppWidgetProvider() {
                 v.setInt(button, "setBackgroundResource", if (marked) R.drawable.widget_btn_feed else R.drawable.widget_btn_feed_soft)
                 v.setTextColor(button, context.getColor(if (marked) R.color.widget_on_strong else R.color.widget_feed))
                 v.setTextViewCompoundDrawables(button, if (marked) R.drawable.widget_ic_heart else R.drawable.widget_ic_heart_soft, 0, 0, 0)
-                v.setOnClickPendingIntent(button, action(context, if (side == "left") ACTION_LEFT else ACTION_RIGHT))
+                v.setOnClickPendingIntent(
+                    button,
+                    model.longFeedingId?.let { LongTimerActivity.open(context, it, if (side == "left") LONG_LEFT else LONG_RIGHT) }
+                        ?: action(context, if (side == "left") ACTION_LEFT else ACTION_RIGHT),
+                )
             }
         }
 
