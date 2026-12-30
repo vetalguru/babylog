@@ -1,5 +1,6 @@
 package org.vetalguru.babylog.timer
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -51,7 +52,9 @@ class SleepTile : TileService() {
         }
     }
 
-    @Suppress("DEPRECATION") // startActivityAndCollapse(Intent) below Android 14, where the PendingIntent form is missing
+    // startActivityAndCollapse(Intent) only below Android 14, where the PendingIntent form is missing.
+    @Suppress("DEPRECATION")
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun askWhenItEnded(eventId: String) {
         val pending = LongTimerActivity.open(this, eventId, LONG_SLEEP_TILE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
