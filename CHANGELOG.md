@@ -7,6 +7,8 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-30
+
 ### Fixed
 
 - App: a sleep, feeding or walk timer left running for more than a day
@@ -18,6 +20,11 @@ Conventional Commits messages of each release.
   by guess. The same in the app, the notification's Stop (its text says
   so), the widget and the Quick Settings tile. A refused end over a day
   now names that reason.
+
+### Changed
+
+- CI: the update check also restores the copy of the release five back
+  (0.6.0 for 0.10.1).
 
 ## [0.10.0] - 2026-12-29
 
@@ -466,7 +473,8 @@ through the server, offline too.
 - E2E: two emulators record offline and each sees the other's records,
   on Android 9, 12 and 15.
 
-[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/vetalguru/babylog/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/vetalguru/babylog/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/vetalguru/babylog/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/vetalguru/babylog/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/vetalguru/babylog/compare/v0.7.0...v0.8.0
