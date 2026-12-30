@@ -109,6 +109,15 @@ class EditFieldsTest {
             problemText(res, FieldError("payload", "at least one of weight_g, length_mm and head_mm is required")),
         )
         assertEquals("check what you entered and try again", problemText(res, FieldError("device_id", "must be 1 to 64 characters")))
+        // A timer over a day says so, not that the end is before the start or in the future.
+        assertEquals(
+            "a record is at most a day long: set when it ended",
+            problemText(res, FieldError("ended_at", "must be at most 24 hours after started_at")),
+        )
+        assertEquals(
+            "check the times: the end can’t be before the start or in the future",
+            problemText(res, FieldError("ended_at", "must not be before started_at")),
+        )
     }
 
     @Test
@@ -116,5 +125,9 @@ class EditFieldsTest {
     fun inUkrainianToo() {
         val res = ApplicationProvider.getApplicationContext<Context>().resources
         assertEquals("обʼєм від 1 до 500 мл", problemText(res, FieldError("payload.amount_ml", "must be 1 to 500")))
+        assertEquals(
+            "запис не довший за добу: вкажіть, коли він закінчився",
+            problemText(res, FieldError("ended_at", "must be at most 24 hours after started_at")),
+        )
     }
 }

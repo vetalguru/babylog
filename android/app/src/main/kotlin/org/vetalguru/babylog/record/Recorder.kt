@@ -6,10 +6,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.vetalguru.babylog.contacts.ContactLinks
+import org.vetalguru.babylog.data.InvalidRecordException
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Child
 import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
+import org.vetalguru.babylog.model.FieldError
 import org.vetalguru.babylog.model.Photo
 import org.vetalguru.babylog.photos.PhotoFiles
 
@@ -109,10 +111,22 @@ class Recorder(
     suspend fun startSleep(childId: String): Event = startTimer(childId, "sleep", JsonObject(emptyMap()))
     suspend fun startWalk(childId: String): Event = startTimer(childId, "walk", JsonObject(emptyMap()))
 
-    /** Stops a running timer now. */
-    suspend fun stop(e: Event): Event {
+    /**
+     * Stops a running timer: now, or at [at] picked by the person. A record is at most a day
+     * long, so a timer that has run for longer can't end now: [TooLongException] says so and
+     * nothing is saved; the person then picks when it really ended, after its start, at most a
+     * day later and not in the future.
+     */
+    suspend fun stop(e: Event, at: Long? = null): Event {
         val t = now()
-        return store.saveEvent(e.copy(endedAt = maxOf(t, e.startedAt)))
+        if (at == null) {
+            if (tooLong(e, t)) throw TooLongException(e)
+            return store.saveEvent(e.copy(endedAt = maxOf(t, e.startedAt)))
+        }
+        if (at !in e.startedAt..latestEnd(e, t)) {
+            throw InvalidRecordException(FieldError("ended_at", "must be after started_at, at most 24 hours later and not in the future"))
+        }
+        return store.saveEvent(e.copy(endedAt = at))
     }
 
     /** A bottle given now. */

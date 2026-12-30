@@ -3,6 +3,7 @@ package org.vetalguru.babylog.widget
 import org.vetalguru.babylog.data.LocalStore
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.record.BreastSide
+import org.vetalguru.babylog.record.tooLong
 
 /**
  * What the home screen widget shows: when the child last ate, slept and
@@ -25,12 +26,16 @@ data class WidgetModel(
     val feedingSide: String? = null,
     /** The child's birth date (yyyy-mm-dd) for the age beside the name, or null. */
     val birthDate: String? = null,
+    /** The running sleep's id when it has run for more than a day (its button asks when it ended), or null. */
+    val longSleepId: String? = null,
+    /** The running breast feeding's id when it has run for more than a day, or null. */
+    val longFeedingId: String? = null,
 ) {
     companion object {
         val TYPES = listOf("feeding", "sleep", "diaper")
 
         /** For the child this phone shows; an empty model before a child is added. */
-        suspend fun load(store: LocalStore, childId: String? = null): WidgetModel {
+        suspend fun load(store: LocalStore, childId: String? = null, nowMs: Long = System.currentTimeMillis()): WidgetModel {
             val child = store.currentChild(childId) ?: return WidgetModel(null, null, TYPES.associateWith { null }, null)
             val last = TYPES.associateWith { type -> store.latest(child.id, type)?.let { lastMoment(it) } }
             val running = store.running(child.id)
@@ -45,6 +50,8 @@ data class WidgetModel(
                 feeding?.startedAt,
                 feeding?.let { BreastSide.sideOf(it) },
                 child.birthDate,
+                sleep?.takeIf { tooLong(it, nowMs) }?.id,
+                feeding?.takeIf { tooLong(it, nowMs) }?.id,
             )
         }
 

@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.TimeZone
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -86,7 +87,7 @@ class BabyWidgetTest {
 
     @Test
     fun beforeAChildTheWidgetSaysWhatToDo() = runTest {
-        val model = WidgetModel.load(store)
+        val model = WidgetModel.load(store, nowMs = now)
         assertEquals(WidgetModel(null, null, mapOf("feeding" to null, "sleep" to null, "diaper" to null), null), model)
         assertEquals(
             mapOf(
@@ -111,7 +112,7 @@ class BabyWidgetTest {
         store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(1, "feeding", now - 3 * 3_600_000, now - 3 * 3_600_000 + 1_200_000, """{"kind":"breast","side":"left"}"""))
         store.saveEvent(event(2, "sleep", now - 2 * 3_600_000, now - 1_800_000))
-        val model = WidgetModel.load(store)
+        val model = WidgetModel.load(store, nowMs = now)
         assertEquals(
             WidgetModel(kid, "Малыш", mapOf("feeding" to now - 3 * 3_600_000, "sleep" to now - 1_800_000, "diaper" to null), null, "right"),
             model,
@@ -138,7 +139,7 @@ class BabyWidgetTest {
     fun aRunningFeedingShowsItsSideAndThatSideStopsIt() = runTest {
         store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(4, "feeding", now - 600_000, null, """{"kind":"breast","side":"left"}"""))
-        val model = WidgetModel.load(store)
+        val model = WidgetModel.load(store, nowMs = now)
         assertEquals(listOf<Any?>(now - 600_000, "left"), listOf(model.feedingSince, model.feedingSide))
         val shown = shown(model)
         assertEquals("Feeding, left", shown["feeding"])
@@ -151,7 +152,7 @@ class BabyWidgetTest {
     fun aRunningSleepCountsUpAndTheButtonEndsIt() = runTest {
         store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(3, "sleep", now - 600_000, null))
-        val model = WidgetModel.load(store)
+        val model = WidgetModel.load(store, nowMs = now)
         assertEquals(now - 600_000, model.sleepingSince)
         assertEquals("Sleeping", shown(model)["sleep"])
         assertEquals("running", shown(model)["sleep_time"])
@@ -204,7 +205,7 @@ class BabyWidgetTest {
     @Test
     fun theSideToOfferIsInFullColourAndTheOtherPale() = runTest {
         store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
-        val model = WidgetModel.load(store).copy(nextBreast = "right")
+        val model = WidgetModel.load(store, nowMs = now).copy(nextBreast = "right")
         val v = BabyWidget.views(context, model, now, 5_000_000L).apply(context, FrameLayout(context))
         val strong = context.getColor(R.color.widget_on_strong)
         val pale = context.getColor(R.color.widget_feed)
@@ -228,6 +229,18 @@ class BabyWidgetTest {
             BabyWidget.views(context, model.copy(birthDate = null), evening, 5_000_000L).apply(context, FrameLayout(context))
                 .findViewById<TextView>(R.id.widget_title).text.toString(),
         )
+    }
+
+    @Test
+    fun aSleepOverADayMakesItsButtonAskWhenItEnded() = runTest {
+        store.saveChild(Child(id = kid, name = "Малыш", deviceId = "s26", updatedAt = now))
+        store.saveEvent(event(5, "sleep", now - 30 * 3_600_000L, null))
+        val model = WidgetModel.load(store, nowMs = now)
+        assertEquals(id(5), model.longSleepId)
+        assertEquals(null, WidgetModel.load(store, nowMs = now - 7 * 3_600_000L).longSleepId)
+        // The button itself would refuse: the widget's receiver catches it and draws the widget again.
+        assertFailsWith<org.vetalguru.babylog.record.TooLongException> { BabyWidget.act(context, BabyWidget.ACTION_SLEEP, store) { now } }
+        assertEquals(listOf(id(5)), store.running(kid).map { it.id })
     }
 
     @Test

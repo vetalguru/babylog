@@ -465,4 +465,9 @@
         <item quantity="many">%d дней</item>
         <item quantity="other">%d дня</item>
     </plurals>
+    <string name="long_timer_title">%1$s идёт больше суток</string>
+    <string name="long_timer_text">Началось %1$s. Запись не может быть длиннее суток: когда закончилось?</string>
+    <string name="long_timer_too_late">Не позже суток после начала и не в будущем.</string>
+    <string name="long_timer_notice">Больше суток: нажмите «Стоп» и укажите, когда закончилось</string>
+    <string name="err_longer_than_day">запись не длиннее суток: укажите, когда она закончилась</string>
 </resources>

@@ -68,7 +68,7 @@ class RunningTimersTest {
         store.saveEvent(event(3, "walk", now - 7_200_000, now - 3_600_000)) // finished: no notification
         store.saveEvent(event(4, "diaper", now, now, """{"wet":true,"dirty":false}"""))
 
-        RunningTimers.update(context, store)
+        RunningTimers.update(context, store, now)
         val n = shown()
         assertEquals(setOf("Sleep", "Breast, left"), n.keys)
         val sleep = n.getValue("Sleep")
@@ -85,18 +85,33 @@ class RunningTimersTest {
     fun stopEndsTheTimerAndItsNotification() = runTest {
         store.saveChild(Child(id = kid, name = "Alex", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(1, "sleep", now - 3_600_000, null))
-        RunningTimers.update(context, store)
+        RunningTimers.update(context, store, now)
         assertEquals(1, shown().size)
 
         assertEquals(true, RunningTimers.stop(context, id(1), store) { now + 1_000 })
         assertEquals(now + 1_000, store.latest(kid, "sleep")?.endedAt)
         assertEquals(emptyList(), store.running(kid))
-        RunningTimers.update(context, store)
+        RunningTimers.update(context, store, now)
         assertEquals(0, shown().size)
 
         // Already stopped (on the other phone, say): nothing to do.
         assertEquals(false, RunningTimers.stop(context, id(1), store) { now + 2_000 })
         assertEquals(false, RunningTimers.stop(context, id(99), store) { now + 2_000 })
+    }
+
+    @Test
+    fun overADayStopAsksWhenItEndedAndNeverCrashes() = runTest {
+        store.saveChild(Child(id = kid, name = "Alex", deviceId = "s26", updatedAt = now))
+        store.saveEvent(event(1, "sleep", now - 30 * 3_600_000L, null))
+        RunningTimers.update(context, store, now)
+        // The notification says so, and its Stop opens the window that asks when it ended.
+        assertEquals(context.getString(org.vetalguru.babylog.R.string.long_timer_notice), shown().values.single().extras.getString("android.text"))
+        val stop = shadowOf(shown().values.single().actions.single().actionIntent)
+        assertEquals(LongTimerActivity::class.java.name, stop.savedIntent.component?.className)
+        assertEquals(id(1), stop.savedIntent.getStringExtra(LongTimerActivity.EXTRA_EVENT))
+        // An older notification's Stop (a broadcast) ends nothing and keeps the record running.
+        assertEquals(false, RunningTimers.stop(context, id(1), store) { now })
+        assertEquals(listOf(id(1)), store.running(kid).map { it.id })
     }
 
     @Test
@@ -109,13 +124,13 @@ class RunningTimersTest {
 
     @Test
     fun noChildOrNoPermissionShowsNothing() = runTest {
-        RunningTimers.update(context, store)
+        RunningTimers.update(context, store, now)
         assertEquals(0, shown().size)
 
         store.saveChild(Child(id = kid, name = "Alex", deviceId = "s26", updatedAt = now))
         store.saveEvent(event(1, "sleep", now - 3_600_000, null))
         shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        RunningTimers.update(context, store)
+        RunningTimers.update(context, store, now)
         assertEquals(0, shown().size)
     }
 

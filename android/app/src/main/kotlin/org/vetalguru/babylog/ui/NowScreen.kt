@@ -98,9 +98,11 @@ import org.vetalguru.babylog.record.LatestGrowth
 import org.vetalguru.babylog.record.Recorder
 import org.vetalguru.babylog.record.Temperature
 import org.vetalguru.babylog.record.TimeAgo
+import org.vetalguru.babylog.record.TooLongException
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.When
 import org.vetalguru.babylog.record.WhoGrowth
+import org.vetalguru.babylog.record.latestEnd
 import org.vetalguru.babylog.reminder.FeedingReminder
 import org.vetalguru.babylog.reminder.MedicineReminderSettings
 import org.vetalguru.babylog.reminder.ReminderSettings
@@ -228,6 +230,8 @@ fun NowScreen(
     folder: FolderLink? = null,
 ) {
     var state by remember { mutableStateOf<NowState?>(null) }
+    // A timer that ran for more than a day, waiting for the person to say when it ended.
+    var longTimer by remember { mutableStateOf<Event?>(null) }
     var tick by remember { mutableLongStateOf(now()) }
     var problem by remember { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -277,6 +281,10 @@ fun NowScreen(
                 null
             } catch (e: InvalidRecordException) {
                 problemText(res, e.error)
+            } catch (e: TooLongException) {
+                // Over a day: ask when it ended rather than refuse.
+                longTimer = e.event
+                null
             }
             refresh()
         }
@@ -643,6 +651,12 @@ fun NowScreen(
                     },
                     photos = { photoFiles?.let { EventPhotos(e.id, store, recorder, it, onChanged) } },
                 )
+            }
+            longTimer?.let { e ->
+                LongTimerDialog(e, zone, latestEnd(e, now()), onDismiss = { longTimer = null }) { end ->
+                    longTimer = null
+                    act { recorder.stop(e, end) }
+                }
             }
             when (dialog) {
                 "feed_menu" -> ChoiceDialog(

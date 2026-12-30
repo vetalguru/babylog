@@ -26,6 +26,7 @@ import org.vetalguru.babylog.model.Contact
 import org.vetalguru.babylog.model.Event
 import org.vetalguru.babylog.model.FieldError
 import org.vetalguru.babylog.model.Photo
+import org.vetalguru.babylog.model.Rules
 import org.vetalguru.babylog.model.WireJson
 import org.vetalguru.babylog.photos.PhotoFiles
 
@@ -316,5 +317,85 @@ class RecorderTest {
         assertEquals(true, gone.deleted)
         assertEquals(emptyList(), store.photos("00000000-0000-4000-8000-000000000099"))
         assertEquals(emptySet(), store.liveShas())
+    }
+
+    // A record is at most a day long (the server's rule too). A timer left running for longer
+    // can't end now: Stop asks when it ended instead of refusing, saves nothing until then, and
+    // keeps the record.
+
+    private val hour = 3_600_000L
+
+    @Test
+    fun aSleepOverADayAsksWhenItEndedAndSavesThePickedEnd() = runTest {
+        val sleep = rec.startSleep(kid)
+        clock += 30 * hour
+        assertEquals(sleep.id, assertFailsWith<TooLongException> { rec.stop(sleep) }.event.id)
+        assertEquals(listOf(sleep.id), store.running(kid).map { it.id })
+        // Nor does a new sleep start over it: it would have to stop the old one first.
+        assertFailsWith<TooLongException> { rec.startSleep(kid) }
+        assertEquals(1, store.ofType(kid, "sleep").size)
+
+        val end = sleep.startedAt + 9 * hour
+        rec.stop(sleep, end)
+        assertEquals(end, store.latest(kid, "sleep")?.endedAt)
+        assertEquals(emptyList(), store.running(kid))
+        rec.startSleep(kid)
+        assertEquals(1, store.running(kid).size)
+    }
+
+    @Test
+    fun thePickedEndIsAfterTheStartAtMostADayLaterAndNotInTheFuture() = runTest {
+        val sleep = rec.startSleep(kid)
+        clock += 30 * hour
+        for (bad in listOf(sleep.startedAt - 60_000, sleep.startedAt + Rules.DAY + 60_000, clock + 60_000)) {
+            assertFailsWith<InvalidRecordException> { rec.stop(sleep, bad) }
+        }
+        assertEquals(listOf(sleep.id), store.running(kid).map { it.id })
+        rec.stop(sleep, sleep.startedAt + Rules.DAY)
+        assertEquals(Rules.DAY, store.latest(kid, "sleep")!!.let { it.endedAt!! - it.startedAt })
+    }
+
+    @Test
+    fun theLatestEndIsNowOrADayAfterTheStart() {
+        val e = Event(id = "x", childId = kid, type = "sleep", startedAt = clock, payload = kotlinx.serialization.json.JsonObject(emptyMap()), deviceId = "", updatedAt = 0)
+        assertEquals(clock + 5 * hour, latestEnd(e, clock + 5 * hour))
+        assertEquals(clock + Rules.DAY, latestEnd(e, clock + 30 * hour))
+        assertEquals(false, tooLong(e, clock + Rules.DAY))
+        assertEquals(true, tooLong(e, clock + Rules.DAY + 1))
+        assertEquals(false, tooLong(e.copy(endedAt = clock + hour), clock + 30 * hour))
+    }
+
+    @Test
+    fun aFeedingAndAWalkOverADayAskToo() = runTest {
+        val left = rec.startBreast(kid, Recorder.Side.LEFT)
+        val walk = rec.startWalk(kid)
+        clock += 25 * hour
+        assertFailsWith<TooLongException> { rec.stop(left) }
+        // The other side would stop the running feeding first.
+        assertFailsWith<TooLongException> { rec.startBreast(kid, Recorder.Side.RIGHT) }
+        assertFailsWith<TooLongException> { rec.stop(walk) }
+        assertEquals(2, store.running(kid).size)
+        rec.stop(left, left.startedAt + 20 * 60_000)
+        rec.stop(walk, walk.startedAt + hour)
+        assertEquals(emptyList(), store.running(kid))
+    }
+
+    @Test
+    fun underADayItStopsNowAcrossMidnightAndAfterTheAppStartsAgain() = runTest {
+        // 23:00 UTC: the date changes while it runs, and the end keeps its date.
+        clock = 1_797_980_400_000L
+        val sleep = rec.startSleep(kid)
+        // The phone ran out of battery and started again: a new store and recorder on the same records.
+        val again = Recorder(LocalStore(db) { clock }, now = { clock })
+        clock += 2 * hour
+        again.stop(store.running(kid).single())
+        assertEquals(2 * hour, store.latest(kid, "sleep")!!.let { it.endedAt!! - it.startedAt })
+        assertEquals(sleep.id, store.latest(kid, "sleep")!!.id)
+
+        // Exactly a day still stops now.
+        val next = rec.startSleep(kid)
+        clock += Rules.DAY
+        rec.stop(next)
+        assertEquals(Rules.DAY, store.latest(kid, "sleep")!!.let { it.endedAt!! - it.startedAt })
     }
 }
