@@ -385,6 +385,7 @@
     <string name="chart_empty_sleep">Почніть і закінчіть сон на вкладці «Зараз», і графік з’явиться.</string>
     <string name="chart_empty_diapers">Запишіть підгузок на вкладці «Зараз», і графік з’явиться.</string>
     <string name="chart_empty_weight">Додайте вагу в «Здоров’я» → «Зріст і вага», і вона з’явиться тут.</string>
+    <string name="chart_who_curves">Лінії: перцентилі ВООЗ %1$s</string>
     <string name="chart_empty_temperature">Виміряйте температуру на вкладці «Зараз», і вона з’явиться тут.</string>
     <string name="photo_not_here_local">Файлу фото немає на цьому телефоні. Завантажте автокопію з фото, щоб повернути його.</string>
     <string name="onboarding_tip_local">Без сервера все зберігається на цьому телефоні. Виберіть теку для автокопії в «Ще»; сервер для другого телефона можна підключити пізніше.</string>

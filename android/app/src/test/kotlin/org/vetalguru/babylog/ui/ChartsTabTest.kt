@@ -45,4 +45,36 @@ class ChartsTabTest {
         compose.onNodeWithTag("chart_canvas").performTouchInput { click(centerRight) }
         compose.onNodeWithTag("chart_picked").assertTextEquals("3750 g")
     }
+
+    @Test
+    fun theWeightChartSaysWhichWhoLinesItDraws() {
+        val day = 86_400_000L
+        val curves = org.vetalguru.babylog.record.WhoCurves.CURVES.map { (p, _) ->
+            org.vetalguru.babylog.record.WhoCurves.Curve(p, listOf(Charts.Point(0, 3000.0 + p * 10), Charts.Point(6 * day, 3300.0 + p * 10)))
+        }
+        val data = Charts.Data(
+            org.vetalguru.babylog.record.ChartPeriod.WEEK,
+            bars = listOf(Charts.Bar(java.time.LocalDate.of(1970, 1, 1), 1, org.vetalguru.babylog.record.DaySummary())),
+            from = 0,
+            to = 7 * day,
+            weights = listOf(Charts.Point(day, 3400.0)),
+            weightCurves = curves,
+        )
+        compose.setContent { ChartsTab(androidx.compose.ui.Modifier, data, ZoneOffset.UTC, 7 * day) {} }
+        compose.onNodeWithTag("chart_who_curves").assertTextEquals("Lines: WHO percentiles 3, 15, 50, 85, 97")
+    }
+
+    @Test
+    fun withoutCurvesThereIsNoWhoLine() {
+        val day = 86_400_000L
+        val data = Charts.Data(
+            org.vetalguru.babylog.record.ChartPeriod.WEEK,
+            bars = listOf(Charts.Bar(java.time.LocalDate.of(1970, 1, 1), 1, org.vetalguru.babylog.record.DaySummary())),
+            from = 0,
+            to = 7 * day,
+            weights = listOf(Charts.Point(day, 3400.0)),
+        )
+        compose.setContent { ChartsTab(androidx.compose.ui.Modifier, data, ZoneOffset.UTC, 7 * day) {} }
+        compose.onNodeWithTag("chart_who_curves").assertDoesNotExist()
+    }
 }

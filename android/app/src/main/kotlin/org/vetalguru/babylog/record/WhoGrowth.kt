@@ -140,7 +140,7 @@ object WhoGrowth {
     private const val GRAMS_TO_KG = 0.001
     private const val MM_TO_CM = 0.1
     private const val HALF = 0.5
-    private const val EPS = 1e-12
+    internal const val EPS = 1e-12
     private const val SD3 = 3.0
     private const val SD2 = 2.0
     private const val PERCENT = 100.0

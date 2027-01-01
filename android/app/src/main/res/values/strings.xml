@@ -386,6 +386,7 @@
     <string name="chart_empty_sleep">Start and stop sleep on the Now tab and this chart appears.</string>
     <string name="chart_empty_diapers">Record a diaper on the Now tab and this chart appears.</string>
     <string name="chart_empty_weight">Add a weight in Health → Growth and it shows here.</string>
+    <string name="chart_who_curves">Lines: WHO percentiles %1$s</string>
     <string name="chart_empty_temperature">Measure the temperature on the Now tab and it shows here.</string>
     <string name="photo_not_here_local">The photo file is not on this phone. Load the automatic copy with photos to bring it back.</string>
     <string name="onboarding_tip_local">Without a server everything stays on this phone. Choose a folder for the automatic copy in More; a server for the second phone can be connected later.</string>

@@ -144,4 +144,63 @@ class WhoGrowthTest {
         assertEquals("P99", WhoGrowth.label(99.0))
         assertEquals(">P99", WhoGrowth.label(99.6))
     }
+
+    // The WHO percentile lines on the weight chart.
+
+    @Test
+    fun valueAtTurnsTheZScoreRound() {
+        for (r in listOf(Lms(0, 0.35, 4.2, 0.13), Lms(0, 0.0, 4.2, 0.13), Lms(0, -0.4, 50.0, 0.04))) {
+            for (z in listOf(-1.881, -1.036, 0.0, 1.036, 1.881)) {
+                assertEquals(z, WhoGrowth.zScore(WhoCurves.valueAt(r, z), r, false), 1e-9)
+            }
+        }
+        assertEquals(4.2, WhoCurves.valueAt(Lms(0, 0.35, 4.2, 0.13), 0.0), 1e-12)
+    }
+
+    @Test
+    fun theCurvesAreTheWhoPercentiles() {
+        assertEquals(listOf(3, 15, 50, 85, 97), WhoCurves.CURVES.map { it.first })
+        for ((p, z) in WhoCurves.CURVES) assertEquals(p.toDouble(), WhoGrowth.percentileOf(z), 0.01)
+    }
+
+    private val threeDays = WhoGrowth.Tables(
+        mapOf((Indicator.WEIGHT to "female") to listOf(Lms(0, 1.0, 3.2, 0.1), Lms(1, 1.0, 3.25, 0.1), Lms(2, 1.0, 3.3, 0.1))),
+    )
+    private fun kyivMs(d: String, time: String = "00:00") = java.time.LocalDateTime.parse("${d}T$time").atZone(kyiv).toInstant().toEpochMilli()
+
+    @Test
+    fun aCurveHasAPointAtNoonForEachDayOfAgeInGrams() {
+        val curves = WhoCurves.of(threeDays, Indicator.WEIGHT, "female", "2026-12-01", kyivMs("2026-12-01"), kyivMs("2026-12-04"), kyiv)
+        assertEquals(listOf(3, 15, 50, 85, 97), curves.map { it.percentile })
+        val median = curves.single { it.percentile == 50 }.points
+        assertEquals(listOf(kyivMs("2026-12-01", "12:00"), kyivMs("2026-12-02", "12:00"), kyivMs("2026-12-03", "12:00")), median.map { it.at })
+        assertEquals(listOf(3200.0, 3250.0, 3300.0), median.map { it.value }.map { Math.round(it * 1e6) / 1e6 })
+        // L = 1: M (1 + S z).
+        assertEquals(3200 * (1 + 0.1 * 1.8808), curves.last().points.first().value, 1e-6)
+        assertEquals(3200 * (1 - 0.1 * 1.8808), curves.first().points.first().value, 1e-6)
+    }
+
+    @Test
+    fun noCurveBeforeBirthOrBeyondTheTablesOrWithoutSexOrBirthDate() {
+        val from = kyivMs("2026-11-20")
+        val to = kyivMs("2026-12-10")
+        val median = WhoCurves.of(threeDays, Indicator.WEIGHT, "female", "2026-12-01", from, to, kyiv).single { it.percentile == 50 }
+        // From birth, and only the days the table has.
+        assertEquals(listOf(kyivMs("2026-12-01", "12:00"), kyivMs("2026-12-02", "12:00"), kyivMs("2026-12-03", "12:00")), median.points.map { it.at })
+        assertTrue(WhoCurves.of(threeDays, Indicator.WEIGHT, null, "2026-12-01", from, to, kyiv).isEmpty())
+        assertTrue(WhoCurves.of(threeDays, Indicator.WEIGHT, "female", null, from, to, kyiv).isEmpty())
+        assertTrue(WhoCurves.of(threeDays, Indicator.WEIGHT, "male", "2026-12-01", from, to, kyiv).isEmpty())
+        assertTrue(WhoCurves.of(WhoGrowth.Tables(emptyMap()), Indicator.WEIGHT, "female", "2026-12-01", from, to, kyiv).isEmpty())
+        assertTrue(WhoCurves.of(threeDays, Indicator.WEIGHT, "female", "2026-12-20", from, to, kyiv).isEmpty())
+    }
+
+    @Test
+    fun aLongSpanKeepsAboutSixtyPointsAndItsLastDay() {
+        val year = WhoGrowth.Tables(mapOf((Indicator.WEIGHT to "male") to (0..400).map { Lms(it, 1.0, 3.3 + it * 0.02, 0.1) }))
+        val median = WhoCurves.of(year, Indicator.WEIGHT, "male", "2026-01-01", kyivMs("2026-01-01"), kyivMs("2027-01-01"), kyiv)
+            .single { it.percentile == 50 }.points
+        assertTrue(median.size in 55..65)
+        assertEquals(kyivMs("2026-12-31", "12:00"), median.last().at)
+        assertEquals(3.3 + 364 * 0.02, median.last().value / 1000, 1e-9)
+    }
 }

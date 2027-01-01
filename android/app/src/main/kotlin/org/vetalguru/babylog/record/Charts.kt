@@ -46,6 +46,8 @@ object Charts {
         val temperatures: List<Point> = emptyList(),
         /** The last days, newest first, at most [RHYTHM_DAYS]. */
         val rhythm: List<RhythmDay> = emptyList(),
+        /** The WHO weight percentiles over the same span, when the child's sex and birth date are known. */
+        val weightCurves: List<WhoCurves.Curve> = emptyList(),
     )
 
     const val RHYTHM_DAYS = 14
