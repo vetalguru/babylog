@@ -176,8 +176,8 @@ class WhoGrowthTest {
         assertEquals(listOf(kyivMs("2026-12-01", "12:00"), kyivMs("2026-12-02", "12:00"), kyivMs("2026-12-03", "12:00")), median.map { it.at })
         assertEquals(listOf(3200.0, 3250.0, 3300.0), median.map { it.value }.map { Math.round(it * 1e6) / 1e6 })
         // L = 1: M (1 + S z).
-        assertEquals(3200 * (1 + 0.1 * 1.881), curves.last().points.first().value, 1e-6)
-        assertEquals(3200 * (1 - 0.1 * 1.881), curves.first().points.first().value, 1e-6)
+        assertEquals(3200 * (1 + 0.1 * 1.8808), curves.last().points.first().value, 1e-6)
+        assertEquals(3200 * (1 - 0.1 * 1.8808), curves.first().points.first().value, 1e-6)
     }
 
     @Test

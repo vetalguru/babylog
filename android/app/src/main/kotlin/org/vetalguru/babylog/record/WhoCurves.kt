@@ -17,7 +17,7 @@ object WhoCurves {
     /** One percentile line: which percentile, and its value in stored units by time. */
     data class Curve(val percentile: Int, val points: List<Charts.Point>)
 
-    /** The percentiles drawn, with their z-scores (the WHO tables give P3 as -1.881 SD). */
+    /** The percentiles drawn, with their z-scores (P3 is -1.8808 SD, P15 -1.0364 SD). */
     val CURVES = listOf(P3 to -Z97, P15 to -Z85, P50 to 0.0, P85 to Z85, P97 to Z97)
 
     /** The value at z-score [z] on row [r], in the table's unit: the LMS formula turned round. */
@@ -67,6 +67,6 @@ object WhoCurves {
     private const val P50 = 50
     private const val P85 = 85
     private const val P97 = 97
-    private const val Z85 = 1.036
-    private const val Z97 = 1.881
+    private const val Z85 = 1.0364
+    private const val Z97 = 1.8808
 }
