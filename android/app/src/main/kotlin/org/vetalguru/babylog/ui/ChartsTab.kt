@@ -131,10 +131,23 @@ fun ChartsTab(modifier: Modifier, data: Charts.Data, zone: ZoneId, now: Long, on
         if (data.weights.isEmpty()) {
             Empty(R.string.chart_empty_weight)
         } else {
+            val curveColor = MaterialTheme.colorScheme.outline
+            val curves = data.weightCurves.map { c ->
+                c.points to
+                    if (c.percentile == MEDIAN) curveColor else curveColor.copy(alpha = CURVE_ALPHA)
+            }
             LineChart(data.weights, data.from, data.to, zone, actionColor(Action.GROWTH), {
                 String.format(locale, "%.1f", it / GRAMS)
-            }, emptyList(), WEIGHT_PAD) { p ->
+            }, emptyList(), WEIGHT_PAD, curves) { p ->
                 pointFmt.format(Instant.ofEpochMilli(p.at)) + ": " + res.getString(R.string.desc_growth_weight, p.value.toInt())
+            }
+            if (data.weightCurves.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.chart_who_curves, data.weightCurves.joinToString(", ") { it.percentile.toString() }),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("chart_who_curves"),
+                )
             }
         }
     }
@@ -281,10 +294,11 @@ fun LineChart(
     axis: (Double) -> String,
     lines: List<Pair<Double, Color>>,
     minPad: Double,
+    curves: List<Pair<List<Charts.Point>, Color>> = emptyList(),
     detail: (Charts.Point) -> String,
 ) {
     var picked by remember(points) { mutableStateOf<Int?>(null) }
-    val values = points.map { it.value } + lines.map { it.first }
+    val values = points.map { it.value } + lines.map { it.first } + curves.flatMap { (c, _) -> c.map { it.value } }
     val pad = ((values.max() - values.min()) * LINE_PAD).coerceAtLeast(minPad)
     val low = values.min() - pad
     val high = values.max() + pad
@@ -314,6 +328,9 @@ fun LineChart(
             for (yy in listOf(0f, size.height / 2, size.height)) drawLine(grid, Offset(0f, yy), Offset(size.width, yy), 1f)
             val dash = PathEffect.dashPathEffect(floatArrayOf(DASH_ON, DASH_OFF))
             for ((v, c) in lines) drawLine(c, Offset(0f, y(v)), Offset(size.width, y(v)), 2f, pathEffect = dash)
+            for ((c, col) in curves) {
+                c.map { Offset(x(it.at), y(it.value)) }.zipWithNext().forEach { (a, b) -> drawLine(col, a, b, CURVE_W) }
+            }
             val at = points.map { Offset(x(it.at), y(it.value)) }
             at.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, LINE_W) }
             at.forEachIndexed { i, p ->
@@ -397,6 +414,9 @@ private const val LINE_PAD = 0.15
 
 // At least this much above and below the points: 200 g for a weight, 0.3 °C for a temperature.
 private const val WEIGHT_PAD = 200.0
+private const val MEDIAN = 50
+private const val CURVE_ALPHA = 0.45f
+private const val CURVE_W = 1.5f
 private const val TEMP_PAD = 0.3
 private const val DASH_ON = 10f
 private const val DASH_OFF = 8f

@@ -385,6 +385,7 @@
     <string name="chart_empty_sleep">Начните и закончите сон на вкладке «Сейчас», и график появится.</string>
     <string name="chart_empty_diapers">Запишите подгузник на вкладке «Сейчас», и график появится.</string>
     <string name="chart_empty_weight">Добавьте вес в «Здоровье» → «Рост и вес», и он появится здесь.</string>
+    <string name="chart_who_curves">Линии: перцентили ВОЗ %1$s</string>
     <string name="chart_empty_temperature">Измерьте температуру на вкладке «Сейчас», и она появится здесь.</string>
     <string name="photo_not_here_local">Файла фото нет на этом телефоне. Загрузите автокопию с фото, чтобы вернуть его.</string>
     <string name="onboarding_tip_local">Без сервера всё хранится на этом телефоне. Выберите папку для автокопии в «Ещё»; сервер для второго телефона можно подключить потом.</string>

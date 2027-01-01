@@ -7,6 +7,14 @@ Conventional Commits messages of each release.
 
 ## [Unreleased]
 
+### Added
+
+- App: the weight chart draws the WHO percentile lines P3, P15, P50, P85
+  and P97 behind the child's weights over the chosen period, from birth,
+  with a line under the chart that names them. They show when the child's
+  sex and birth date are set (More → Children), from the same WHO tables
+  as the percentiles on the growth card.
+
 ## [0.10.1] - 2026-12-30
 
 ### Fixed

@@ -101,6 +101,7 @@ import org.vetalguru.babylog.record.TimeAgo
 import org.vetalguru.babylog.record.TooLongException
 import org.vetalguru.babylog.record.VaccinePlan
 import org.vetalguru.babylog.record.When
+import org.vetalguru.babylog.record.WhoCurves
 import org.vetalguru.babylog.record.WhoGrowth
 import org.vetalguru.babylog.record.latestEnd
 import org.vetalguru.babylog.reminder.FeedingReminder
@@ -175,7 +176,9 @@ suspend fun loadNow(
         growth,
         vaccines.asReversed(),
         BreastSide.next(feedings),
-        charts(store, child, Charts.shown(period), growthEvents, temperatures, now, zone),
+        charts(store, child, Charts.shown(period), growthEvents, temperatures, now, zone).let { c ->
+            c.copy(weightCurves = WhoCurves.of(who, WhoGrowth.Indicator.WEIGHT, child.sex, child.birthDate, c.from, c.to, zone))
+        },
         store.latest(child.id, "medicine")?.let { nameOf(it) },
         lastFood(feedings),
         VaccinePlan.items(child.birthDate, child.sex, vaccines, now, zone),
