@@ -29,6 +29,7 @@ on:
       - .github/workflows/release.yml
       - .github/scripts/release-notes.sh
       - VERSION
+      - android/app/build.gradle.kts
 
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref }}
@@ -156,6 +157,31 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
         id: app
+      # The signed build runs only for a tag once the secrets are there, so a
+      # pull request builds it with a throwaway key: assembleRelease, the
+      # signing config and its checks (lint on the release build) are proven
+      # before the first release with the permanent key. Nothing of it is kept.
+      - name: Rehearse the build with the permanent key (throwaway key)
+        if: env.PUBLISH != 'true'
+        working-directory: src
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          export BABYLOG_KEYSTORE_PATH="$RUNNER_TEMP/rehearsal.p12"
+          export BABYLOG_KEYSTORE_PASSWORD="rehearsal-only"
+          export BABYLOG_KEY_ALIAS=babylog
+          keytool -genkeypair -keystore "$BABYLOG_KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass "$BABYLOG_KEYSTORE_PASSWORD" -alias "$BABYLOG_KEY_ALIAS" \
+            -keyalg RSA -keysize 4096 -validity 1 -dname "CN=babylog rehearsal" -noprompt
+          (cd android && ./gradlew assembleRelease --no-configuration-cache)
+          apk="android/app/build/outputs/apk/release/babylog-$V-release.apk"
+          tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
+          grep -q "CN=babylog rehearsal" "$RUNNER_TEMP/certs.txt"
+          "$tools/aapt2" dump badging "$apk" | grep -q "versionName='$V'"
+          # A release build is not debuggable.
+          ! "$tools/aapt2" dump badging "$apk" | grep -q "application-debuggable"
+          rm -f "$BABYLOG_KEYSTORE_PATH" "$apk"
       - name: How to update, by the key the app was signed with
         working-directory: src/dist
         env:
