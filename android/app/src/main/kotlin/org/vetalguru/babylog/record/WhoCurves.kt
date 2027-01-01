@@ -41,11 +41,12 @@ object WhoCurves {
     ): List<Curve> {
         if (tables.isEmpty || sex !in WhoGrowth.SEXES || birthDate == null || to <= from) return emptyList()
         val born = runCatching { LocalDate.parse(birthDate) }.getOrNull() ?: return emptyList()
-        val first = maxOf(WhoGrowth.ageDays(born, from, zone), 0)
-        val last = WhoGrowth.ageDays(born, to - 1, zone)
-        if (last < first) return emptyList()
-        val step = maxOf(1, (last - first) / MAX_POINTS)
-        val days = (first..last step step).toMutableList().apply { if (last() != last) add(last) }
+        val firstDay = maxOf(WhoGrowth.ageDays(born, from, zone), 0)
+        val lastDay = WhoGrowth.ageDays(born, to - 1, zone)
+        if (lastDay < firstDay) return emptyList()
+        val every = maxOf(1, (lastDay - firstDay) / MAX_POINTS)
+        val days = (firstDay..lastDay).step(every).toMutableList()
+        if (days.last() != lastDay) days.add(lastDay)
         val rows = days.mapNotNull { d -> tables.at(indicator, sex!!, d)?.let { d to it } }
         if (rows.isEmpty()) return emptyList()
         return CURVES.map { (p, z) ->

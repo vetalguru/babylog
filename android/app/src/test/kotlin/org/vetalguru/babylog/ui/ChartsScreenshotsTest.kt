@@ -143,6 +143,27 @@ class ChartsScreenshotsTest {
     }
 
     @Test
+    fun twoMonthsWithTheWhoLines() {
+        // The WHO tables ship as assets; a girl born two months ago, a weight a week.
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val tables = org.vetalguru.babylog.record.WhoGrowth.load { runCatching { context.assets.open(it) }.getOrNull() }
+        val born = today.minusMonths(2)
+        val d = data(born, ChartPeriod.MONTHS_3)
+        val curves = org.vetalguru.babylog.record.WhoCurves.of(
+            tables,
+            org.vetalguru.babylog.record.WhoGrowth.Indicator.WEIGHT,
+            "female",
+            born.toString(),
+            d.from,
+            d.to,
+            utc,
+        )
+        assertEquals(listOf(3, 15, 50, 85, 97), curves.map { it.percentile })
+        shoot("charts-5-two-months-who", d.copy(weightCurves = curves))
+        compose.onNodeWithTag("chart_who_curves").assertExists()
+    }
+
+    @Test
     fun sixMonthsDarkThreeMonths() {
         val d = data(today.minusMonths(6), ChartPeriod.MONTHS_3)
         assertEquals(7, d.barDays)
