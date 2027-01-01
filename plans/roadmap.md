@@ -5,6 +5,25 @@ sprint adds features on top of it. One sprint is about two weeks of
 evenings. Full analysis (similar apps, architecture, Google Play notes):
 the project's planning document.
 
+## Status (2027-01-02)
+
+Sprints 0 to 5 are done in code and released (0.1.0 to 0.10.1); the
+sprint plans are in `plans/archive/`. On top of the plan: offline sync
+through a folder on a NAS with no server, automatic copies, records
+afterwards, charts over any period, the child's age beside the name.
+
+Left before the app is finished:
+
+- The permanent signing key (the owner makes it; the release workflow
+  signs with it once the secrets are there), then one last reinstall.
+- The server on the NAS over Tailscale (needs the owner's go-ahead).
+- Checks on the real phones and the NAS, not only on emulators: two
+  phones syncing through the server and through a NAS folder, the scale
+  over Bluetooth, the widget, tile, notifications and reminders.
+
+Later, on request: Wear OS, Home Assistant, push notifications, Google
+Play; Material You dynamic colour (the app keeps its own bright palette).
+
 ## How we work
 
 - CI first, then features; tests first for every feature (TDD): the test
