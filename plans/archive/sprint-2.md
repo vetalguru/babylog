@@ -1,6 +1,6 @@
 # Sprint 2: first build, in use at home
 
-Status: **in progress**, started 2026-12-22.
+Status: **done** in code, 2026-12-22 to 2026-12-25 (releases 0.2.0 to 0.6.0). The install on the NAS waits for the owner; see the roadmap's status.
 
 Goal: the app and a web dashboard are good enough for daily use at home:
 the day's timeline, editing, contacts of the pediatricians, photos, and a
@@ -74,18 +74,12 @@ Added during the sprint (the night of 2026-12-22, while the owner slept):
 9. Deploy: compose file and notes for Container Station, Tailscale and
     the nightly backup (the install itself waits for the owner).
 
-## Waiting for the owner
+## Waiting for the owner (as of 2027-01-02)
 
-- Go-ahead to install on the NAS.
-- HTTPS for release builds: a Tailscale certificate, or plain HTTP inside
-  the tailnet (Tailscale already encrypts the traffic).
-- Where Tailscale runs for the NAS: the OpenWRT router as a subnet router,
-  or a Tailscale container next to the server.
-- A release signing key, kept only in GitHub secrets, before the first
-  signed APK.
-- Release 0.2.0 (pull request ready): merge it and push the tag.
-- The vaccination schedule: which official source to build in (the
-  Ministry of Health's calendar changes from 2026-01-01).
-- WHO growth percentiles: the WHO tables are CC BY-NC-SA; whether that
-  fits this MIT repository.
-- The smart scale's exact model, before reading it over Bluetooth.
+Settled since: Tailscale by default with plain HTTP as an option, the
+Ministry of Health's calendar, the WHO tables in their own folder under
+their own licence, the Xiaomi Mi Body Composition Scale 2. Still open:
+
+- Go-ahead to install the server on the NAS.
+- The permanent signing key in the repository's secrets (the release
+  workflow already signs with it once it is there).
