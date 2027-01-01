@@ -15,6 +15,13 @@ Conventional Commits messages of each release.
   sex and birth date are set (More → Children), from the same WHO tables
   as the percentiles on the growth card.
 
+### Changed
+
+- CI: a pull request that changes the release also builds the app the way
+  a release with the permanent key will (assembleRelease signed with a
+  throwaway key), checks the signature, the version and that the build is
+  not debuggable, and keeps nothing of it.
+
 ## [0.10.1] - 2026-12-30
 
 ### Fixed
